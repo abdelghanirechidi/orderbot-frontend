@@ -40,10 +40,10 @@ const ProtectedRoute = ({ children }) => {
     checkPendingAuth();
   }, [searchParams, login, isAuthenticated]);
 
-  // Charger les infos d'abonnement au démarrage si non chargées
+  // Charger les infos d'abonnement au démarrage - toujours rafraîchir depuis le serveur
   useEffect(() => {
     const loadSubscription = async () => {
-      if (isAuthenticated && !isLoaded) {
+      if (isAuthenticated) {
         try {
           const data = await authApi.getMe();
           if (data.subscription) {
@@ -55,7 +55,7 @@ const ProtectedRoute = ({ children }) => {
       }
     };
     loadSubscription();
-  }, [isAuthenticated, isLoaded, setSubscription]);
+  }, [isAuthenticated, setSubscription]);
 
   // Afficher un loader pendant la vérification
   if (isCheckingPendingAuth) {
