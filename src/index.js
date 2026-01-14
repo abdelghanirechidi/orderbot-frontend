@@ -1,0 +1,190 @@
+require('dotenv').config();
+
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const http = require('http');
+const { Server } = require('socket.io');
+
+const prisma = require('./config/database');
+const { connectRedis } = require('./config/redis');
+const logger = require('./utils/logger');
+const errorHandler = require('./middleware/errorHandler');
+const { authenticateSocket } = require('./middleware/auth');
+
+// Import routes
+const authRoutes = require('./routes/auth');
+const ordersRoutes = require('./routes/orders');
+const menuRoutes = require('./routes/menu');
+const statsRoutes = require('./routes/stats');
+const settingsRoutes = require('./routes/settings');
+const whatsappRoutes = require('./routes/whatsapp');
+const adminRoutes = require('./routes/admin');
+const stripeRoutes = require('./routes/stripe');
+const userRoutes = require('./routes/user');
+
+const app = express();
+const server = http.createServer(app);
+
+// Socket.io setup
+const io = new Server(server, {
+  cors: {
+    origin: [
+      process.env.DASHBOARD_URL || 'http://localhost:5173',
+      'http://localhost:5174',
+      'http://localhost:5175',
+    ],
+    methods: ['GET', 'POST'],
+    credentials: true,
+  },
+});
+
+// Make io accessible in routes
+app.set('io', io);
+
+// Trust proxy (for rate limiting behind reverse proxy)
+app.set('trust proxy', 1);
+
+// Security middleware
+app.use(helmet());
+
+// CORS - Allow multiple origins for development
+const allowedOrigins = [
+  process.env.DASHBOARD_URL || 'http://localhost:5173',
+  'http://localhost:5174',
+  'http://localhost:5175',
+];
+
+app.use(cors({
+  origin: (origin, callback) => {
+    // Allow requests with no origin (mobile apps, curl, etc.)
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true,
+}));
+
+// Rate limiting (relaxed for development)
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: process.env.NODE_ENV === 'development' ? 1000 : 100,
+  message: { error: 'Too many requests, please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+app.use('/api/', limiter);
+
+// Stripe webhook needs raw body BEFORE json parsing
+app.use('/api/stripe/webhook', express.raw({ type: 'application/json' }));
+
+// Body parsing - increased limit for base64 images
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Request logging
+app.use((req, res, next) => {
+  logger.info(`${req.method} ${req.path}`, {
+    ip: req.ip,
+    userAgent: req.get('User-Agent'),
+  });
+  next();
+});
+
+// Health check
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// API Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/orders', ordersRoutes);
+app.use('/api/menu', menuRoutes);
+app.use('/api/stats', statsRoutes);
+app.use('/api/settings', settingsRoutes);
+app.use('/api/whatsapp', whatsappRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/stripe', stripeRoutes);
+app.use('/api/user', userRoutes);
+
+// 404 handler
+app.use((req, res) => {
+  res.status(404).json({ error: 'Route not found' });
+});
+
+// Error handler
+app.use(errorHandler);
+
+// Socket.io authentication and connection handling
+io.use(authenticateSocket);
+
+io.on('connection', (socket) => {
+  const { user } = socket;
+  logger.info(`Socket connected: ${socket.id}`, { userId: user?.id });
+
+  // Store connection data for admin tracking
+  socket.data.userId = user?.id;
+  socket.data.restaurantId = user?.restaurantId;
+  socket.data.connectedAt = new Date();
+
+  // Join restaurant room
+  if (user?.restaurantId) {
+    socket.join(`restaurant_${user.restaurantId}`);
+    logger.info(`User joined room: restaurant_${user.restaurantId}`);
+  }
+
+  socket.on('disconnect', () => {
+    logger.info(`Socket disconnected: ${socket.id}`);
+  });
+});
+
+// Socket service for emitting events
+const socketService = {
+  notifyNewOrder(restaurantId, order) {
+    io.to(`restaurant_${restaurantId}`).emit('new_order', order);
+  },
+  notifyOrderUpdated(restaurantId, order) {
+    io.to(`restaurant_${restaurantId}`).emit('order_updated', order);
+  },
+  notifyOrderCancelled(restaurantId, orderId) {
+    io.to(`restaurant_${restaurantId}`).emit('order_cancelled', { orderId });
+  },
+};
+
+// Make socket service accessible
+app.set('socketService', socketService);
+
+// Start server
+const PORT = process.env.PORT || 3000;
+
+const startServer = async () => {
+  try {
+    // Connect to Redis (optional for dev)
+    await connectRedis();
+
+    server.listen(PORT, () => {
+      logger.info(`Server running on port ${PORT}`);
+      logger.info(`Environment: ${process.env.NODE_ENV}`);
+      logger.info(`Dashboard URL: ${process.env.DASHBOARD_URL}`);
+    });
+  } catch (error) {
+    logger.error('Failed to start server:', error);
+    process.exit(1);
+  }
+};
+
+// Handle graceful shutdown
+process.on('SIGTERM', async () => {
+  logger.info('SIGTERM received. Shutting down gracefully...');
+  server.close(() => {
+    logger.info('HTTP server closed');
+    process.exit(0);
+  });
+});
+
+startServer();
+
+module.exports = { app, io, socketService };

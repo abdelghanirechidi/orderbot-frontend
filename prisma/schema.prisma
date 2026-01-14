@@ -1,0 +1,366 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// Subscription plans
+model SubscriptionPlan {
+  id          String   @id @default(uuid())
+  code        String   @unique // BASIC, PRO, ULTRA
+  name        String   // Basique, Pro, Ultra
+  price       Float    // Prix mensuel
+  description String?
+
+  // Permissions / Features
+  features    String   // JSON: liste des fonctionnalités incluses
+
+  // Limites
+  maxOrders        Int?     @map("max_orders") // Limite mensuelle de commandes (null = illimité)
+  maxMenuItems     Int?     @map("max_menu_items") // Limite d'articles dans le menu
+
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  subscriptions Subscription[]
+
+  @@map("subscription_plans")
+}
+
+// Restaurant subscriptions
+model Subscription {
+  id          String   @id @default(uuid())
+  status      String   @default("ACTIVE") // ACTIVE, CANCELLED, EXPIRED, TRIAL, PAST_DUE
+  startDate   DateTime @default(now()) @map("start_date")
+  endDate     DateTime? @map("end_date") // Date de fin (null = pas de fin)
+  trialEndsAt DateTime? @map("trial_ends_at")
+
+  // Stripe
+  stripeSubscriptionId String? @unique @map("stripe_subscription_id")
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  restaurantId String   @unique @map("restaurant_id")
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  planId       String   @map("plan_id")
+  plan         SubscriptionPlan @relation(fields: [planId], references: [id])
+
+  @@map("subscriptions")
+}
+
+// Restaurant profile
+model Restaurant {
+  id          String   @id @default(uuid())
+  name        String
+  phone       String?
+  whatsappNumber String? @map("whatsapp_number")
+  address     String?
+  email       String?
+  logoUrl     String?  @map("logo_url")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // WhatsApp Business API configuration
+  whatsappPhoneNumberId   String? @unique @map("whatsapp_phone_number_id")
+  whatsappAccessToken     String? @map("whatsapp_access_token")
+  whatsappVerifyToken     String? @map("whatsapp_verify_token")
+
+  // Stripe
+  stripeCustomerId String? @unique @map("stripe_customer_id")
+
+  // Relations
+  users       User[]
+  categories  Category[]
+  menuItems   MenuItem[]
+  orders      Order[]
+  customers   Customer[]
+  settings    RestaurantSettings?
+  subscription Subscription?
+
+  @@map("restaurants")
+}
+
+// Admin users
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  password     String
+  firstName    String?  @map("first_name")
+  lastName     String?  @map("last_name")
+  phone        String?
+  avatarUrl    String?  @map("avatar_url")
+  role         String   @default("admin")
+  isActive     Boolean  @default(true) @map("is_active")
+
+  // Email verification
+  emailVerified     Boolean  @default(false) @map("email_verified")
+  emailVerifyCode   String?  @map("email_verify_code")
+  emailVerifyExpires DateTime? @map("email_verify_expires")
+
+  // Language preference
+  language     String   @default("fr")
+
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  restaurantId String   @map("restaurant_id")
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@map("users")
+}
+
+// Menu categories
+model Category {
+  id           String   @id @default(uuid())
+  name         String
+  description  String?
+  displayOrder Int      @default(0) @map("display_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  restaurantId String   @map("restaurant_id")
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  menuItems    MenuItem[]
+
+  @@map("categories")
+}
+
+// Menu items
+model MenuItem {
+  id           String   @id @default(uuid())
+  name         String
+  description  String?
+  price        Float
+  imageUrl     String?  @map("image_url")
+  isAvailable  Boolean  @default(true) @map("is_available")
+  isComposable Boolean  @default(false) @map("is_composable") // Produit a composer (kebab, sandwich, etc.)
+  ingredients  String?  // JSON array of ingredient names for composable products
+  sauces       String?  // JSON array of sauce names for composable products
+  displayOrder Int      @default(0) @map("display_order")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  restaurantId String   @map("restaurant_id")
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  categoryId   String   @map("category_id")
+  category     Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  orderItems   OrderItem[]
+  optionGroups MenuItemOptionGroup[]
+
+  @@map("menu_items")
+}
+
+// Groupes d'options pour les produits composables (ex: "Ingredients", "Sauces")
+model OptionGroup {
+  id           String   @id @default(uuid())
+  name         String   // "Ingredients", "Sauces", etc.
+  displayOrder Int      @default(0) @map("display_order")
+  isRequired   Boolean  @default(false) @map("is_required") // Le client doit choisir
+  minSelections Int     @default(0) @map("min_selections")
+  maxSelections Int     @default(10) @map("max_selections")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  restaurantId String   @map("restaurant_id")
+  options      Option[]
+  menuItems    MenuItemOptionGroup[]
+
+  @@map("option_groups")
+}
+
+// Options individuelles (ex: "Salade", "Tomate", "Sauce Blanche")
+model Option {
+  id           String   @id @default(uuid())
+  name         String
+  priceExtra   Float    @default(0) @map("price_extra") // Supplement de prix (ex: +1€ pour fromage extra)
+  isDefault    Boolean  @default(false) @map("is_default") // Selectionne par defaut
+  isAvailable  Boolean  @default(true) @map("is_available")
+  displayOrder Int      @default(0) @map("display_order")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  optionGroupId String  @map("option_group_id")
+  optionGroup   OptionGroup @relation(fields: [optionGroupId], references: [id], onDelete: Cascade)
+  orderItemOptions OrderItemOption[]
+
+  @@map("options")
+}
+
+// Lien entre MenuItem et OptionGroup (un produit peut avoir plusieurs groupes d'options)
+model MenuItemOptionGroup {
+  id           String   @id @default(uuid())
+  displayOrder Int      @default(0) @map("display_order")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  // Relations
+  menuItemId    String  @map("menu_item_id")
+  menuItem      MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  optionGroupId String  @map("option_group_id")
+  optionGroup   OptionGroup @relation(fields: [optionGroupId], references: [id], onDelete: Cascade)
+
+  @@unique([menuItemId, optionGroupId])
+  @@map("menu_item_option_groups")
+}
+
+// Customers (WhatsApp users)
+model Customer {
+  id          String   @id @default(uuid())
+  phone       String
+  name        String?
+  address     String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  restaurantId String   @map("restaurant_id")
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  orders      Order[]
+
+  @@unique([phone, restaurantId])
+  @@map("customers")
+}
+
+// Orders
+model Order {
+  id               String   @id @default(uuid())
+  orderNumber      String   @unique @map("order_number") // Format: CMDXXXXXXXXXX
+  customerCode     String?  @map("customer_code") // Code client 001-999 (affiché sur ticket)
+  status           String   @default("NEW")
+  customerName     String?  @map("customer_name")
+  customerPhone    String?  @map("customer_phone")
+  deliveryAddress  String?  @map("delivery_address")
+  deliveryType     String   @default("DELIVERY") @map("delivery_type") // DELIVERY, PICKUP, DINE_IN
+  paymentMethod    String   @default("CASH") @map("payment_method")
+  isPaid           Boolean  @default(false) @map("is_paid")
+  source           String   @default("WHATSAPP") // WHATSAPP, MANUAL
+  subtotal         Float
+  deliveryFee      Float    @default(0) @map("delivery_fee")
+  total            Float
+  notes            String?
+  estimatedTime    Int?     @map("estimated_time")
+  cancellationReason String? @map("cancellation_reason")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  restaurantId String   @map("restaurant_id")
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  customerId   String?  @map("customer_id")
+  customer     Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  items        OrderItem[]
+
+  @@map("orders")
+}
+
+// Order items (line items)
+model OrderItem {
+  id         String   @id @default(uuid())
+  quantity   Int
+  unitPrice  Float    @map("unit_price")
+  total      Float
+  notes      String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  // Relations
+  orderId    String   @map("order_id")
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId String   @map("menu_item_id")
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  selectedOptions OrderItemOption[]
+
+  @@map("order_items")
+}
+
+// Options selectionnees pour un article de commande
+model OrderItemOption {
+  id         String   @id @default(uuid())
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  // Relations
+  orderItemId String  @map("order_item_id")
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  optionId    String  @map("option_id")
+  option      Option  @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  @@unique([orderItemId, optionId])
+  @@map("order_item_options")
+}
+
+// Restaurant settings
+model RestaurantSettings {
+  id                    String   @id @default(uuid())
+  openingHours          String?  @map("opening_hours")
+  deliveryEnabled       Boolean  @default(true) @map("delivery_enabled")
+  deliveryRadius        Float    @default(5) @map("delivery_radius")
+  deliveryFee           Float    @default(2.50) @map("delivery_fee")
+  minimumOrder          Float    @default(10) @map("minimum_order")
+  estimatedDeliveryTime Int      @default(30) @map("estimated_delivery_time")
+  pickupEnabled         Boolean  @default(true) @map("pickup_enabled")
+  estimatedPickupTime   Int      @default(15) @map("estimated_pickup_time")
+  dineInEnabled         Boolean  @default(false) @map("dine_in_enabled")
+  acceptedPayments      String   @default("cash,card") @map("accepted_payments")
+  soundEnabled          Boolean  @default(true) @map("sound_enabled")
+  emailReportEnabled    Boolean  @default(false) @map("email_report_enabled")
+  reportEmail           String?  @map("report_email")
+  welcomeMessage        String?  @map("welcome_message")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  restaurantId String     @unique @map("restaurant_id")
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@map("restaurant_settings")
+}
+
+// System logs for admin tracking
+model SystemLog {
+  id          String   @id @default(uuid())
+  level       String   @default("info") // info, warning, error, success
+  action      String   // login, order_created, menu_updated, etc.
+  message     String
+  details     String?  // JSON string for additional data
+  ipAddress   String?  @map("ip_address")
+  userAgent   String?  @map("user_agent")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // Optional relations
+  userId       String?  @map("user_id")
+  restaurantId String?  @map("restaurant_id")
+
+  @@index([createdAt])
+  @@index([action])
+  @@index([restaurantId])
+  @@map("system_logs")
+}
+
+// Super admin for system management
+model SuperAdmin {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  isActive  Boolean  @default(true) @map("is_active")
+  lastLogin DateTime? @map("last_login")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("super_admins")
+}
