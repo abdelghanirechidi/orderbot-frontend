@@ -1,0 +1,111 @@
+import axios from 'axios';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+
+// Create axios instance for admin API
+const adminApi = axios.create({
+  baseURL: `${API_URL}/admin`,
+});
+
+// Add auth token to requests
+adminApi.interceptors.request.use((config) => {
+  const token = localStorage.getItem('admin_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Handle auth errors
+adminApi.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401 || error.response?.status === 403) {
+      localStorage.removeItem('admin_token');
+      window.location.href = '/admin/login';
+    }
+    return Promise.reject(error);
+  }
+);
+
+// Auth
+export const adminLogin = async (email, password) => {
+  const response = await adminApi.post('/login', { email, password });
+  return response.data;
+};
+
+export const setupAdmin = async (email, password, name) => {
+  const response = await adminApi.post('/setup', { email, password, name });
+  return response.data;
+};
+
+// Overview
+export const getOverview = async () => {
+  const response = await adminApi.get('/overview');
+  return response.data;
+};
+
+// Restaurants
+export const getRestaurants = async () => {
+  const response = await adminApi.get('/restaurants');
+  return response.data;
+};
+
+export const getRestaurantDetails = async (id) => {
+  const response = await adminApi.get(`/restaurants/${id}`);
+  return response.data;
+};
+
+export const toggleRestaurantStatus = async (id) => {
+  const response = await adminApi.patch(`/restaurants/${id}/toggle`);
+  return response.data;
+};
+
+// Users
+export const getUsers = async () => {
+  const response = await adminApi.get('/users');
+  return response.data;
+};
+
+// Logs
+export const getLogs = async (params = {}) => {
+  const response = await adminApi.get('/logs', { params });
+  return response.data;
+};
+
+export const getLogStats = async (days = 7) => {
+  const response = await adminApi.get('/logs/stats', { params: { days } });
+  return response.data;
+};
+
+// Online status
+export const getOnlineRestaurants = async () => {
+  const response = await adminApi.get('/online');
+  return response.data;
+};
+
+// Subscriptions
+export const getSubscriptions = async () => {
+  const response = await adminApi.get('/subscriptions');
+  return response.data;
+};
+
+export const getSubscriptionStats = async () => {
+  const response = await adminApi.get('/subscriptions/stats');
+  return response.data;
+};
+
+export const updateSubscriptionStatus = async (id, status) => {
+  const response = await adminApi.patch(`/subscriptions/${id}/status`, { status });
+  return response.data;
+};
+
+export const updateSubscriptionPlan = async (id, planCode) => {
+  const response = await adminApi.patch(`/subscriptions/${id}/plan`, { planCode });
+  return response.data;
+};
+
+export const getPlans = async () => {
+  const response = await adminApi.get('/plans');
+  return response.data;
+};
