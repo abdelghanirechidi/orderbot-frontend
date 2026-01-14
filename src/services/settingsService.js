@@ -6,12 +6,21 @@ const getSettings = async (restaurantId) => {
     where: { id: restaurantId },
     include: {
       settings: true,
+      subscription: {
+        include: {
+          plan: true,
+        },
+      },
     },
   });
 
   if (!restaurant) {
     throw new AppError('Restaurant not found', 404);
   }
+
+  // Vérifier si le plan est PRO ou ULTRA pour inclure les données WhatsApp
+  const planCode = restaurant.subscription?.plan?.code;
+  const isPremium = planCode === 'PRO' || planCode === 'ULTRA';
 
   return {
     restaurant: {
@@ -24,12 +33,18 @@ const getSettings = async (restaurantId) => {
       logoUrl: restaurant.logoUrl,
       isActive: restaurant.isActive,
     },
+    // WhatsApp Business API config (seulement pour PRO/ULTRA)
+    whatsapp: isPremium ? {
+      phoneNumberId: restaurant.whatsappPhoneNumberId || '',
+      accessToken: restaurant.whatsappAccessToken || '',
+      verifyToken: restaurant.whatsappVerifyToken || '',
+    } : null,
     settings: restaurant.settings || {},
   };
 };
 
 const updateSettings = async (restaurantId, updates) => {
-  const { restaurant: restaurantUpdates, settings: settingsUpdates } = updates;
+  const { restaurant: restaurantUpdates, settings: settingsUpdates, whatsapp: whatsappUpdates } = updates;
 
   // Update restaurant info
   if (restaurantUpdates) {
@@ -44,6 +59,31 @@ const updateSettings = async (restaurantId, updates) => {
         logoUrl: restaurantUpdates.logoUrl,
       },
     });
+  }
+
+  // Update WhatsApp Business API config (seulement pour PRO/ULTRA)
+  if (whatsappUpdates) {
+    // Vérifier que le restaurant a un plan PRO ou ULTRA
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: restaurantId },
+      include: {
+        subscription: {
+          include: { plan: true },
+        },
+      },
+    });
+
+    const planCode = restaurant?.subscription?.plan?.code;
+    if (planCode === 'PRO' || planCode === 'ULTRA') {
+      await prisma.restaurant.update({
+        where: { id: restaurantId },
+        data: {
+          whatsappPhoneNumberId: whatsappUpdates.phoneNumberId || null,
+          whatsappAccessToken: whatsappUpdates.accessToken || null,
+          whatsappVerifyToken: whatsappUpdates.verifyToken || null,
+        },
+      });
+    }
   }
 
   // Update settings
