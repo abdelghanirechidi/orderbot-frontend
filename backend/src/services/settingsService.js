@@ -1,6 +1,27 @@
 const prisma = require('../config/database');
 const { AppError } = require('../middleware/errorHandler');
 
+// Helper to mask sensitive tokens (show only last 4 chars)
+const maskToken = (token) => {
+  if (!token || token.length < 8) return token ? '••••••••' : '';
+  return '••••••••' + token.slice(-4);
+};
+
+// Allowed fields for settings update (whitelist)
+const ALLOWED_SETTINGS_FIELDS = [
+  'deliveryEnabled',
+  'pickupEnabled',
+  'dineInEnabled',
+  'autoAcceptOrders',
+  'notificationsEnabled',
+  'openingHours',
+  'deliveryFee',
+  'minimumOrder',
+  'preparationTime',
+  'currency',
+  'timezone',
+];
+
 const getSettings = async (restaurantId) => {
   const restaurant = await prisma.restaurant.findUnique({
     where: { id: restaurantId },
@@ -34,10 +55,13 @@ const getSettings = async (restaurantId) => {
       isActive: restaurant.isActive,
     },
     // WhatsApp Business API config (seulement pour PRO/ULTRA)
+    // Tokens are masked for security - only last 4 chars shown
     whatsapp: isPremium ? {
       phoneNumberId: restaurant.whatsappPhoneNumberId || '',
-      accessToken: restaurant.whatsappAccessToken || '',
-      verifyToken: restaurant.whatsappVerifyToken || '',
+      accessToken: maskToken(restaurant.whatsappAccessToken),
+      verifyToken: maskToken(restaurant.whatsappVerifyToken),
+      hasAccessToken: !!restaurant.whatsappAccessToken,
+      hasVerifyToken: !!restaurant.whatsappVerifyToken,
     } : null,
     settings: restaurant.settings || {},
   };
@@ -46,19 +70,28 @@ const getSettings = async (restaurantId) => {
 const updateSettings = async (restaurantId, updates) => {
   const { restaurant: restaurantUpdates, settings: settingsUpdates, whatsapp: whatsappUpdates } = updates;
 
-  // Update restaurant info
+  // Update restaurant info (only allowed fields)
   if (restaurantUpdates) {
-    await prisma.restaurant.update({
-      where: { id: restaurantId },
-      data: {
-        name: restaurantUpdates.name,
-        phone: restaurantUpdates.phone,
-        whatsappNumber: restaurantUpdates.whatsappNumber,
-        address: restaurantUpdates.address,
-        email: restaurantUpdates.email,
-        logoUrl: restaurantUpdates.logoUrl,
-      },
-    });
+    const sanitizedRestaurantUpdates = {};
+    const allowedRestaurantFields = ['name', 'phone', 'whatsappNumber', 'address', 'email', 'logoUrl'];
+
+    for (const field of allowedRestaurantFields) {
+      if (restaurantUpdates[field] !== undefined) {
+        // Basic sanitization
+        if (typeof restaurantUpdates[field] === 'string') {
+          sanitizedRestaurantUpdates[field] = restaurantUpdates[field].trim().slice(0, 500);
+        } else {
+          sanitizedRestaurantUpdates[field] = restaurantUpdates[field];
+        }
+      }
+    }
+
+    if (Object.keys(sanitizedRestaurantUpdates).length > 0) {
+      await prisma.restaurant.update({
+        where: { id: restaurantId },
+        data: sanitizedRestaurantUpdates,
+      });
+    }
   }
 
   // Update WhatsApp Business API config (seulement pour PRO/ULTRA)
@@ -75,27 +108,48 @@ const updateSettings = async (restaurantId, updates) => {
 
     const planCode = restaurant?.subscription?.plan?.code;
     if (planCode === 'PRO' || planCode === 'ULTRA') {
-      await prisma.restaurant.update({
-        where: { id: restaurantId },
-        data: {
-          whatsappPhoneNumberId: whatsappUpdates.phoneNumberId || null,
-          whatsappAccessToken: whatsappUpdates.accessToken || null,
-          whatsappVerifyToken: whatsappUpdates.verifyToken || null,
-        },
-      });
+      const whatsappData = {};
+
+      // Only update if new values are provided (don't overwrite with masked values)
+      if (whatsappUpdates.phoneNumberId !== undefined && !whatsappUpdates.phoneNumberId.includes('••••')) {
+        whatsappData.whatsappPhoneNumberId = whatsappUpdates.phoneNumberId?.trim() || null;
+      }
+      if (whatsappUpdates.accessToken !== undefined && !whatsappUpdates.accessToken.includes('••••')) {
+        whatsappData.whatsappAccessToken = whatsappUpdates.accessToken?.trim() || null;
+      }
+      if (whatsappUpdates.verifyToken !== undefined && !whatsappUpdates.verifyToken.includes('••••')) {
+        whatsappData.whatsappVerifyToken = whatsappUpdates.verifyToken?.trim() || null;
+      }
+
+      if (Object.keys(whatsappData).length > 0) {
+        await prisma.restaurant.update({
+          where: { id: restaurantId },
+          data: whatsappData,
+        });
+      }
     }
   }
 
-  // Update settings
+  // Update settings (only allowed fields - whitelist approach)
   if (settingsUpdates) {
-    await prisma.restaurantSettings.upsert({
-      where: { restaurantId },
-      create: {
-        restaurantId,
-        ...settingsUpdates,
-      },
-      update: settingsUpdates,
-    });
+    const sanitizedSettings = {};
+
+    for (const field of ALLOWED_SETTINGS_FIELDS) {
+      if (settingsUpdates[field] !== undefined) {
+        sanitizedSettings[field] = settingsUpdates[field];
+      }
+    }
+
+    if (Object.keys(sanitizedSettings).length > 0) {
+      await prisma.restaurantSettings.upsert({
+        where: { restaurantId },
+        create: {
+          restaurantId,
+          ...sanitizedSettings,
+        },
+        update: sanitizedSettings,
+      });
+    }
   }
 
   // Return updated settings

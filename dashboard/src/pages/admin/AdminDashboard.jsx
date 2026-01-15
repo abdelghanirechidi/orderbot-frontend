@@ -27,6 +27,7 @@ import {
   AlertCircle,
   PieChart,
   DollarSign,
+  BookOpen,
 } from 'lucide-react';
 import useAdminStore from '../../stores/adminStore';
 import * as adminApi from '../../api/admin';
@@ -605,6 +606,13 @@ const AdminDashboard = () => {
             >
               <DollarSign className="w-4 h-4 inline mr-2" />
               Revenus
+            </button>
+            <button
+              onClick={() => navigate('/admin/documentation')}
+              className="px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap hover:bg-muted/50 text-muted-foreground"
+            >
+              <BookOpen className="w-4 h-4 inline mr-2" />
+              Documentation
             </button>
           </div>
         </div>

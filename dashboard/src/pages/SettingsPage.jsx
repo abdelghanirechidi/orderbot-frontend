@@ -207,8 +207,9 @@ const SettingsPage = () => {
         },
         whatsapp: {
           phoneNumberId: settings.whatsapp?.phoneNumberId || '',
-          accessToken: settings.whatsapp?.accessToken || '',
-          verifyToken: settings.whatsapp?.verifyToken || '',
+          // Don't load masked tokens - leave empty for user to enter new values
+          accessToken: '',
+          verifyToken: '',
         },
         deliveryEnabled: settings.settings?.deliveryEnabled ?? true,
         deliveryRadius: parseFloat(settings.settings?.deliveryRadius) || 5,
@@ -602,6 +603,12 @@ const SettingsPage = () => {
                 <label className="flex items-center gap-2 text-sm font-medium mb-2">
                   <Key className="w-4 h-4 text-muted-foreground" />
                   Access Token
+                  {settings?.whatsapp?.hasAccessToken && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs rounded-full">
+                      <CheckCircle2 className="w-3 h-3" />
+                      Configuré
+                    </span>
+                  )}
                 </label>
                 <div className="relative">
                   <Input
@@ -610,7 +617,7 @@ const SettingsPage = () => {
                     value={formData.whatsapp?.accessToken || ''}
                     onChange={handleChange}
                     className="h-11 font-mono pr-10"
-                    placeholder="EAAxxxxxx..."
+                    placeholder={settings?.whatsapp?.hasAccessToken ? "Entrez un nouveau token pour remplacer" : "EAAxxxxxx..."}
                   />
                   <button
                     type="button"
@@ -629,6 +636,12 @@ const SettingsPage = () => {
                 <label className="flex items-center gap-2 text-sm font-medium mb-2">
                   <Key className="w-4 h-4 text-muted-foreground" />
                   Verify Token
+                  {settings?.whatsapp?.hasVerifyToken && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs rounded-full">
+                      <CheckCircle2 className="w-3 h-3" />
+                      Configuré
+                    </span>
+                  )}
                 </label>
                 <div className="relative">
                   <Input
@@ -637,7 +650,7 @@ const SettingsPage = () => {
                     value={formData.whatsapp?.verifyToken || ''}
                     onChange={handleChange}
                     className="h-11 font-mono pr-10"
-                    placeholder="votre_token_verification"
+                    placeholder={settings?.whatsapp?.hasVerifyToken ? "Entrez un nouveau token pour remplacer" : "votre_token_verification"}
                   />
                   <button
                     type="button"

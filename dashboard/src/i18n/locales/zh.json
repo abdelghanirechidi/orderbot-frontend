@@ -54,7 +54,8 @@
     "menu": "菜单",
     "stats": "统计",
     "settings": "设置",
-    "archives": "归档"
+    "archives": "归档",
+    "documentation": "文档"
   },
   "dashboard": {
     "title": "仪表板",

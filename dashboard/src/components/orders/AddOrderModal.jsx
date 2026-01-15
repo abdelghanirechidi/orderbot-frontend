@@ -38,6 +38,7 @@ const AddOrderModal = ({ open, onClose, onSubmit }) => {
   const { items: menuItems, categories, setItems, setCategories } = useMenuStore();
   const { settings } = useSettingsStore();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isLoadingMenu, setIsLoadingMenu] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [step, setStep] = useState(1); // 1 = menu, 2 = cart/info
@@ -61,15 +62,19 @@ const AddOrderModal = ({ open, onClose, onSubmit }) => {
   // Always load menu fresh when modal opens
   useEffect(() => {
     const loadMenu = async () => {
+      setIsLoadingMenu(true);
       try {
         const data = await menuApi.getMenu();
         setItems(data.items || []);
         setCategories(data.categories || []);
       } catch (error) {
         console.error('Failed to load menu:', error);
+      } finally {
+        setIsLoadingMenu(false);
       }
     };
     if (open) {
+      // Force reload menu every time modal opens
       loadMenu();
       // Set default delivery type based on settings
       if (!pickupEnabled && deliveryEnabled) {
@@ -326,41 +331,50 @@ const AddOrderModal = ({ open, onClose, onSubmit }) => {
 
               {/* Menu items - compact grid */}
               <div className="flex-1 px-4 pb-4 overflow-y-auto">
-                <div className="grid grid-cols-2 gap-2">
-                  {filteredItems.map((item) => {
-                    const qty = getItemQuantity(item.id);
-                    return (
-                      <button
-                        key={item.id}
-                        onClick={() => addToCart(item)}
-                        className={cn(
-                          'p-2.5 rounded-xl border text-left transition-all active:scale-[0.98]',
-                          qty > 0
-                            ? 'border-orange-400 bg-orange-50 dark:bg-orange-500/10'
-                            : 'border-border bg-card hover:border-orange-300'
-                        )}
-                      >
-                        <div className="flex justify-between items-start gap-1">
-                          <span className="font-medium text-xs leading-tight line-clamp-2 flex-1">
-                            {item.name}
-                          </span>
-                          {qty > 0 && (
-                            <span className="px-1.5 py-0.5 bg-orange-500 text-white text-[10px] font-bold rounded-full flex-shrink-0">
-                              {qty}
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-xs font-bold text-orange-500 mt-1 block">
-                          {formatPrice(item.price)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {filteredItems.length === 0 && (
-                  <div className="py-8 text-center text-sm text-muted-foreground">
-                    Aucun article trouvé
+                {isLoadingMenu ? (
+                  <div className="py-12 text-center">
+                    <div className="w-8 h-8 border-3 border-orange-500/20 border-t-orange-500 rounded-full animate-spin mx-auto" />
+                    <p className="mt-3 text-sm text-muted-foreground">Chargement du menu...</p>
                   </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-2 gap-2">
+                      {filteredItems.map((item) => {
+                        const qty = getItemQuantity(item.id);
+                        return (
+                          <button
+                            key={item.id}
+                            onClick={() => addToCart(item)}
+                            className={cn(
+                              'p-2.5 rounded-xl border text-left transition-all active:scale-[0.98]',
+                              qty > 0
+                                ? 'border-orange-400 bg-orange-50 dark:bg-orange-500/10'
+                                : 'border-border bg-card hover:border-orange-300'
+                            )}
+                          >
+                            <div className="flex justify-between items-start gap-1">
+                              <span className="font-medium text-xs leading-tight line-clamp-2 flex-1">
+                                {item.name}
+                              </span>
+                              {qty > 0 && (
+                                <span className="px-1.5 py-0.5 bg-orange-500 text-white text-[10px] font-bold rounded-full flex-shrink-0">
+                                  {qty}
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-xs font-bold text-orange-500 mt-1 block">
+                              {formatPrice(item.price)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {filteredItems.length === 0 && !isLoadingMenu && (
+                      <div className="py-8 text-center text-sm text-muted-foreground">
+                        Aucun article trouvé
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             </div>

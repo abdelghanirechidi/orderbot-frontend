@@ -13,6 +13,7 @@ const MenuPage = lazy(() => import('./pages/MenuPage'));
 const StatsPage = lazy(() => import('./pages/StatsPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const DocumentationPage = lazy(() => import('./pages/DocumentationPage'));
 
 // Admin pages
 const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'));
@@ -60,6 +61,16 @@ const router = createBrowserRouter([
       <AdminProtectedRoute>
         <Suspense fallback={<PageLoader />}>
           <AdminDashboard />
+        </Suspense>
+      </AdminProtectedRoute>
+    ),
+  },
+  {
+    path: '/admin/documentation',
+    element: (
+      <AdminProtectedRoute>
+        <Suspense fallback={<PageLoader />}>
+          <DocumentationPage />
         </Suspense>
       </AdminProtectedRoute>
     ),

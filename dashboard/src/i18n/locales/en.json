@@ -54,7 +54,8 @@
     "menu": "Menu",
     "stats": "Statistics",
     "settings": "Settings",
-    "archives": "Archives"
+    "archives": "Archives",
+    "documentation": "Documentation"
   },
   "dashboard": {
     "title": "Dashboard",
