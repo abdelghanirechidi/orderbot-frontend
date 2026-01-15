@@ -49,7 +49,6 @@ const getRestaurantFromPhone = async (phoneNumberId) => {
         phone: true,
         settings: true,
         whatsappPhoneNumberId: true,
-        whatsappAccessToken: true,
       },
     });
 
@@ -67,7 +66,6 @@ const getRestaurantFromPhone = async (phoneNumberId) => {
       phone: true,
       settings: true,
       whatsappPhoneNumberId: true,
-      whatsappAccessToken: true,
     },
   });
 
@@ -83,13 +81,15 @@ const handleMessage = async (from, text, context = {}) => {
     const restaurant = await getRestaurantFromPhone(phoneNumberId);
 
     if (!restaurant) {
-      await sendTextMessage(from, 'Désolé, ce service n\'est pas disponible actuellement.');
+      logger.warn(`Restaurant not found for phone number ID: ${phoneNumberId}`);
+      // Cannot send message without restaurant credentials
       return;
     }
 
     // Get WhatsApp credentials for this restaurant
     const waPhoneNumberId = restaurant.whatsappPhoneNumberId;
-    const waAccessToken = restaurant.whatsappAccessToken;
+    // Access token is shared from .env
+    const waAccessToken = null; // Will use default from config
     const restaurantId = restaurant.id;
 
     // Helper to send messages with correct credentials
@@ -117,6 +117,8 @@ const handleMessage = async (from, text, context = {}) => {
       socketService,
       waPhoneNumberId,
       waAccessToken,
+      sendMessage: (to, messageText) =>
+        sendTextMessage(to, messageText, waPhoneNumberId, waAccessToken),
     };
 
     const normalizedText = text.toLowerCase().trim();
@@ -163,7 +165,7 @@ const handleMessage = async (from, text, context = {}) => {
 
   } catch (error) {
     logger.error('Error handling message:', error);
-    await sendTextMessage(from, 'Désolé, une erreur s\'est produite. Veuillez réessayer. 🙏');
+    // Note: Not sending error message to avoid potential credential issues
   }
 };
 

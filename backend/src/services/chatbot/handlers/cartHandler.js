@@ -1,8 +1,8 @@
 const { sessionHelpers } = require('../../../config/redis');
-const { sendTextMessage } = require('../../../config/whatsapp');
 const { STATES, POSITIVE_RESPONSES, NEGATIVE_RESPONSES } = require('../states');
 
 const cartHandler = async (session, message, context) => {
+  const { sendMessage } = context;
   const text = message.toLowerCase().trim();
   const { restaurant } = context;
   const settings = restaurant.settings || {};
@@ -45,14 +45,14 @@ const cartHandler = async (session, message, context) => {
 
       optionsText += `\n👉 Repondez "${optionNumbers.join('" ou "')}"`;
 
-      await sendTextMessage(session.phone, optionsText);
+      await sendMessage(session.phone, optionsText);
     } else if (deliveryEnabled) {
       // Only delivery available - auto-select and ask for name
       session.orderData.deliveryType = 'DELIVERY';
       session.state = STATES.COLLECTING_NAME;
       await sessionHelpers.saveSession(session);
 
-      await sendTextMessage(
+      await sendMessage(
         session.phone,
         '🚗 Votre commande sera livree !\n\n' +
         '👤 *VOS INFORMATIONS*\n\n' +
@@ -64,7 +64,7 @@ const cartHandler = async (session, message, context) => {
       session.state = STATES.COLLECTING_NAME;
       await sessionHelpers.saveSession(session);
 
-      await sendTextMessage(
+      await sendMessage(
         session.phone,
         '🏃 Votre commande sera a retirer sur place !\n\n' +
         '👤 *VOS INFORMATIONS*\n\n' +
@@ -76,7 +76,7 @@ const cartHandler = async (session, message, context) => {
       session.state = STATES.COLLECTING_NAME;
       await sessionHelpers.saveSession(session);
 
-      await sendTextMessage(
+      await sendMessage(
         session.phone,
         '🍽️ Vous mangerez sur place !\n\n' +
         '👤 *VOS INFORMATIONS*\n\n' +
@@ -84,7 +84,7 @@ const cartHandler = async (session, message, context) => {
       );
     } else {
       // Neither enabled - error state (shouldn't happen normally)
-      await sendTextMessage(
+      await sendMessage(
         session.phone,
         '❌ Desole, les commandes sont temporairement indisponibles. Veuillez reessayer plus tard.'
       );
@@ -99,7 +99,7 @@ const cartHandler = async (session, message, context) => {
     session.state = STATES.ORDERING;
     await sessionHelpers.saveSession(session);
 
-    await sendTextMessage(
+    await sendMessage(
       session.phone,
       '🗑️ Panier vide !\n\n' +
       '📝 Entrez les numeros des articles pour recommencer.\n' +
@@ -117,7 +117,7 @@ const cartHandler = async (session, message, context) => {
   }
 
   // Unclear response
-  await sendTextMessage(
+  await sendMessage(
     session.phone,
     '🤔 Je n\'ai pas compris.\n\n' +
     '📝 Repondez:\n' +
@@ -128,3 +128,4 @@ const cartHandler = async (session, message, context) => {
 };
 
 module.exports = cartHandler;
+

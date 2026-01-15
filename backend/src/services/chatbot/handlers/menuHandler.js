@@ -1,10 +1,9 @@
 const { sessionHelpers } = require('../../../config/redis');
-const { sendTextMessage } = require('../../../config/whatsapp');
 const menuService = require('../../menuService');
 const { STATES } = require('../states');
 
 const menuHandler = async (session, message, context) => {
-  const { restaurant, waPhoneNumberId, waAccessToken } = context;
+  const { sendMessage, restaurant } = context;
 
   // Get formatted menu
   const { menuText, itemMap } = await menuService.getFormattedMenu(restaurant.id);
@@ -26,7 +25,8 @@ const menuHandler = async (session, message, context) => {
   session.state = STATES.ORDERING;
   await sessionHelpers.saveSession(session);
 
-  await sendTextMessage(session.phone, menuText, waPhoneNumberId, waAccessToken);
+  await sendMessage(session.phone, menuText);
 };
 
 module.exports = menuHandler;
+

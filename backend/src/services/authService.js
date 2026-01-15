@@ -79,7 +79,7 @@ const register = async (data) => {
           saturday: { open: '11:00', close: '23:00', isOpen: true },
           sunday: { open: '11:00', close: '22:00', isOpen: true },
         }),
-        welcomeMessage: `Bienvenue chez ${restaurantName}! Tapez "menu" pour voir notre carte.`,
+        // Note: welcomeMessage is handled by initialHandler.js with default message
       },
     });
 

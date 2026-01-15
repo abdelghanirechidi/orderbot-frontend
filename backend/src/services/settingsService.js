@@ -104,7 +104,23 @@ const updateSettings = async (restaurantId, updates) => {
 
       // Only Phone Number ID and Business Account ID are stored per restaurant
       if (whatsappUpdates.phoneNumberId !== undefined) {
-        whatsappData.whatsappPhoneNumberId = whatsappUpdates.phoneNumberId?.trim() || null;
+        const newPhoneNumberId = whatsappUpdates.phoneNumberId?.trim() || null;
+
+        // Check if this Phone Number ID is already used by another restaurant
+        if (newPhoneNumberId) {
+          const existingRestaurant = await prisma.restaurant.findFirst({
+            where: {
+              whatsappPhoneNumberId: newPhoneNumberId,
+              NOT: { id: restaurantId },
+            },
+          });
+
+          if (existingRestaurant) {
+            throw new AppError('Ce Phone Number ID est déjà utilisé par un autre restaurant', 400);
+          }
+        }
+
+        whatsappData.whatsappPhoneNumberId = newPhoneNumberId;
       }
       if (whatsappUpdates.businessAccountId !== undefined) {
         whatsappData.whatsappBusinessAccountId = whatsappUpdates.businessAccountId?.trim() || null;
