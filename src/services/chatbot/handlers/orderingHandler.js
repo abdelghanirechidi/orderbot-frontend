@@ -1,5 +1,4 @@
 const { sessionHelpers } = require('../../../config/redis');
-const { sendTextMessage } = require('../../../config/whatsapp');
 const { STATES } = require('../states');
 
 // Constantes de validation
@@ -242,6 +241,7 @@ const formatCart = (cart) => {
 };
 
 const orderingHandler = async (session, message, context) => {
+  const { sendMessage } = context;
   const text = message.trim();
 
   // Check if message contains numbers (order attempt)
@@ -249,7 +249,7 @@ const orderingHandler = async (session, message, context) => {
     const { cart: newItems, errors, warnings } = parseOrderInput(text, session.menuItemMap);
 
     if (errors.length > 0 && newItems.length === 0) {
-      await sendTextMessage(session.phone, `❌ ${errors.join(', ')}\n\n🔍 Veuillez verifier les numeros et reessayer.\nTapez *menu* pour revoir la carte.`);
+      await sendMessage(session.phone, `❌ ${errors.join(', ')}\n\n🔍 Veuillez verifier les numeros et reessayer.\nTapez *menu* pour revoir la carte.`);
       return;
     }
 
@@ -294,7 +294,7 @@ const orderingHandler = async (session, message, context) => {
         response += '   Ex: _1, 3_ ou _tout_ ou _aucun_\n';
       }
 
-      await sendTextMessage(session.phone, response);
+      await sendMessage(session.phone, response);
       return;
     }
 
@@ -336,13 +336,13 @@ const orderingHandler = async (session, message, context) => {
         response = `❌ ${errors.join(', ')}\n\n` + response;
       }
 
-      await sendTextMessage(session.phone, response);
+      await sendMessage(session.phone, response);
     } else {
-      await sendTextMessage(session.phone, '🛒 Votre panier est vide.\n\n📝 Entrez les numeros des articles pour commander.\n\n💡 *Exemples:*\n• _1, 2, 3_ (articles 1, 2 et 3)\n• _1x3_ (3 fois l\'article 1)');
+      await sendMessage(session.phone, '🛒 Votre panier est vide.\n\n📝 Entrez les numeros des articles pour commander.\n\n💡 *Exemples:*\n• _1, 2, 3_ (articles 1, 2 et 3)\n• _1x3_ (3 fois l\'article 1)');
     }
   } else {
     // Not an order, prompt for order
-    await sendTextMessage(
+    await sendMessage(
       session.phone,
       '🍽️ *POUR COMMANDER*\n\n' +
       '📝 Tapez les numeros des articles.\n\n' +
@@ -355,3 +355,4 @@ const orderingHandler = async (session, message, context) => {
 };
 
 module.exports = orderingHandler;
+

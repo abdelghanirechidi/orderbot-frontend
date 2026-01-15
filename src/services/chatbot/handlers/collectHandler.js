@@ -1,8 +1,8 @@
 const { sessionHelpers } = require('../../../config/redis');
-const { sendTextMessage } = require('../../../config/whatsapp');
 const { STATES, DELIVERY_TYPES } = require('../states');
 
 const handleDeliveryType = async (session, message, context) => {
+  const { sendMessage } = context;
   const text = message.toLowerCase().trim();
   const { restaurant } = context;
   const settings = restaurant?.settings || {};
@@ -46,7 +46,7 @@ const handleDeliveryType = async (session, message, context) => {
         DINE_IN: '🍽️ Parfait, sur place !',
       };
 
-      await sendTextMessage(
+      await sendMessage(
         session.phone,
         `${messages[selectedType]}\n\n` +
         '👤 *VOS INFORMATIONS*\n\n' +
@@ -62,7 +62,7 @@ const handleDeliveryType = async (session, message, context) => {
     session.state = STATES.COLLECTING_NAME;
     await sessionHelpers.saveSession(session);
 
-    await sendTextMessage(
+    await sendMessage(
       session.phone,
       '🚗 Parfait, livraison à domicile !\n\n' +
       '👤 *VOS INFORMATIONS*\n\n' +
@@ -77,7 +77,7 @@ const handleDeliveryType = async (session, message, context) => {
     session.state = STATES.COLLECTING_NAME;
     await sessionHelpers.saveSession(session);
 
-    await sendTextMessage(
+    await sendMessage(
       session.phone,
       '🏃 Super, à emporter !\n\n' +
       '👤 *VOS INFORMATIONS*\n\n' +
@@ -92,7 +92,7 @@ const handleDeliveryType = async (session, message, context) => {
     session.state = STATES.COLLECTING_NAME;
     await sessionHelpers.saveSession(session);
 
-    await sendTextMessage(
+    await sendMessage(
       session.phone,
       '🍽️ Parfait, sur place !\n\n' +
       '👤 *VOS INFORMATIONS*\n\n' +
@@ -118,14 +118,15 @@ const handleDeliveryType = async (session, message, context) => {
     num++;
   }
 
-  await sendTextMessage(session.phone, optionsText);
+  await sendMessage(session.phone, optionsText);
 };
 
 const handleName = async (session, message, context) => {
+  const { sendMessage } = context;
   const name = message.trim();
 
   if (name.length < 2) {
-    await sendTextMessage(session.phone, '❌ Veuillez entrer un nom valide (au moins 2 caractères).');
+    await sendMessage(session.phone, '❌ Veuillez entrer un nom valide (au moins 2 caractères).');
     return;
   }
 
@@ -136,7 +137,7 @@ const handleName = async (session, message, context) => {
     session.state = STATES.COLLECTING_ADDRESS;
     await sessionHelpers.saveSession(session);
 
-    await sendTextMessage(
+    await sendMessage(
       session.phone,
       `Merci ${name} ! 😊\n\n` +
       '📍 *ADRESSE DE LIVRAISON*\n\n' +
@@ -148,7 +149,7 @@ const handleName = async (session, message, context) => {
     session.state = STATES.COLLECTING_PAYMENT;
     await sessionHelpers.saveSession(session);
 
-    await sendTextMessage(
+    await sendMessage(
       session.phone,
       `Merci ${name} ! 😊\n\n` +
       '💳 *MODE DE PAIEMENT*\n\n' +
@@ -161,10 +162,11 @@ const handleName = async (session, message, context) => {
 };
 
 const handleAddress = async (session, message, context) => {
+  const { sendMessage } = context;
   const address = message.trim();
 
   if (address.length < 10) {
-    await sendTextMessage(
+    await sendMessage(
       session.phone,
       '❌ Adresse trop courte.\n\n' +
       '📝 Veuillez entrer une adresse complète.\n' +
@@ -177,7 +179,7 @@ const handleAddress = async (session, message, context) => {
   session.state = STATES.COLLECTING_PAYMENT;
   await sessionHelpers.saveSession(session);
 
-  await sendTextMessage(
+  await sendMessage(
     session.phone,
     '📍 Adresse enregistrée !\n\n' +
     '💳 *MODE DE PAIEMENT*\n\n' +
@@ -189,11 +191,12 @@ const handleAddress = async (session, message, context) => {
 };
 
 const handlePhone = async (session, message, context) => {
+  const { sendMessage } = context;
   // Phone is already captured from WhatsApp, skip this step
   session.state = STATES.COLLECTING_PAYMENT;
   await sessionHelpers.saveSession(session);
 
-  await sendTextMessage(
+  await sendMessage(
     session.phone,
     '💳 *MODE DE PAIEMENT*\n\n' +
     'Comment souhaitez-vous payer?\n\n' +
@@ -208,3 +211,4 @@ module.exports = {
   handleAddress,
   handlePhone,
 };
+

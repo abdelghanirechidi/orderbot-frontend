@@ -1,5 +1,4 @@
 const { sessionHelpers } = require('../../../config/redis');
-const { sendTextMessage } = require('../../../config/whatsapp');
 const { STATES } = require('../states');
 
 // Format list of options as numbered list
@@ -37,6 +36,7 @@ const parseSelection = (text, maxCount) => {
 };
 
 const customizeItemHandler = async (session, message, context) => {
+  const { sendMessage } = context;
   const text = message.trim();
   const { customizingItem } = session;
 
@@ -44,7 +44,7 @@ const customizeItemHandler = async (session, message, context) => {
     // Error: no item being customized, go back to ordering
     session.state = STATES.ORDERING;
     await sessionHelpers.saveSession(session);
-    await sendTextMessage(
+    await sendMessage(
       session.phone,
       '❌ Erreur de personnalisation.\n\n📝 Veuillez réessayer votre commande.'
     );
@@ -73,7 +73,7 @@ const customizeItemHandler = async (session, message, context) => {
       response += '📝 *Tapez les numéros des sauces*\n';
       response += '   Ex: _1, 3_ ou _tout_ ou _aucun_\n';
 
-      await sendTextMessage(session.phone, response);
+      await sendMessage(session.phone, response);
     } else {
       // No sauces, finalize item
       await finalizeCustomization(session, context);
@@ -92,7 +92,7 @@ const customizeItemHandler = async (session, message, context) => {
   }
 
   // Fallback
-  await sendTextMessage(
+  await sendMessage(
     session.phone,
     '❌ Erreur de personnalisation.\n\n📝 Veuillez réessayer.'
   );
@@ -100,6 +100,7 @@ const customizeItemHandler = async (session, message, context) => {
 
 // Finalize customization and add to cart
 const finalizeCustomization = async (session, context) => {
+  const { sendMessage } = context;
   const { customizingItem } = session;
   const { item, quantity, selectedIngredients = [], selectedSauces = [] } = customizingItem;
 
@@ -131,7 +132,7 @@ const finalizeCustomization = async (session, context) => {
   response += '━━━━━━━━━━━━━━━━━━\n';
   response += formatCart(session.cart);
 
-  await sendTextMessage(session.phone, response);
+  await sendMessage(session.phone, response);
 };
 
 // Format customized item display
@@ -185,3 +186,4 @@ const formatCart = (cart) => {
 };
 
 module.exports = customizeItemHandler;
+

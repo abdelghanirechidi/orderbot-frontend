@@ -451,7 +451,15 @@ const updateStatus = async (orderId, newStatus, restaurantId, estimatedTime, soc
 
   if (statusMessages[newStatus.toUpperCase()]) {
     try {
-      await sendTextMessage(order.customerPhone, statusMessages[newStatus.toUpperCase()]);
+      // Get restaurant credentials for WhatsApp
+      const restaurant = await prisma.restaurant.findUnique({
+        where: { id: restaurantId },
+        select: { whatsappPhoneNumberId: true }
+      });
+      
+      if (restaurant?.whatsappPhoneNumberId) {
+        await sendTextMessage(order.customerPhone, statusMessages[newStatus.toUpperCase()], restaurant.whatsappPhoneNumberId);
+      }
     } catch (error) {
       console.error('Failed to send WhatsApp notification:', error);
     }
@@ -538,7 +546,16 @@ const cancelOrder = async (orderId, reason, restaurantId, socketService) => {
     const message = reason
       ? `Votre commande ${order.orderNumber} a ete annulee. Raison: ${reason}`
       : `Votre commande ${order.orderNumber} a ete annulee.`;
-    await sendTextMessage(order.customerPhone, message);
+    
+    // Get restaurant credentials for WhatsApp
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: restaurantId },
+      select: { whatsappPhoneNumberId: true }
+    });
+    
+    if (restaurant?.whatsappPhoneNumberId) {
+      await sendTextMessage(order.customerPhone, message, restaurant.whatsappPhoneNumberId);
+    }
   } catch (error) {
     console.error('Failed to send cancellation notification:', error);
   }

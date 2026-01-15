@@ -1,10 +1,9 @@
 const { sessionHelpers } = require('../../../config/redis');
-const { sendTextMessage } = require('../../../config/whatsapp');
 const orderService = require('../../orderService');
 const { STATES, PAYMENT_METHODS } = require('../states');
 
 const paymentHandler = async (session, message, context) => {
-  const { socketService, restaurant } = context;
+  const { sendMessage, socketService, restaurant } = context;
   const text = message.toLowerCase().trim();
 
   let paymentMethod = null;
@@ -17,7 +16,7 @@ const paymentHandler = async (session, message, context) => {
   }
 
   if (!paymentMethod) {
-    await sendTextMessage(
+    await sendMessage(
       session.phone,
       '🤔 Veuillez choisir un mode de paiement:\n\n' +
       '1️⃣ 💵 Especes\n' +
@@ -92,11 +91,11 @@ const paymentHandler = async (session, message, context) => {
     session.orderData = {};
     await sessionHelpers.deleteSession(session.phone, session.restaurantId);
 
-    await sendTextMessage(session.phone, confirmationText);
+    await sendMessage(session.phone, confirmationText);
 
   } catch (error) {
     console.error('Error creating order:', error);
-    await sendTextMessage(
+    await sendMessage(
       session.phone,
       '❌ Désolé, une erreur s\'est produite lors de la création de votre commande.\n\n' +
       'Veuillez réessayer ou nous contacter directement.'
@@ -105,3 +104,4 @@ const paymentHandler = async (session, message, context) => {
 };
 
 module.exports = paymentHandler;
+
