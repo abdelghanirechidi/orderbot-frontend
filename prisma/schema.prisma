@@ -71,10 +71,11 @@ model Restaurant {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  // WhatsApp Business API configuration
-  whatsappPhoneNumberId   String? @unique @map("whatsapp_phone_number_id")
-  whatsappAccessToken     String? @map("whatsapp_access_token")
-  whatsappVerifyToken     String? @map("whatsapp_verify_token")
+  // WhatsApp Business API configuration (multi-tenant)
+  // Phone Number ID and Business Account ID are per-restaurant
+  // Access Token and Verify Token are shared (in .env)
+  whatsappPhoneNumberId      String? @unique @map("whatsapp_phone_number_id")
+  whatsappBusinessAccountId  String? @map("whatsapp_business_account_id")
 
   // Stripe
   stripeCustomerId String? @unique @map("stripe_customer_id")

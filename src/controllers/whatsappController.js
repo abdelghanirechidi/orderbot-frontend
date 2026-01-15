@@ -65,18 +65,21 @@ const processMessage = async (message, metadata, app) => {
 
     logger.info('Processing WhatsApp message', { from, phoneNumberId });
 
-    // Get restaurant credentials for marking as read
+    // Multi-tenant: Find restaurant by Phone Number ID
     const restaurant = await prisma.restaurant.findFirst({
       where: { whatsappPhoneNumberId: phoneNumberId, isActive: true },
-      select: { whatsappPhoneNumberId: true, whatsappAccessToken: true },
+      select: { id: true, name: true, whatsappPhoneNumberId: true },
     });
 
-    // Mark message as read with correct credentials
-    await markAsRead(
-      messageId,
-      restaurant?.whatsappPhoneNumberId || phoneNumberId,
-      restaurant?.whatsappAccessToken
-    );
+    if (!restaurant) {
+      logger.warn('No active restaurant found for phoneNumberId:', phoneNumberId);
+      return;
+    }
+
+    logger.info('Restaurant identified:', { restaurantId: restaurant.id, name: restaurant.name });
+
+    // Mark message as read (uses shared Access Token from .env)
+    await markAsRead(messageId, phoneNumberId);
 
     // Extract message content based on type
     let text = '';
@@ -115,7 +118,9 @@ const processMessage = async (message, metadata, app) => {
 
     // Process message through chatbot state machine (multi-tenant)
     await stateMachine.handleMessage(from, text, {
-      phoneNumberId, // Pass for multi-tenant routing
+      restaurantId: restaurant.id, // Pass restaurant ID for multi-tenant
+      restaurantName: restaurant.name,
+      phoneNumberId, // Phone Number ID for sending messages
       messageId,
       timestamp,
       interactiveData,
