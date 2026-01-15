@@ -25,7 +25,6 @@ import {
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import CustomizeItemModal from './CustomizeItemModal';
-import useMenuStore from '../../stores/menuStore';
 import useSettingsStore from '../../stores/settingsStore';
 import * as menuApi from '../../api/menu';
 import { formatPrice } from '../../utils/formatters';
@@ -35,14 +34,17 @@ import { cn } from '../../utils/cn';
 // This is just a placeholder for display until backend returns real number
 
 const AddOrderModal = ({ open, onClose, onSubmit }) => {
-  const { items: menuItems, categories, setItems, setCategories } = useMenuStore();
   const { settings } = useSettingsStore();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isLoadingMenu, setIsLoadingMenu] = useState(false);
+  const [isLoadingMenu, setIsLoadingMenu] = useState(true); // Start with loading true
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [step, setStep] = useState(1); // 1 = menu, 2 = cart/info
   const [customizeItem, setCustomizeItem] = useState(null); // Item being customized
+
+  // Local state for menu items (not from store to avoid stale data)
+  const [menuItems, setMenuItems] = useState([]);
+  const [categories, setCategories] = useState([]);
 
   // Order form data
   const [cart, setCart] = useState([]);
@@ -61,18 +63,25 @@ const AddOrderModal = ({ open, onClose, onSubmit }) => {
 
   // Always load menu fresh when modal opens
   useEffect(() => {
+    let isMounted = true;
+
     const loadMenu = async () => {
       setIsLoadingMenu(true);
       try {
         const data = await menuApi.getMenu();
-        setItems(data.items || []);
-        setCategories(data.categories || []);
+        if (isMounted) {
+          setMenuItems(data.items || []);
+          setCategories(data.categories || []);
+        }
       } catch (error) {
         console.error('Failed to load menu:', error);
       } finally {
-        setIsLoadingMenu(false);
+        if (isMounted) {
+          setIsLoadingMenu(false);
+        }
       }
     };
+
     if (open) {
       // Force reload menu every time modal opens
       loadMenu();
@@ -84,8 +93,15 @@ const AddOrderModal = ({ open, onClose, onSubmit }) => {
       } else {
         setDeliveryType('PICKUP');
       }
+    } else {
+      // Reset loading state when modal closes
+      setIsLoadingMenu(false);
     }
-  }, [open, setItems, setCategories, deliveryEnabled, pickupEnabled]);
+
+    return () => {
+      isMounted = false;
+    };
+  }, [open, deliveryEnabled, pickupEnabled]);
 
   // Filter menu items
   const filteredItems = menuItems.filter((item) => {

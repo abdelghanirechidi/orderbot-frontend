@@ -1,12 +1,6 @@
 const prisma = require('../config/database');
 const { AppError } = require('../middleware/errorHandler');
 
-// Helper to mask sensitive tokens (show only last 4 chars)
-const maskToken = (token) => {
-  if (!token || token.length < 8) return token ? '••••••••' : '';
-  return '••••••••' + token.slice(-4);
-};
-
 // Allowed fields for settings update (whitelist)
 const ALLOWED_SETTINGS_FIELDS = [
   'deliveryEnabled',
@@ -55,13 +49,11 @@ const getSettings = async (restaurantId) => {
       isActive: restaurant.isActive,
     },
     // WhatsApp Business API config (seulement pour PRO/ULTRA)
-    // Tokens are masked for security - only last 4 chars shown
+    // Only Phone Number ID and Business Account ID are stored per restaurant
+    // Access Token and Verify Token are shared (in .env)
     whatsapp: isPremium ? {
       phoneNumberId: restaurant.whatsappPhoneNumberId || '',
-      accessToken: maskToken(restaurant.whatsappAccessToken),
-      verifyToken: maskToken(restaurant.whatsappVerifyToken),
-      hasAccessToken: !!restaurant.whatsappAccessToken,
-      hasVerifyToken: !!restaurant.whatsappVerifyToken,
+      businessAccountId: restaurant.whatsappBusinessAccountId || '',
     } : null,
     settings: restaurant.settings || {},
   };
@@ -110,15 +102,12 @@ const updateSettings = async (restaurantId, updates) => {
     if (planCode === 'PRO' || planCode === 'ULTRA') {
       const whatsappData = {};
 
-      // Only update if new values are provided (don't overwrite with masked values)
-      if (whatsappUpdates.phoneNumberId !== undefined && !whatsappUpdates.phoneNumberId.includes('••••')) {
+      // Only Phone Number ID and Business Account ID are stored per restaurant
+      if (whatsappUpdates.phoneNumberId !== undefined) {
         whatsappData.whatsappPhoneNumberId = whatsappUpdates.phoneNumberId?.trim() || null;
       }
-      if (whatsappUpdates.accessToken !== undefined && !whatsappUpdates.accessToken.includes('••••')) {
-        whatsappData.whatsappAccessToken = whatsappUpdates.accessToken?.trim() || null;
-      }
-      if (whatsappUpdates.verifyToken !== undefined && !whatsappUpdates.verifyToken.includes('••••')) {
-        whatsappData.whatsappVerifyToken = whatsappUpdates.verifyToken?.trim() || null;
+      if (whatsappUpdates.businessAccountId !== undefined) {
+        whatsappData.whatsappBusinessAccountId = whatsappUpdates.businessAccountId?.trim() || null;
       }
 
       if (Object.keys(whatsappData).length > 0) {

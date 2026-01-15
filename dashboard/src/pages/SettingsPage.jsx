@@ -28,10 +28,7 @@ import {
   Loader2,
   Trash2,
   MessageCircle,
-  Key,
   Hash,
-  Eye,
-  EyeOff,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { Button } from '../components/ui/button';
@@ -106,10 +103,6 @@ const SettingsPage = () => {
   const [portalLoading, setPortalLoading] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState(searchParams.get('payment'));
 
-  // WhatsApp config visibility
-  const [showAccessToken, setShowAccessToken] = useState(false);
-  const [showVerifyToken, setShowVerifyToken] = useState(false);
-
   // Language state
   const currentLangCode = i18n.language?.split('-')[0] || 'fr';
   const [selectedLanguage, setSelectedLanguage] = useState(currentLangCode);
@@ -139,8 +132,7 @@ const SettingsPage = () => {
     },
     whatsapp: {
       phoneNumberId: '',
-      accessToken: '',
-      verifyToken: '',
+      businessAccountId: '',
     },
     deliveryEnabled: true,
     deliveryRadius: 5,
@@ -207,9 +199,7 @@ const SettingsPage = () => {
         },
         whatsapp: {
           phoneNumberId: settings.whatsapp?.phoneNumberId || '',
-          // Don't load masked tokens - leave empty for user to enter new values
-          accessToken: '',
-          verifyToken: '',
+          businessAccountId: settings.whatsapp?.businessAccountId || '',
         },
         deliveryEnabled: settings.settings?.deliveryEnabled ?? true,
         deliveryRadius: parseFloat(settings.settings?.deliveryRadius) || 5,
@@ -573,12 +563,12 @@ const SettingsPage = () => {
           <SettingSection
             icon={MessageCircle}
             title="WhatsApp Business API"
-            description="Configurez votre connexion WhatsApp pour recevoir les commandes automatiquement"
+            description="Configurez votre numéro WhatsApp pour recevoir les commandes automatiquement"
           >
             <div className="space-y-4">
               <div className="p-4 rounded-xl bg-green-500/10 border border-green-500/20">
                 <p className="text-sm text-green-600 dark:text-green-400">
-                  Ces informations sont disponibles dans votre compte Meta Business Suite et permettent d'activer la réception automatique des commandes via WhatsApp.
+                  Ces informations sont disponibles dans votre compte Meta Business Suite. Chaque restaurant peut avoir son propre numéro WhatsApp.
                 </p>
               </div>
 
@@ -595,73 +585,24 @@ const SettingsPage = () => {
                   placeholder="123456789012345"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  Trouvez-le dans Meta Business Suite &gt; WhatsApp &gt; Configuration API
+                  ID du numéro de téléphone WhatsApp (Meta Business Suite &gt; WhatsApp &gt; Configuration API)
                 </p>
               </div>
 
               <div>
                 <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                  <Key className="w-4 h-4 text-muted-foreground" />
-                  Access Token
-                  {settings?.whatsapp?.hasAccessToken && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs rounded-full">
-                      <CheckCircle2 className="w-3 h-3" />
-                      Configuré
-                    </span>
-                  )}
+                  <Hash className="w-4 h-4 text-muted-foreground" />
+                  Business Account ID
                 </label>
-                <div className="relative">
-                  <Input
-                    name="whatsapp.accessToken"
-                    type={showAccessToken ? 'text' : 'password'}
-                    value={formData.whatsapp?.accessToken || ''}
-                    onChange={handleChange}
-                    className="h-11 font-mono pr-10"
-                    placeholder={settings?.whatsapp?.hasAccessToken ? "Entrez un nouveau token pour remplacer" : "EAAxxxxxx..."}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowAccessToken(!showAccessToken)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  >
-                    {showAccessToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
+                <Input
+                  name="whatsapp.businessAccountId"
+                  value={formData.whatsapp?.businessAccountId || ''}
+                  onChange={handleChange}
+                  className="h-11 font-mono"
+                  placeholder="123456789012345"
+                />
                 <p className="text-xs text-muted-foreground mt-1">
-                  Token d'accès permanent de votre application WhatsApp Business
-                </p>
-              </div>
-
-              <div>
-                <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                  <Key className="w-4 h-4 text-muted-foreground" />
-                  Verify Token
-                  {settings?.whatsapp?.hasVerifyToken && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs rounded-full">
-                      <CheckCircle2 className="w-3 h-3" />
-                      Configuré
-                    </span>
-                  )}
-                </label>
-                <div className="relative">
-                  <Input
-                    name="whatsapp.verifyToken"
-                    type={showVerifyToken ? 'text' : 'password'}
-                    value={formData.whatsapp?.verifyToken || ''}
-                    onChange={handleChange}
-                    className="h-11 font-mono pr-10"
-                    placeholder={settings?.whatsapp?.hasVerifyToken ? "Entrez un nouveau token pour remplacer" : "votre_token_verification"}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowVerifyToken(!showVerifyToken)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  >
-                    {showVerifyToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Token de vérification personnalisé pour sécuriser le webhook
+                  ID du compte WhatsApp Business (visible dans Meta Business Suite)
                 </p>
               </div>
             </div>
