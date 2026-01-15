@@ -189,60 +189,10 @@ router.delete('/account', authenticateToken, async (req, res, next) => {
     const restaurantId = user.restaurantId;
 
     // Supprimer toutes les données liées au restaurant
-    await prisma.$transaction(async (tx) => {
-      // Supprimer les order items
-      await tx.orderItem.deleteMany({
-        where: { order: { restaurantId } },
-      });
-
-      // Supprimer les commandes
-      await tx.order.deleteMany({
-        where: { restaurantId },
-      });
-
-      // Supprimer les compositions et options des items
-      await tx.menuItemComposition.deleteMany({
-        where: { menuItem: { restaurantId } },
-      });
-
-      await tx.menuItemOption.deleteMany({
-        where: { menuItem: { restaurantId } },
-      });
-
-      // Supprimer les articles du menu
-      await tx.menuItem.deleteMany({
-        where: { restaurantId },
-      });
-
-      // Supprimer les catégories
-      await tx.category.deleteMany({
-        where: { restaurantId },
-      });
-
-      // Supprimer les clients
-      await tx.customer.deleteMany({
-        where: { restaurantId },
-      });
-
-      // Supprimer l'abonnement
-      await tx.subscription.deleteMany({
-        where: { restaurantId },
-      });
-
-      // Supprimer les paramètres
-      await tx.restaurantSettings.deleteMany({
-        where: { restaurantId },
-      });
-
-      // Supprimer les utilisateurs
-      await tx.user.deleteMany({
-        where: { restaurantId },
-      });
-
-      // Supprimer le restaurant
-      await tx.restaurant.delete({
-        where: { id: restaurantId },
-      });
+    // Note: Grâce aux onDelete: Cascade dans le schema, on peut simplement supprimer le restaurant
+    // et toutes les données liées seront supprimées automatiquement
+    await prisma.restaurant.delete({
+      where: { id: restaurantId },
     });
 
     res.json({
