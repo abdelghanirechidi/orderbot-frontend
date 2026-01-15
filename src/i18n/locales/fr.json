@@ -54,7 +54,8 @@
     "menu": "Menu",
     "stats": "Statistiques",
     "settings": "Paramètres",
-    "archives": "Archives"
+    "archives": "Archives",
+    "documentation": "Documentation"
   },
   "dashboard": {
     "title": "Tableau de bord",

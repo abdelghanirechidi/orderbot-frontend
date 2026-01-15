@@ -54,7 +54,8 @@
     "menu": "القائمة",
     "stats": "الإحصائيات",
     "settings": "الإعدادات",
-    "archives": "الأرشيف"
+    "archives": "الأرشيف",
+    "documentation": "التوثيق"
   },
   "dashboard": {
     "title": "لوحة التحكم",
