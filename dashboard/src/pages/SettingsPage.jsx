@@ -18,7 +18,6 @@ import {
   Crown,
   Star,
   Zap,
-  Sparkles,
   ExternalLink,
   Check,
   Globe,
@@ -30,7 +29,6 @@ import {
   MessageCircle,
   Hash,
   User,
-  Settings,
   ShoppingBag,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
@@ -97,10 +95,10 @@ const PLANS = [
 
 // Catégories de paramètres
 const SETTINGS_CATEGORIES = [
-  { id: 'restaurant', label: 'Restaurant', icon: Store },
-  { id: 'orders', label: 'Commandes', icon: ShoppingBag },
-  { id: 'account', label: 'Compte', icon: User },
-  { id: 'notifications', label: 'Notifications', icon: Bell },
+  { id: 'restaurant', label: 'Restaurant', icon: Store, description: 'Informations et livraison' },
+  { id: 'orders', label: 'Commandes', icon: ShoppingBag, description: 'WhatsApp et intégrations' },
+  { id: 'notifications', label: 'Notifications', icon: Bell, description: 'Alertes et sons' },
+  { id: 'account', label: 'Compte', icon: User, description: 'Sécurité et abonnement' },
 ];
 
 const SettingsPage = () => {
@@ -388,6 +386,723 @@ const SettingsPage = () => {
     );
   }
 
+  // Fonction pour rendre le contenu selon la catégorie active
+  const renderCategoryContent = () => {
+    switch (activeCategory) {
+      case 'restaurant':
+        return (
+          <>
+            {/* Restaurant info */}
+            <SettingSection
+              icon={Store}
+              title="Informations du restaurant"
+              description="Les informations de base de votre établissement"
+            >
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">Nom du restaurant</label>
+                  <Input
+                    name="restaurant.name"
+                    value={formData.restaurant.name}
+                    onChange={handleChange}
+                    className="h-11"
+                    placeholder="Chez Mario"
+                  />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium mb-2">
+                      <Phone className="w-4 h-4 text-muted-foreground" />
+                      Téléphone
+                    </label>
+                    <Input
+                      name="restaurant.phone"
+                      value={formData.restaurant.phone}
+                      onChange={handleChange}
+                      className="h-11"
+                      placeholder="+33 1 23 45 67 89"
+                    />
+                  </div>
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium mb-2">
+                      <Phone className="w-4 h-4 text-green-500" />
+                      Numéro WhatsApp
+                    </label>
+                    <Input
+                      name="restaurant.whatsappNumber"
+                      value={formData.restaurant.whatsappNumber}
+                      onChange={handleChange}
+                      className="h-11"
+                      placeholder="+33 6 12 34 56 78"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="flex items-center gap-2 text-sm font-medium mb-2">
+                    <MapPin className="w-4 h-4 text-muted-foreground" />
+                    Adresse
+                  </label>
+                  <Input
+                    name="restaurant.address"
+                    value={formData.restaurant.address}
+                    onChange={handleChange}
+                    className="h-11"
+                    placeholder="15 rue de la Paix, 75001 Paris"
+                  />
+                </div>
+                <div>
+                  <label className="flex items-center gap-2 text-sm font-medium mb-2">
+                    <Mail className="w-4 h-4 text-muted-foreground" />
+                    Email
+                  </label>
+                  <Input
+                    name="restaurant.email"
+                    type="email"
+                    value={formData.restaurant.email}
+                    onChange={handleChange}
+                    className="h-11"
+                    placeholder="contact@restaurant.fr"
+                  />
+                </div>
+              </div>
+            </SettingSection>
+
+            {/* Delivery settings */}
+            <SettingSection
+              icon={Truck}
+              title="Livraison"
+              description="Configurez vos options de livraison et retrait"
+            >
+              <div className="space-y-6">
+                {/* Delivery toggle */}
+                <div className="flex items-center justify-between p-4 rounded-xl bg-muted/50">
+                  <div className="flex items-center gap-3">
+                    <Truck className="w-5 h-5 text-primary" />
+                    <div>
+                      <p className="font-medium">Livraison à domicile</p>
+                      <p className="text-sm text-muted-foreground">Activez la livraison pour vos clients</p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={formData.deliveryEnabled}
+                    onCheckedChange={() => handleToggle('deliveryEnabled')}
+                  />
+                </div>
+
+                {formData.deliveryEnabled && (
+                  <div className="grid gap-4 sm:grid-cols-2 pl-4 border-l-2 border-primary/20">
+                    <div>
+                      <label className="flex items-center gap-2 text-sm font-medium mb-2">
+                        <MapPin className="w-4 h-4 text-muted-foreground" />
+                        Rayon de livraison (km)
+                      </label>
+                      <Input
+                        name="deliveryRadius"
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        value={formData.deliveryRadius}
+                        onChange={handleChange}
+                        className="h-11"
+                      />
+                    </div>
+                    <div>
+                      <label className="flex items-center gap-2 text-sm font-medium mb-2">
+                        <CreditCard className="w-4 h-4 text-muted-foreground" />
+                        Frais de livraison
+                      </label>
+                      <Input
+                        name="deliveryFee"
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        value={formData.deliveryFee}
+                        onChange={handleChange}
+                        className="h-11"
+                      />
+                    </div>
+                    <div>
+                      <label className="flex items-center gap-2 text-sm font-medium mb-2">
+                        <CreditCard className="w-4 h-4 text-muted-foreground" />
+                        Commande minimum
+                      </label>
+                      <Input
+                        name="minimumOrder"
+                        type="number"
+                        step="1"
+                        min="0"
+                        value={formData.minimumOrder}
+                        onChange={handleChange}
+                        className="h-11"
+                      />
+                    </div>
+                    <div>
+                      <label className="flex items-center gap-2 text-sm font-medium mb-2">
+                        <Clock className="w-4 h-4 text-muted-foreground" />
+                        Temps estimé (min)
+                      </label>
+                      <Input
+                        name="estimatedDeliveryTime"
+                        type="number"
+                        min="0"
+                        value={formData.estimatedDeliveryTime}
+                        onChange={handleChange}
+                        className="h-11"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Pickup toggle */}
+                <div className="flex items-center justify-between p-4 rounded-xl bg-muted/50">
+                  <div className="flex items-center gap-3">
+                    <Store className="w-5 h-5 text-purple-500" />
+                    <div>
+                      <p className="font-medium">Click & Collect</p>
+                      <p className="text-sm text-muted-foreground">Permettez le retrait sur place</p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={formData.pickupEnabled}
+                    onCheckedChange={() => handleToggle('pickupEnabled')}
+                  />
+                </div>
+
+                {formData.pickupEnabled && (
+                  <div className="sm:w-1/2 pl-4 border-l-2 border-purple-500/20">
+                    <label className="flex items-center gap-2 text-sm font-medium mb-2">
+                      <Clock className="w-4 h-4 text-muted-foreground" />
+                      Temps de préparation (min)
+                    </label>
+                    <Input
+                      name="estimatedPickupTime"
+                      type="number"
+                      min="0"
+                      value={formData.estimatedPickupTime}
+                      onChange={handleChange}
+                      className="h-11"
+                    />
+                  </div>
+                )}
+
+                {/* Dine-in toggle */}
+                <div className="flex items-center justify-between p-4 rounded-xl bg-muted/50">
+                  <div className="flex items-center gap-3">
+                    <UtensilsCrossed className="w-5 h-5 text-amber-500" />
+                    <div>
+                      <p className="font-medium">Sur place</p>
+                      <p className="text-sm text-muted-foreground">Permettez aux clients de manger sur place</p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={formData.dineInEnabled}
+                    onCheckedChange={() => handleToggle('dineInEnabled')}
+                  />
+                </div>
+              </div>
+            </SettingSection>
+          </>
+        );
+
+      case 'orders':
+        return (
+          <>
+            {/* WhatsApp Business API Configuration - PRO/ULTRA only */}
+            {isPlanAtLeast('PRO') ? (
+              <SettingSection
+                icon={MessageCircle}
+                title="WhatsApp Business API"
+                description="Configuration de votre numéro WhatsApp pour recevoir les commandes automatiquement"
+              >
+                <div className="space-y-4">
+                  <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                    <div className="flex items-start gap-3">
+                      <ShieldCheck className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
+                          Configuration gérée par l'administrateur
+                        </p>
+                        <p className="text-xs text-amber-600/80 dark:text-amber-400/80 mt-1">
+                          Les identifiants WhatsApp Business API sont configurés par notre équipe pour garantir la sécurité de votre intégration. Contactez le support pour toute modification.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium mb-2 text-muted-foreground">
+                      <Hash className="w-4 h-4" />
+                      Phone Number ID
+                    </label>
+                    <Input
+                      value={formData.whatsapp?.phoneNumberId || ''}
+                      className="h-11 font-mono bg-muted/50 cursor-not-allowed"
+                      placeholder="Non configuré"
+                      disabled
+                      readOnly
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      ID du numéro de téléphone WhatsApp
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium mb-2 text-muted-foreground">
+                      <Hash className="w-4 h-4" />
+                      Business Account ID
+                    </label>
+                    <Input
+                      value={formData.whatsapp?.businessAccountId || ''}
+                      className="h-11 font-mono bg-muted/50 cursor-not-allowed"
+                      placeholder="Non configuré"
+                      disabled
+                      readOnly
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      ID du compte WhatsApp Business
+                    </p>
+                  </div>
+
+                  {/* Status indicator */}
+                  <div className={cn(
+                    'flex items-center gap-3 p-3 rounded-xl',
+                    formData.whatsapp?.phoneNumberId && formData.whatsapp?.businessAccountId
+                      ? 'bg-emerald-500/10'
+                      : 'bg-muted/50'
+                  )}>
+                    <div className={cn(
+                      'w-3 h-3 rounded-full',
+                      formData.whatsapp?.phoneNumberId && formData.whatsapp?.businessAccountId
+                        ? 'bg-emerald-500 animate-pulse'
+                        : 'bg-muted-foreground'
+                    )} />
+                    <span className={cn(
+                      'text-sm font-medium',
+                      formData.whatsapp?.phoneNumberId && formData.whatsapp?.businessAccountId
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-muted-foreground'
+                    )}>
+                      {formData.whatsapp?.phoneNumberId && formData.whatsapp?.businessAccountId
+                        ? 'WhatsApp Business API configuré et actif'
+                        : 'En attente de configuration par l\'administrateur'}
+                    </span>
+                  </div>
+                </div>
+              </SettingSection>
+            ) : (
+              <SettingSection
+                icon={MessageCircle}
+                title="WhatsApp Business API"
+                description="Automatisez vos commandes via WhatsApp"
+              >
+                <div className="space-y-4">
+                  <div className="p-6 rounded-xl bg-gradient-to-br from-green-500/10 to-emerald-500/10 border border-green-500/20 text-center">
+                    <MessageCircle className="w-12 h-12 text-green-500 mx-auto mb-3" />
+                    <h3 className="text-lg font-semibold mb-2">Passez au plan Pro</h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Recevez automatiquement les commandes de vos clients via WhatsApp avec notre chatbot intelligent.
+                    </p>
+                    <Button
+                      type="button"
+                      onClick={() => handleUpgrade('PRO')}
+                      disabled={upgradeLoading === 'PRO'}
+                      className="bg-green-500 hover:bg-green-600"
+                    >
+                      {upgradeLoading === 'PRO' ? (
+                        <LoadingSpinner size="sm" className="mr-2" />
+                      ) : (
+                        <Zap className="w-4 h-4 mr-2" />
+                      )}
+                      Passer au plan Pro - 89€/mois
+                    </Button>
+                  </div>
+                </div>
+              </SettingSection>
+            )}
+          </>
+        );
+
+      case 'notifications':
+        return (
+          <>
+            {/* Notification settings */}
+            <SettingSection
+              icon={Bell}
+              title="Notifications"
+              description="Configurez les alertes pour les nouvelles commandes"
+            >
+              <div className="space-y-4">
+                {/* Sound toggle */}
+                <div className="flex items-center justify-between p-4 rounded-xl bg-muted/50">
+                  <div className="flex items-center gap-3">
+                    {soundEnabled ? (
+                      <Volume2 className="w-5 h-5 text-primary" />
+                    ) : (
+                      <VolumeX className="w-5 h-5 text-muted-foreground" />
+                    )}
+                    <div>
+                      <p className="font-medium">Son de notification</p>
+                      <p className="text-sm text-muted-foreground">Jouer un son lors d'une nouvelle commande</p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={soundEnabled}
+                    onCheckedChange={setSoundEnabled}
+                  />
+                </div>
+
+                {/* Browser notifications */}
+                <div className="flex items-center justify-between p-4 rounded-xl bg-muted/50">
+                  <div className="flex items-center gap-3">
+                    <Bell className="w-5 h-5 text-primary" />
+                    <div>
+                      <p className="font-medium">Notifications navigateur</p>
+                      <p className="text-sm text-muted-foreground">
+                        {permissionGranted
+                          ? 'Les notifications sont activées'
+                          : 'Cliquez pour activer les notifications'}
+                      </p>
+                    </div>
+                  </div>
+                  {permissionGranted ? (
+                    <CheckCircle2 className="w-5 h-5 text-green-500" />
+                  ) : (
+                    <Button type="button" variant="outline" size="sm" onClick={requestPermission}>
+                      Activer
+                    </Button>
+                  )}
+                </div>
+
+                {/* Test notification */}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={testNotification}
+                  className="w-full"
+                >
+                  <Bell className="w-4 h-4 mr-2" />
+                  Tester les notifications
+                </Button>
+              </div>
+            </SettingSection>
+
+            {/* Language settings */}
+            <SettingSection
+              icon={Globe}
+              title="Langue"
+              description="Choisissez la langue de l'interface"
+            >
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                {languages.map((lang) => (
+                  <button
+                    key={lang.code}
+                    type="button"
+                    onClick={() => handleLanguageChange(lang.code)}
+                    disabled={languageLoading}
+                    className={cn(
+                      'flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all',
+                      selectedLanguage === lang.code
+                        ? 'border-primary bg-primary/10'
+                        : 'border-muted hover:border-muted-foreground/50 bg-muted/30'
+                    )}
+                  >
+                    <span className="text-2xl">{lang.flag}</span>
+                    <span className="text-sm font-medium">{lang.name}</span>
+                    {selectedLanguage === lang.code && (
+                      <Check className="w-4 h-4 text-primary" />
+                    )}
+                  </button>
+                ))}
+              </div>
+            </SettingSection>
+          </>
+        );
+
+      case 'account':
+        return (
+          <>
+            {/* Subscription */}
+            <SettingSection
+              icon={Crown}
+              title="Abonnement"
+              description={`Votre plan actuel : ${getPlanName()}`}
+            >
+              <div className="space-y-4">
+                {/* Plan cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {PLANS.map((plan) => {
+                    const Icon = plan.icon;
+                    const isCurrent = currentPlanCode === plan.code;
+                    const isLoading = upgradeLoading === plan.code;
+
+                    return (
+                      <div
+                        key={plan.code}
+                        className={cn(
+                          'relative p-4 rounded-xl border-2 transition-all',
+                          isCurrent ? plan.color : 'border-muted bg-muted/30'
+                        )}
+                      >
+                        {plan.popular && !isCurrent && (
+                          <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-orange-500 text-white text-[9px] font-bold rounded-full">
+                            Populaire
+                          </span>
+                        )}
+                        {isCurrent && (
+                          <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-green-500 text-white text-[9px] font-bold rounded-full">
+                            Actuel
+                          </span>
+                        )}
+                        <div className="flex items-center gap-2 mb-2">
+                          <Icon className={cn('w-5 h-5', isCurrent ? 'text-primary' : 'text-muted-foreground')} />
+                          <span className="font-semibold">{plan.name}</span>
+                        </div>
+                        <p className="text-2xl font-bold">{plan.price}€<span className="text-xs text-muted-foreground font-normal">/mois</span></p>
+                        <p className="text-xs text-muted-foreground mt-1">{plan.description}</p>
+
+                        {!isCurrent && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={plan.code === 'PRO' ? 'default' : 'outline'}
+                            className="w-full mt-3"
+                            onClick={() => handleUpgrade(plan.code)}
+                            disabled={isLoading}
+                          >
+                            {isLoading ? (
+                              <LoadingSpinner size="sm" />
+                            ) : currentPlanCode === 'ULTRA' || (currentPlanCode === 'PRO' && plan.code === 'BASIC') ? (
+                              'Rétrograder'
+                            ) : (
+                              'Passer à ce plan'
+                            )}
+                          </Button>
+                        )}
+                        {isCurrent && (
+                          <div className="mt-3 flex items-center justify-center gap-1 text-xs text-green-600 dark:text-green-400">
+                            <Check className="w-4 h-4" />
+                            Plan actif
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Manage subscription button */}
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={handleManageSubscription}
+                  disabled={portalLoading}
+                >
+                  {portalLoading ? (
+                    <LoadingSpinner size="sm" className="mr-2" />
+                  ) : (
+                    <ExternalLink className="w-4 h-4 mr-2" />
+                  )}
+                  Gérer mon abonnement (factures, moyens de paiement)
+                </Button>
+              </div>
+            </SettingSection>
+
+            {/* Email verification */}
+            <SettingSection
+              icon={ShieldCheck}
+              title="Vérification du compte"
+              description="Vérifiez votre adresse email pour sécuriser votre compte"
+            >
+              <div className="space-y-4">
+                {/* Email status */}
+                <div className={cn(
+                  'flex items-center justify-between p-4 rounded-xl',
+                  user?.emailVerified ? 'bg-emerald-500/10' : 'bg-amber-500/10'
+                )}>
+                  <div className="flex items-center gap-3">
+                    {user?.emailVerified ? (
+                      <BadgeCheck className="w-5 h-5 text-emerald-500" />
+                    ) : (
+                      <AlertTriangle className="w-5 h-5 text-amber-500" />
+                    )}
+                    <div>
+                      <p className="font-medium flex items-center gap-2">
+                        {user?.email}
+                        {user?.emailVerified && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs rounded-full">
+                            <BadgeCheck className="w-3 h-3" />
+                            Vérifié
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {user?.emailVerified
+                          ? 'Votre adresse email est vérifiée'
+                          : 'Votre adresse email n\'est pas vérifiée'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Verification flow */}
+                {!user?.emailVerified && (
+                  <>
+                    {emailVerificationStep === 'idle' && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleSendVerificationEmail}
+                        className="w-full"
+                      >
+                        <Mail className="w-4 h-4 mr-2" />
+                        Envoyer un code de vérification
+                      </Button>
+                    )}
+
+                    {emailVerificationStep === 'sending' && (
+                      <div className="flex items-center justify-center gap-2 p-4 text-muted-foreground">
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        <span>Envoi du code en cours...</span>
+                      </div>
+                    )}
+
+                    {(emailVerificationStep === 'code_sent' || emailVerificationStep === 'verifying') && (
+                      <div className="space-y-3">
+                        <p className="text-sm text-muted-foreground">
+                          Un code à 6 chiffres a été envoyé à votre adresse email. Vérifiez vos spams si vous ne le trouvez pas.
+                        </p>
+                        <div className="flex gap-2">
+                          <Input
+                            type="text"
+                            placeholder="123456"
+                            value={verificationCode}
+                            onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            className="flex-1 text-center text-lg tracking-widest h-12"
+                            maxLength={6}
+                          />
+                          <Button
+                            type="button"
+                            onClick={handleVerifyEmail}
+                            disabled={emailVerificationStep === 'verifying' || verificationCode.length !== 6}
+                            className="h-12"
+                          >
+                            {emailVerificationStep === 'verifying' ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              'Vérifier'
+                            )}
+                          </Button>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleSendVerificationEmail}
+                          className="w-full text-muted-foreground"
+                        >
+                          Renvoyer le code
+                        </Button>
+                      </div>
+                    )}
+
+                    {verificationError && (
+                      <p className="text-sm text-red-500">{verificationError}</p>
+                    )}
+                  </>
+                )}
+              </div>
+            </SettingSection>
+
+            {/* Danger Zone - Delete Account */}
+            <SettingSection
+              icon={Trash2}
+              title="Zone de danger"
+              description="Actions irréversibles sur votre compte"
+              className="border-red-500/20"
+            >
+              <div className="space-y-4">
+                <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4">
+                  <p className="text-sm text-red-600 dark:text-red-400">
+                    La suppression de votre compte est irréversible. Toutes vos données, commandes, menu et paramètres seront définitivement supprimés.
+                  </p>
+                </div>
+
+                {!showDeleteModal ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full border-red-500/50 text-red-500 hover:bg-red-500/10 hover:text-red-600"
+                    onClick={() => setShowDeleteModal(true)}
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Supprimer mon compte
+                  </Button>
+                ) : (
+                  <div className="space-y-4 bg-red-500/5 border border-red-500/20 rounded-xl p-4">
+                    <p className="text-sm font-medium text-red-600 dark:text-red-400">
+                      Pour confirmer, tapez "SUPPRIMER MON COMPTE" et entrez votre mot de passe :
+                    </p>
+
+                    <Input
+                      type="text"
+                      placeholder="SUPPRIMER MON COMPTE"
+                      value={deleteConfirmation}
+                      onChange={(e) => setDeleteConfirmation(e.target.value)}
+                      className="h-11 border-red-500/30 focus:border-red-500"
+                    />
+
+                    <Input
+                      type="password"
+                      placeholder="Votre mot de passe"
+                      value={deletePassword}
+                      onChange={(e) => setDeletePassword(e.target.value)}
+                      className="h-11 border-red-500/30 focus:border-red-500"
+                    />
+
+                    {deleteError && (
+                      <p className="text-sm text-red-500">{deleteError}</p>
+                    )}
+
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="flex-1"
+                        onClick={() => {
+                          setShowDeleteModal(false);
+                          setDeletePassword('');
+                          setDeleteConfirmation('');
+                          setDeleteError('');
+                        }}
+                      >
+                        Annuler
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        className="flex-1"
+                        onClick={handleDeleteAccount}
+                        disabled={deleteLoading}
+                      >
+                        {deleteLoading ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          'Supprimer définitivement'
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </SettingSection>
+          </>
+        );
+
+      default:
+        return null;
+    }
+  };
+
   return (
     <div className="pb-20 lg:pb-0">
       {/* Payment status messages */}
@@ -395,7 +1110,7 @@ const SettingsPage = () => {
         <div className="mb-6 p-4 rounded-xl bg-green-500/10 border border-green-500/20 text-green-600 dark:text-green-400">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-5 h-5" />
-            <span className="font-medium">Paiement réussi ! Votre abonnement a été activé.</span>
+            <span className="font-medium">{t('settings.paymentSuccess', 'Paiement réussi ! Votre abonnement a été activé.')}</span>
           </div>
         </div>
       )}
@@ -403,671 +1118,40 @@ const SettingsPage = () => {
         <div className="mb-6 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400">
           <div className="flex items-center gap-2">
             <Bell className="w-5 h-5" />
-            <span className="font-medium">Paiement annulé. Vous pouvez réessayer à tout moment.</span>
+            <span className="font-medium">{t('settings.paymentCancelled', 'Paiement annulé. Vous pouvez réessayer à tout moment.')}</span>
           </div>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="max-w-3xl space-y-6">
-        {/* Subscription */}
-        <SettingSection
-          icon={Crown}
-          title="Abonnement"
-          description={`Votre plan actuel : ${getPlanName()}`}
-        >
-          <div className="space-y-4">
-            {/* Plan cards */}
-            <div className="grid grid-cols-3 gap-3">
-              {PLANS.map((plan) => {
-                const Icon = plan.icon;
-                const isCurrent = currentPlanCode === plan.code;
-                const isLoading = upgradeLoading === plan.code;
-
-                return (
-                  <div
-                    key={plan.code}
-                    className={cn(
-                      'relative p-4 rounded-xl border-2 transition-all',
-                      isCurrent ? plan.color : 'border-muted bg-muted/30'
-                    )}
-                  >
-                    {plan.popular && !isCurrent && (
-                      <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-orange-500 text-white text-[9px] font-bold rounded-full">
-                        Populaire
-                      </span>
-                    )}
-                    {isCurrent && (
-                      <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-green-500 text-white text-[9px] font-bold rounded-full">
-                        Actuel
-                      </span>
-                    )}
-                    <div className="flex items-center gap-2 mb-2">
-                      <Icon className={cn('w-5 h-5', isCurrent ? 'text-primary' : 'text-muted-foreground')} />
-                      <span className="font-semibold">{plan.name}</span>
-                    </div>
-                    <p className="text-2xl font-bold">{plan.price}€<span className="text-xs text-muted-foreground font-normal">/mois</span></p>
-                    <p className="text-xs text-muted-foreground mt-1">{plan.description}</p>
-
-                    {!isCurrent && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant={plan.code === 'PRO' ? 'default' : 'outline'}
-                        className="w-full mt-3"
-                        onClick={() => handleUpgrade(plan.code)}
-                        disabled={isLoading}
-                      >
-                        {isLoading ? (
-                          <LoadingSpinner size="sm" />
-                        ) : currentPlanCode === 'ULTRA' || (currentPlanCode === 'PRO' && plan.code === 'BASIC') ? (
-                          'Rétrograder'
-                        ) : (
-                          'Passer à ce plan'
-                        )}
-                      </Button>
-                    )}
-                    {isCurrent && (
-                      <div className="mt-3 flex items-center justify-center gap-1 text-xs text-green-600 dark:text-green-400">
-                        <Check className="w-4 h-4" />
-                        Plan actif
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Manage subscription button */}
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={handleManageSubscription}
-              disabled={portalLoading}
-            >
-              {portalLoading ? (
-                <LoadingSpinner size="sm" className="mr-2" />
-              ) : (
-                <ExternalLink className="w-4 h-4 mr-2" />
-              )}
-              Gérer mon abonnement (factures, moyens de paiement)
-            </Button>
-          </div>
-        </SettingSection>
-
-        {/* Restaurant info */}
-        <SettingSection
-          icon={Store}
-          title="Informations du restaurant"
-          description="Les informations de base de votre établissement"
-        >
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium mb-2">Nom du restaurant</label>
-              <Input
-                name="restaurant.name"
-                value={formData.restaurant.name}
-                onChange={handleChange}
-                className="h-11"
-                placeholder="Chez Mario"
-              />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                  <Phone className="w-4 h-4 text-muted-foreground" />
-                  Téléphone
-                </label>
-                <Input
-                  name="restaurant.phone"
-                  value={formData.restaurant.phone}
-                  onChange={handleChange}
-                  className="h-11"
-                  placeholder="+33 1 23 45 67 89"
-                />
-              </div>
-              <div>
-                <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                  <Phone className="w-4 h-4 text-green-500" />
-                  Numéro WhatsApp
-                </label>
-                <Input
-                  name="restaurant.whatsappNumber"
-                  value={formData.restaurant.whatsappNumber}
-                  onChange={handleChange}
-                  className="h-11"
-                  placeholder="+33 6 12 34 56 78"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                <MapPin className="w-4 h-4 text-muted-foreground" />
-                Adresse
-              </label>
-              <Input
-                name="restaurant.address"
-                value={formData.restaurant.address}
-                onChange={handleChange}
-                className="h-11"
-                placeholder="15 rue de la Paix, 75001 Paris"
-              />
-            </div>
-            <div>
-              <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                <Mail className="w-4 h-4 text-muted-foreground" />
-                Email
-              </label>
-              <Input
-                name="restaurant.email"
-                type="email"
-                value={formData.restaurant.email}
-                onChange={handleChange}
-                className="h-11"
-                placeholder="contact@restaurant.fr"
-              />
-            </div>
-          </div>
-        </SettingSection>
-
-        {/* WhatsApp Business API Configuration - PRO/ULTRA only */}
-        {isPlanAtLeast('PRO') && (
-          <SettingSection
-            icon={MessageCircle}
-            title="WhatsApp Business API"
-            description="Configuration de votre numéro WhatsApp pour recevoir les commandes automatiquement"
-          >
-            <div className="space-y-4">
-              <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
-                <div className="flex items-start gap-3">
-                  <ShieldCheck className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
-                      Configuration gérée par l'administrateur
-                    </p>
-                    <p className="text-xs text-amber-600/80 dark:text-amber-400/80 mt-1">
-                      Les identifiants WhatsApp Business API sont configurés par notre équipe pour garantir la sécurité de votre intégration. Contactez le support pour toute modification.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label className="flex items-center gap-2 text-sm font-medium mb-2 text-muted-foreground">
-                  <Hash className="w-4 h-4" />
-                  Phone Number ID
-                </label>
-                <Input
-                  value={formData.whatsapp?.phoneNumberId || ''}
-                  className="h-11 font-mono bg-muted/50 cursor-not-allowed"
-                  placeholder="Non configuré"
-                  disabled
-                  readOnly
-                />
-                <p className="text-xs text-muted-foreground mt-1">
-                  ID du numéro de téléphone WhatsApp
-                </p>
-              </div>
-
-              <div>
-                <label className="flex items-center gap-2 text-sm font-medium mb-2 text-muted-foreground">
-                  <Hash className="w-4 h-4" />
-                  Business Account ID
-                </label>
-                <Input
-                  value={formData.whatsapp?.businessAccountId || ''}
-                  className="h-11 font-mono bg-muted/50 cursor-not-allowed"
-                  placeholder="Non configuré"
-                  disabled
-                  readOnly
-                />
-                <p className="text-xs text-muted-foreground mt-1">
-                  ID du compte WhatsApp Business
-                </p>
-              </div>
-
-              {/* Status indicator */}
-              <div className={cn(
-                'flex items-center gap-3 p-3 rounded-xl',
-                formData.whatsapp?.phoneNumberId && formData.whatsapp?.businessAccountId
-                  ? 'bg-emerald-500/10'
-                  : 'bg-muted/50'
-              )}>
-                <div className={cn(
-                  'w-3 h-3 rounded-full',
-                  formData.whatsapp?.phoneNumberId && formData.whatsapp?.businessAccountId
-                    ? 'bg-emerald-500 animate-pulse'
-                    : 'bg-muted-foreground'
-                )} />
-                <span className={cn(
-                  'text-sm font-medium',
-                  formData.whatsapp?.phoneNumberId && formData.whatsapp?.businessAccountId
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-muted-foreground'
-                )}>
-                  {formData.whatsapp?.phoneNumberId && formData.whatsapp?.businessAccountId
-                    ? 'WhatsApp Business API configuré et actif'
-                    : 'En attente de configuration par l\'administrateur'}
-                </span>
-              </div>
-            </div>
-          </SettingSection>
-        )}
-
-        {/* Delivery settings */}
-        <SettingSection
-          icon={Truck}
-          title="Livraison"
-          description="Configurez vos options de livraison et retrait"
-        >
-          <div className="space-y-6">
-            {/* Delivery toggle */}
-            <div className="flex items-center justify-between p-4 rounded-xl bg-muted/50">
-              <div className="flex items-center gap-3">
-                <Truck className="w-5 h-5 text-primary" />
-                <div>
-                  <p className="font-medium">Livraison à domicile</p>
-                  <p className="text-sm text-muted-foreground">Activez la livraison pour vos clients</p>
-                </div>
-              </div>
-              <Switch
-                checked={formData.deliveryEnabled}
-                onCheckedChange={() => handleToggle('deliveryEnabled')}
-              />
-            </div>
-
-            {formData.deliveryEnabled && (
-              <div className="grid gap-4 sm:grid-cols-2 pl-4 border-l-2 border-primary/20">
-                <div>
-                  <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                    <MapPin className="w-4 h-4 text-muted-foreground" />
-                    Rayon de livraison (km)
-                  </label>
-                  <Input
-                    name="deliveryRadius"
-                    type="number"
-                    step="0.5"
-                    min="0"
-                    value={formData.deliveryRadius}
-                    onChange={handleChange}
-                    className="h-11"
-                  />
-                </div>
-                <div>
-                  <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                    <CreditCard className="w-4 h-4 text-muted-foreground" />
-                    Frais de livraison
-                  </label>
-                  <Input
-                    name="deliveryFee"
-                    type="number"
-                    step="0.5"
-                    min="0"
-                    value={formData.deliveryFee}
-                    onChange={handleChange}
-                    className="h-11"
-                  />
-                </div>
-                <div>
-                  <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                    <CreditCard className="w-4 h-4 text-muted-foreground" />
-                    Commande minimum
-                  </label>
-                  <Input
-                    name="minimumOrder"
-                    type="number"
-                    step="1"
-                    min="0"
-                    value={formData.minimumOrder}
-                    onChange={handleChange}
-                    className="h-11"
-                  />
-                </div>
-                <div>
-                  <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                    <Clock className="w-4 h-4 text-muted-foreground" />
-                    Temps estimé (min)
-                  </label>
-                  <Input
-                    name="estimatedDeliveryTime"
-                    type="number"
-                    min="0"
-                    value={formData.estimatedDeliveryTime}
-                    onChange={handleChange}
-                    className="h-11"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Pickup toggle */}
-            <div className="flex items-center justify-between p-4 rounded-xl bg-muted/50">
-              <div className="flex items-center gap-3">
-                <Store className="w-5 h-5 text-purple-500" />
-                <div>
-                  <p className="font-medium">Click & Collect</p>
-                  <p className="text-sm text-muted-foreground">Permettez le retrait sur place</p>
-                </div>
-              </div>
-              <Switch
-                checked={formData.pickupEnabled}
-                onCheckedChange={() => handleToggle('pickupEnabled')}
-              />
-            </div>
-
-            {formData.pickupEnabled && (
-              <div className="sm:w-1/2 pl-4 border-l-2 border-purple-500/20">
-                <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                  <Clock className="w-4 h-4 text-muted-foreground" />
-                  Temps de préparation (min)
-                </label>
-                <Input
-                  name="estimatedPickupTime"
-                  type="number"
-                  min="0"
-                  value={formData.estimatedPickupTime}
-                  onChange={handleChange}
-                  className="h-11"
-                />
-              </div>
-            )}
-
-            {/* Dine-in toggle */}
-            <div className="flex items-center justify-between p-4 rounded-xl bg-muted/50">
-              <div className="flex items-center gap-3">
-                <UtensilsCrossed className="w-5 h-5 text-amber-500" />
-                <div>
-                  <p className="font-medium">Sur place</p>
-                  <p className="text-sm text-muted-foreground">Permettez aux clients de manger sur place</p>
-                </div>
-              </div>
-              <Switch
-                checked={formData.dineInEnabled}
-                onCheckedChange={() => handleToggle('dineInEnabled')}
-              />
-            </div>
-          </div>
-        </SettingSection>
-
-        {/* Notification settings */}
-        <SettingSection
-          icon={Bell}
-          title="Notifications"
-          description="Configurez les alertes pour les nouvelles commandes"
-        >
-          <div className="space-y-4">
-            {/* Sound toggle */}
-            <div className="flex items-center justify-between p-4 rounded-xl bg-muted/50">
-              <div className="flex items-center gap-3">
-                {soundEnabled ? (
-                  <Volume2 className="w-5 h-5 text-primary" />
-                ) : (
-                  <VolumeX className="w-5 h-5 text-muted-foreground" />
-                )}
-                <div>
-                  <p className="font-medium">Son de notification</p>
-                  <p className="text-sm text-muted-foreground">Jouer un son lors d'une nouvelle commande</p>
-                </div>
-              </div>
-              <Switch
-                checked={soundEnabled}
-                onCheckedChange={setSoundEnabled}
-              />
-            </div>
-
-            {/* Browser notifications */}
-            <div className="flex items-center justify-between p-4 rounded-xl bg-muted/50">
-              <div className="flex items-center gap-3">
-                <Bell className="w-5 h-5 text-primary" />
-                <div>
-                  <p className="font-medium">Notifications navigateur</p>
-                  <p className="text-sm text-muted-foreground">
-                    {permissionGranted
-                      ? 'Les notifications sont activées'
-                      : 'Cliquez pour activer les notifications'}
-                  </p>
-                </div>
-              </div>
-              {permissionGranted ? (
-                <CheckCircle2 className="w-5 h-5 text-green-500" />
-              ) : (
-                <Button type="button" variant="outline" size="sm" onClick={requestPermission}>
-                  Activer
-                </Button>
-              )}
-            </div>
-
-            {/* Test notification */}
-            <Button
-              type="button"
-              variant="outline"
-              onClick={testNotification}
-              className="w-full"
-            >
-              <Bell className="w-4 h-4 mr-2" />
-              Tester les notifications
-            </Button>
-          </div>
-        </SettingSection>
-
-        {/* Language settings */}
-        <SettingSection
-          icon={Globe}
-          title="Langue"
-          description="Choisissez la langue de l'interface"
-        >
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-            {languages.map((lang) => (
+      {/* Category tabs navigation */}
+      <div className="mb-6 -mx-4 px-4 overflow-x-auto scrollbar-hide">
+        <div className="flex gap-2 min-w-max pb-2">
+          {SETTINGS_CATEGORIES.map((category) => {
+            const Icon = category.icon;
+            const isActive = activeCategory === category.id;
+            return (
               <button
-                key={lang.code}
+                key={category.id}
                 type="button"
-                onClick={() => handleLanguageChange(lang.code)}
-                disabled={languageLoading}
+                onClick={() => setActiveCategory(category.id)}
                 className={cn(
-                  'flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all',
-                  selectedLanguage === lang.code
-                    ? 'border-primary bg-primary/10'
-                    : 'border-muted hover:border-muted-foreground/50 bg-muted/30'
+                  'flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap',
+                  isActive
+                    ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25'
+                    : 'bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground'
                 )}
               >
-                <span className="text-2xl">{lang.flag}</span>
-                <span className="text-sm font-medium">{lang.name}</span>
-                {selectedLanguage === lang.code && (
-                  <Check className="w-4 h-4 text-primary" />
-                )}
+                <Icon className="w-4 h-4" />
+                <span>{category.label}</span>
               </button>
-            ))}
-          </div>
-        </SettingSection>
+            );
+          })}
+        </div>
+      </div>
 
-        {/* Email verification */}
-        <SettingSection
-          icon={ShieldCheck}
-          title="Vérification du compte"
-          description="Vérifiez votre adresse email pour sécuriser votre compte"
-        >
-          <div className="space-y-4">
-            {/* Email status */}
-            <div className={cn(
-              'flex items-center justify-between p-4 rounded-xl',
-              user?.emailVerified ? 'bg-emerald-500/10' : 'bg-amber-500/10'
-            )}>
-              <div className="flex items-center gap-3">
-                {user?.emailVerified ? (
-                  <BadgeCheck className="w-5 h-5 text-emerald-500" />
-                ) : (
-                  <AlertTriangle className="w-5 h-5 text-amber-500" />
-                )}
-                <div>
-                  <p className="font-medium flex items-center gap-2">
-                    {user?.email}
-                    {user?.emailVerified && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs rounded-full">
-                        <BadgeCheck className="w-3 h-3" />
-                        Vérifié
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {user?.emailVerified
-                      ? 'Votre adresse email est vérifiée'
-                      : 'Votre adresse email n\'est pas vérifiée'}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Verification flow */}
-            {!user?.emailVerified && (
-              <>
-                {emailVerificationStep === 'idle' && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleSendVerificationEmail}
-                    className="w-full"
-                  >
-                    <Mail className="w-4 h-4 mr-2" />
-                    Envoyer un code de vérification
-                  </Button>
-                )}
-
-                {emailVerificationStep === 'sending' && (
-                  <div className="flex items-center justify-center gap-2 p-4 text-muted-foreground">
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    <span>Envoi du code en cours...</span>
-                  </div>
-                )}
-
-                {(emailVerificationStep === 'code_sent' || emailVerificationStep === 'verifying') && (
-                  <div className="space-y-3">
-                    <p className="text-sm text-muted-foreground">
-                      Un code à 6 chiffres a été envoyé à votre adresse email. Vérifiez vos spams si vous ne le trouvez pas.
-                    </p>
-                    <div className="flex gap-2">
-                      <Input
-                        type="text"
-                        placeholder="123456"
-                        value={verificationCode}
-                        onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                        className="flex-1 text-center text-lg tracking-widest h-12"
-                        maxLength={6}
-                      />
-                      <Button
-                        type="button"
-                        onClick={handleVerifyEmail}
-                        disabled={emailVerificationStep === 'verifying' || verificationCode.length !== 6}
-                        className="h-12"
-                      >
-                        {emailVerificationStep === 'verifying' ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          'Vérifier'
-                        )}
-                      </Button>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={handleSendVerificationEmail}
-                      className="w-full text-muted-foreground"
-                    >
-                      Renvoyer le code
-                    </Button>
-                  </div>
-                )}
-
-                {verificationError && (
-                  <p className="text-sm text-red-500">{verificationError}</p>
-                )}
-              </>
-            )}
-          </div>
-        </SettingSection>
-
-        {/* Danger Zone - Delete Account */}
-        <SettingSection
-          icon={Trash2}
-          title="Zone de danger"
-          description="Actions irréversibles sur votre compte"
-          className="border-red-500/20"
-        >
-          <div className="space-y-4">
-            <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4">
-              <p className="text-sm text-red-600 dark:text-red-400">
-                La suppression de votre compte est irréversible. Toutes vos données, commandes, menu et paramètres seront définitivement supprimés.
-              </p>
-            </div>
-
-            {!showDeleteModal ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full border-red-500/50 text-red-500 hover:bg-red-500/10 hover:text-red-600"
-                onClick={() => setShowDeleteModal(true)}
-              >
-                <Trash2 className="w-4 h-4 mr-2" />
-                Supprimer mon compte
-              </Button>
-            ) : (
-              <div className="space-y-4 bg-red-500/5 border border-red-500/20 rounded-xl p-4">
-                <p className="text-sm font-medium text-red-600 dark:text-red-400">
-                  Pour confirmer, tapez "SUPPRIMER MON COMPTE" et entrez votre mot de passe :
-                </p>
-
-                <Input
-                  type="text"
-                  placeholder="SUPPRIMER MON COMPTE"
-                  value={deleteConfirmation}
-                  onChange={(e) => setDeleteConfirmation(e.target.value)}
-                  className="h-11 border-red-500/30 focus:border-red-500"
-                />
-
-                <Input
-                  type="password"
-                  placeholder="Votre mot de passe"
-                  value={deletePassword}
-                  onChange={(e) => setDeletePassword(e.target.value)}
-                  className="h-11 border-red-500/30 focus:border-red-500"
-                />
-
-                {deleteError && (
-                  <p className="text-sm text-red-500">{deleteError}</p>
-                )}
-
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="flex-1"
-                    onClick={() => {
-                      setShowDeleteModal(false);
-                      setDeletePassword('');
-                      setDeleteConfirmation('');
-                      setDeleteError('');
-                    }}
-                  >
-                    Annuler
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    className="flex-1"
-                    onClick={handleDeleteAccount}
-                    disabled={deleteLoading}
-                  >
-                    {deleteLoading ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      'Supprimer définitivement'
-                    )}
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
-        </SettingSection>
+      <form onSubmit={handleSubmit} className="max-w-3xl space-y-6">
+        {/* Dynamic content based on active category */}
+        {renderCategoryContent()}
 
         {/* Submit button */}
         <div className="sticky bottom-20 lg:bottom-4 z-10">
