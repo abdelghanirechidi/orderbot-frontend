@@ -29,6 +29,9 @@ import {
   Trash2,
   MessageCircle,
   Hash,
+  User,
+  Settings,
+  ShoppingBag,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { Button } from '../components/ui/button';
@@ -92,6 +95,14 @@ const PLANS = [
   },
 ];
 
+// Catégories de paramètres
+const SETTINGS_CATEGORIES = [
+  { id: 'restaurant', label: 'Restaurant', icon: Store },
+  { id: 'orders', label: 'Commandes', icon: ShoppingBag },
+  { id: 'account', label: 'Compte', icon: User },
+  { id: 'notifications', label: 'Notifications', icon: Bell },
+];
+
 const SettingsPage = () => {
   const { t, i18n } = useTranslation();
   const { settings, isLoading, isSaving, setSettings, setLoading, setSaving } = useSettingsStore();
@@ -102,6 +113,7 @@ const SettingsPage = () => {
   const [upgradeLoading, setUpgradeLoading] = useState(null);
   const [portalLoading, setPortalLoading] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState(searchParams.get('payment'));
+  const [activeCategory, setActiveCategory] = useState('restaurant');
 
   // Language state
   const currentLangCode = i18n.language?.split('-')[0] || 'fr';
