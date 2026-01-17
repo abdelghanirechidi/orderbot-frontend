@@ -116,6 +116,13 @@ const SubscriptionBlocker = ({ children }) => {
           description: 'Pour accéder à votre tableau de bord, veuillez sélectionner et payer un abonnement.',
           showPlans: true,
         };
+      case 'TRIAL_EXPIRED':
+        return {
+          icon: CreditCard,
+          title: 'Période d\'essai terminée',
+          description: 'Votre essai gratuit de 7 jours est terminé. Choisissez un forfait pour continuer à utiliser OrderBot.',
+          showPlans: true,
+        };
       case 'PAYMENT_PAST_DUE':
         return {
           icon: AlertTriangle,

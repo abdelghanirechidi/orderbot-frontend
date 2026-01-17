@@ -23,6 +23,7 @@ const whatsappRoutes = require('./routes/whatsapp');
 const adminRoutes = require('./routes/admin');
 const stripeRoutes = require('./routes/stripe');
 const userRoutes = require('./routes/user');
+const messagingRoutes = require('./routes/messaging');
 
 const app = express();
 const server = http.createServer(app);
@@ -32,8 +33,10 @@ const io = new Server(server, {
   cors: {
     origin: [
       process.env.DASHBOARD_URL || 'http://localhost:5173',
+      'http://localhost:5173',
       'http://localhost:5174',
       'http://localhost:5175',
+      'https://orderbot-frontend.vercel.app',
     ],
     methods: ['GET', 'POST'],
     credentials: true,
@@ -45,6 +48,11 @@ app.set('io', io);
 
 // Trust proxy (for rate limiting behind reverse proxy)
 app.set('trust proxy', 1);
+
+// Health check - BEFORE CORS to allow Railway healthchecks
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
 
 // Security middleware with enhanced headers
 app.use(helmet({
@@ -63,16 +71,18 @@ app.use(helmet({
 // CORS - Secure configuration
 const allowedOrigins = [
   process.env.DASHBOARD_URL || 'http://localhost:5173',
-  ...(process.env.NODE_ENV === 'development' ? ['http://localhost:5174', 'http://localhost:5175'] : []),
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://localhost:5175',
+  'https://orderbot-frontend.vercel.app',
 ];
 
 app.use(cors({
   origin: (origin, callback) => {
-    // In production, reject requests with no origin (security)
-    // In development, allow for testing tools
-    if (process.env.NODE_ENV === 'development' && !origin) {
+    // Allow requests with no origin (like mobile apps, curl, etc.)
+    if (!origin) {
       callback(null, true);
-    } else if (origin && allowedOrigins.includes(origin)) {
+    } else if (allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));
@@ -97,13 +107,20 @@ const limiter = rateLimit({
 });
 app.use('/api/', limiter);
 
-// Strict rate limiting for authentication routes
+// Rate limiting for authentication routes - per IP, more forgiving
 const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: process.env.NODE_ENV === 'development' ? 100 : 10,
-  message: { error: 'Too many login attempts, please try again later.' },
+  windowMs: 5 * 60 * 1000, // 5 minutes (shorter window)
+  max: process.env.NODE_ENV === 'development' ? 100 : 20, // 20 attempts per 5 min per IP
+  message: { error: 'Trop de tentatives de connexion. Veuillez réessayer dans 5 minutes.' },
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: (req) => {
+    // Rate limit by IP + email/username to avoid blocking all users
+    const identifier = req.body?.email || req.body?.username || '';
+    return `${req.ip}-${identifier}`;
+  },
+  skipFailedRequests: false, // Count failed requests
+  skipSuccessfulRequests: true, // Don't count successful logins
 });
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
@@ -125,11 +142,6 @@ app.use((req, res, next) => {
   next();
 });
 
-// Health check
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
-});
-
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/orders', ordersRoutes);
@@ -140,6 +152,7 @@ app.use('/api/whatsapp', whatsappRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/stripe', stripeRoutes);
 app.use('/api/user', userRoutes);
+app.use('/api/messaging', messagingRoutes);
 
 // 404 handler
 app.use((req, res) => {

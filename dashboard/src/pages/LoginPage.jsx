@@ -51,7 +51,8 @@ const LoginPage = () => {
   const [isLogin, setIsLogin] = useState(!shouldRegister);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [selectedPlan, setSelectedPlan] = useState(preselectedPlan || 'PRO');
+  const [selectedPlan, setSelectedPlan] = useState(preselectedPlan || ''); // Vide = essai gratuit BASIC
+  const [rememberMe, setRememberMe] = useState(false);
 
   const [formData, setFormData] = useState({
     email: '',
@@ -86,10 +87,10 @@ const LoginPage = () => {
     try {
       let data;
       if (isLogin) {
-        data = await authApi.login(formData.email, formData.password);
+        data = await authApi.login(formData.email, formData.password, rememberMe);
       } else {
-        // Inclure le plan sélectionné dans l'inscription
-        data = await authApi.register({ ...formData, planCode: selectedPlan });
+        // Inclure le plan sélectionné dans l'inscription (vide = essai gratuit BASIC)
+        data = await authApi.register({ ...formData, planCode: selectedPlan || undefined });
       }
 
       // Check if user is a super admin
@@ -213,9 +214,12 @@ const LoginPage = () => {
           <form onSubmit={handleSubmit} className="space-y-5">
             {!isLogin && (
               <>
-                {/* Plan Selection */}
+                {/* Plan Selection - Optionnel */}
                 <div className="space-y-3">
-                  <label className="text-sm font-medium text-foreground">Choisissez votre forfait *</label>
+                  <label className="text-sm font-medium text-foreground">
+                    Choisissez votre forfait
+                    <span className="text-muted-foreground font-normal ml-1">(optionnel - 7 jours d'essai gratuit par défaut)</span>
+                  </label>
                   <div className="grid grid-cols-3 gap-2">
                     {PLANS.map((plan) => {
                       const Icon = plan.icon;
@@ -224,7 +228,7 @@ const LoginPage = () => {
                         <button
                           key={plan.code}
                           type="button"
-                          onClick={() => setSelectedPlan(plan.code)}
+                          onClick={() => setSelectedPlan(isSelected ? '' : plan.code)}
                           className={cn(
                             'relative p-3 rounded-xl border-2 transition-all text-left',
                             isSelected
@@ -254,6 +258,12 @@ const LoginPage = () => {
                       );
                     })}
                   </div>
+                  {!selectedPlan && (
+                    <p className="text-xs text-emerald-500 flex items-center gap-1">
+                      <Sparkles className="w-3 h-3" />
+                      Essai gratuit 7 jours du plan Basique - aucune carte bancaire requise
+                    </p>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
@@ -356,6 +366,22 @@ const LoginPage = () => {
                 />
               </div>
             </div>
+
+            {/* Remember Me - only for login */}
+            {isLogin && (
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="rememberMe"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="w-4 h-4 rounded border-border bg-muted text-primary focus:ring-primary/20"
+                />
+                <label htmlFor="rememberMe" className="text-sm text-muted-foreground cursor-pointer">
+                  Se souvenir de moi
+                </label>
+              </div>
+            )}
 
             {error && (
               <div className="p-4 text-sm text-destructive bg-destructive/10 rounded-xl border border-destructive/20">

@@ -38,21 +38,21 @@ const verifySuperAdmin = async (req, res, next) => {
 // Super admin login
 router.post('/login', async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { username, password } = req.body;
 
     const admin = await prisma.superAdmin.findUnique({
-      where: { email },
+      where: { username },
     });
 
     if (!admin) {
       await logService.createLog({
         level: logService.LOG_LEVELS.WARNING,
         action: logService.LOG_ACTIONS.LOGIN_FAILED,
-        message: `Tentative de connexion admin echouee: ${email}`,
+        message: `Tentative de connexion admin echouee: ${username}`,
         ipAddress: req.ip,
         userAgent: req.headers['user-agent'],
       });
-      return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
+      return res.status(401).json({ error: 'Identifiant ou mot de passe incorrect' });
     }
 
     const isValidPassword = await bcrypt.compare(password, admin.password);
@@ -60,11 +60,11 @@ router.post('/login', async (req, res) => {
       await logService.createLog({
         level: logService.LOG_LEVELS.WARNING,
         action: logService.LOG_ACTIONS.LOGIN_FAILED,
-        message: `Mot de passe incorrect pour admin: ${email}`,
+        message: `Mot de passe incorrect pour admin: ${username}`,
         ipAddress: req.ip,
         userAgent: req.headers['user-agent'],
       });
-      return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
+      return res.status(401).json({ error: 'Identifiant ou mot de passe incorrect' });
     }
 
     // Update last login
@@ -74,7 +74,7 @@ router.post('/login', async (req, res) => {
     });
 
     const token = jwt.sign(
-      { id: admin.id, email: admin.email, role: 'superadmin' },
+      { id: admin.id, username: admin.username, role: 'superadmin' },
       process.env.JWT_SECRET,
       { expiresIn: '24h' }
     );
@@ -82,7 +82,7 @@ router.post('/login', async (req, res) => {
     await logService.createLog({
       level: logService.LOG_LEVELS.SUCCESS,
       action: logService.LOG_ACTIONS.ADMIN_LOGIN,
-      message: `Admin connecte: ${email}`,
+      message: `Admin connecte: ${username}`,
       userId: admin.id,
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'],
@@ -92,7 +92,7 @@ router.post('/login', async (req, res) => {
       token,
       admin: {
         id: admin.id,
-        email: admin.email,
+        username: admin.username,
         name: admin.name,
         role: 'superadmin',
       },
@@ -309,6 +309,93 @@ router.get('/users', verifySuperAdmin, async (req, res) => {
   }
 });
 
+// Delete a restaurant and all its data
+router.delete('/restaurants/:id', verifySuperAdmin, async (req, res) => {
+  try {
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: req.params.id },
+      include: { users: true },
+    });
+
+    if (!restaurant) {
+      return res.status(404).json({ error: 'Restaurant non trouve' });
+    }
+
+    // Supprimer le restaurant (cascade supprime tout le reste)
+    await prisma.restaurant.delete({
+      where: { id: req.params.id },
+    });
+
+    await logService.createLog({
+      level: logService.LOG_LEVELS.WARNING,
+      action: logService.LOG_ACTIONS.ADMIN_ACTION,
+      message: `Restaurant supprime par admin: ${restaurant.name}`,
+      userId: req.admin.id,
+      details: JSON.stringify({ restaurantId: restaurant.id, restaurantName: restaurant.name }),
+    });
+
+    res.json({ message: 'Restaurant et toutes ses donnees supprimes avec succes' });
+  } catch (error) {
+    console.error('Delete restaurant error:', error);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+// Delete a user (but keep restaurant if other users exist)
+router.delete('/users/:id', verifySuperAdmin, async (req, res) => {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: req.params.id },
+      include: { restaurant: true },
+    });
+
+    if (!user) {
+      return res.status(404).json({ error: 'Utilisateur non trouve' });
+    }
+
+    // Verifier s'il y a d'autres utilisateurs dans le restaurant
+    const otherUsers = await prisma.user.count({
+      where: {
+        restaurantId: user.restaurantId,
+        id: { not: user.id },
+      },
+    });
+
+    if (otherUsers === 0) {
+      // Dernier utilisateur du restaurant, supprimer tout le restaurant
+      await prisma.restaurant.delete({
+        where: { id: user.restaurantId },
+      });
+
+      await logService.createLog({
+        level: logService.LOG_LEVELS.WARNING,
+        action: logService.LOG_ACTIONS.ADMIN_ACTION,
+        message: `Utilisateur et restaurant supprimes par admin: ${user.email} (${user.restaurant.name})`,
+        userId: req.admin.id,
+      });
+
+      return res.json({ message: 'Utilisateur et restaurant supprimes (dernier utilisateur)' });
+    }
+
+    // Supprimer seulement l'utilisateur
+    await prisma.user.delete({
+      where: { id: req.params.id },
+    });
+
+    await logService.createLog({
+      level: logService.LOG_LEVELS.WARNING,
+      action: logService.LOG_ACTIONS.ADMIN_ACTION,
+      message: `Utilisateur supprime par admin: ${user.email}`,
+      userId: req.admin.id,
+    });
+
+    res.json({ message: 'Utilisateur supprime avec succes' });
+  } catch (error) {
+    console.error('Delete user error:', error);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
 // Get online status (connected users via Socket.io)
 router.get('/online', verifySuperAdmin, async (req, res) => {
   try {
@@ -374,18 +461,23 @@ router.get('/subscriptions/stats', verifySuperAdmin, async (req, res) => {
       activeSubscriptions,
       pendingSubscriptions,
       cancelledSubscriptions,
-      subscriptionsByPlan,
+      trialSubscriptions,
+      // Only count ACTIVE subscriptions for revenue calculations
+      activeSubscriptionsByPlan,
       monthlyRevenue,
     ] = await Promise.all([
       prisma.subscription.count(),
       prisma.subscription.count({ where: { status: 'ACTIVE' } }),
       prisma.subscription.count({ where: { status: 'PENDING' } }),
       prisma.subscription.count({ where: { status: 'CANCELLED' } }),
+      prisma.subscription.count({ where: { status: 'TRIAL' } }),
+      // Group only ACTIVE subscriptions by plan for accurate revenue stats
       prisma.subscription.groupBy({
         by: ['planId'],
+        where: { status: 'ACTIVE' },
         _count: true,
       }),
-      // Calculate estimated monthly revenue
+      // Calculate estimated monthly revenue from ACTIVE subscriptions only
       prisma.$queryRaw`
         SELECT SUM(p.price) as revenue
         FROM subscriptions s
@@ -401,7 +493,8 @@ router.get('/subscriptions/stats', verifySuperAdmin, async (req, res) => {
       return acc;
     }, {});
 
-    const byPlan = subscriptionsByPlan.map(item => ({
+    // byPlan now only contains ACTIVE subscriptions
+    const byPlan = activeSubscriptionsByPlan.map(item => ({
       plan: planMap[item.planId],
       count: item._count,
     }));
@@ -411,7 +504,8 @@ router.get('/subscriptions/stats', verifySuperAdmin, async (req, res) => {
       active: activeSubscriptions,
       pending: pendingSubscriptions,
       cancelled: cancelledSubscriptions,
-      byPlan,
+      trial: trialSubscriptions,
+      byPlan, // Only ACTIVE subscriptions, used for revenue calculation
       estimatedMonthlyRevenue: monthlyRevenue[0]?.revenue || 0,
     });
   } catch (error) {
@@ -508,6 +602,170 @@ router.get('/plans', verifySuperAdmin, async (req, res) => {
   }
 });
 
+// ==================== MESSAGING ====================
+
+// Get all conversations for admin
+router.get('/conversations', verifySuperAdmin, async (req, res) => {
+  try {
+    const conversations = await prisma.conversation.findMany({
+      include: {
+        restaurant: {
+          select: { id: true, name: true, logoUrl: true },
+        },
+        messages: {
+          orderBy: { createdAt: 'desc' },
+          take: 1, // Dernier message seulement
+        },
+        _count: {
+          select: {
+            messages: {
+              where: { isFromAdmin: false, isRead: false },
+            },
+          },
+        },
+      },
+      orderBy: { lastMessageAt: 'desc' },
+    });
+
+    // Formatter pour inclure le nombre de non-lus
+    const formatted = conversations.map(conv => ({
+      ...conv,
+      unreadCount: conv._count.messages,
+      lastMessage: conv.messages[0] || null,
+    }));
+
+    res.json(formatted);
+  } catch (error) {
+    console.error('Get conversations error:', error);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+// Get conversation details with messages
+router.get('/conversations/:id', verifySuperAdmin, async (req, res) => {
+  try {
+    const conversation = await prisma.conversation.findUnique({
+      where: { id: req.params.id },
+      include: {
+        restaurant: {
+          select: { id: true, name: true, logoUrl: true, email: true, phone: true },
+        },
+        messages: {
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+    });
+
+    if (!conversation) {
+      return res.status(404).json({ error: 'Conversation non trouvee' });
+    }
+
+    // Marquer les messages du restaurant comme lus
+    await prisma.message.updateMany({
+      where: {
+        conversationId: conversation.id,
+        isFromAdmin: false,
+        isRead: false,
+      },
+      data: { isRead: true },
+    });
+
+    res.json(conversation);
+  } catch (error) {
+    console.error('Get conversation error:', error);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+// Send message from admin
+router.post('/conversations/:id/send', verifySuperAdmin, async (req, res) => {
+  try {
+    const { content } = req.body;
+
+    if (!content || !content.trim()) {
+      return res.status(400).json({ error: 'Message requis' });
+    }
+
+    const conversation = await prisma.conversation.findUnique({
+      where: { id: req.params.id },
+    });
+
+    if (!conversation) {
+      return res.status(404).json({ error: 'Conversation non trouvee' });
+    }
+
+    const message = await prisma.message.create({
+      data: {
+        conversationId: conversation.id,
+        content: content.trim(),
+        isFromAdmin: true,
+        senderId: req.admin.id,
+      },
+    });
+
+    // Update conversation
+    await prisma.conversation.update({
+      where: { id: conversation.id },
+      data: { lastMessageAt: new Date() },
+    });
+
+    // Emit socket event for real-time
+    const io = req.app.get('io');
+    if (io) {
+      io.to(`restaurant_${conversation.restaurantId}`).emit('new_admin_message', {
+        conversationId: conversation.id,
+        message,
+      });
+    }
+
+    res.json(message);
+  } catch (error) {
+    console.error('Send admin message error:', error);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+// Get total unread messages count for admin
+router.get('/messages/unread', verifySuperAdmin, async (req, res) => {
+  try {
+    const count = await prisma.message.count({
+      where: {
+        isFromAdmin: false,
+        isRead: false,
+      },
+    });
+
+    res.json({ count });
+  } catch (error) {
+    console.error('Get unread count error:', error);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+// Close/Archive conversation
+router.patch('/conversations/:id/status', verifySuperAdmin, async (req, res) => {
+  try {
+    const { status } = req.body;
+    const validStatuses = ['OPEN', 'CLOSED', 'ARCHIVED'];
+
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({ error: 'Statut invalide' });
+    }
+
+    const conversation = await prisma.conversation.update({
+      where: { id: req.params.id },
+      data: { status },
+    });
+
+    res.json(conversation);
+  } catch (error) {
+    console.error('Update conversation status error:', error);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+// ==================== SETUP ====================
+
 // Create initial super admin (only if none exists)
 router.post('/setup', async (req, res) => {
   try {
@@ -516,15 +774,15 @@ router.post('/setup', async (req, res) => {
       return res.status(400).json({ error: 'Un admin existe deja' });
     }
 
-    const { email, password, name } = req.body;
-    if (!email || !password || !name) {
-      return res.status(400).json({ error: 'Email, mot de passe et nom requis' });
+    const { username, password, name } = req.body;
+    if (!username || !password || !name) {
+      return res.status(400).json({ error: 'Identifiant, mot de passe et nom requis' });
     }
 
     const hashedPassword = await bcrypt.hash(password, 12);
     const admin = await prisma.superAdmin.create({
       data: {
-        email,
+        username,
         password: hashedPassword,
         name,
       },
@@ -533,7 +791,7 @@ router.post('/setup', async (req, res) => {
     await logService.createLog({
       level: logService.LOG_LEVELS.SUCCESS,
       action: logService.LOG_ACTIONS.ADMIN_ACTION,
-      message: `Super admin cree: ${email}`,
+      message: `Super admin cree: ${username}`,
       userId: admin.id,
     });
 
@@ -541,7 +799,7 @@ router.post('/setup', async (req, res) => {
       message: 'Super admin cree avec succes',
       admin: {
         id: admin.id,
-        email: admin.email,
+        username: admin.username,
         name: admin.name,
       },
     });

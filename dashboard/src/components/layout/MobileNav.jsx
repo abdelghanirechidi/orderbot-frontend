@@ -4,6 +4,7 @@ import {
   UtensilsCrossed,
   BarChart3,
   Settings,
+  MessageCircle,
 } from 'lucide-react';
 import useOrdersStore from '../../stores/ordersStore';
 import { cn } from '../../utils/cn';
@@ -12,6 +13,7 @@ const navigation = [
   { name: 'Commandes', href: '/app/dashboard', icon: ClipboardList },
   { name: 'Menu', href: '/app/menu', icon: UtensilsCrossed },
   { name: 'Stats', href: '/app/stats', icon: BarChart3 },
+  { name: 'Support', href: '/app/messaging', icon: MessageCircle },
   { name: 'Config', href: '/app/settings', icon: Settings },
 ];
 

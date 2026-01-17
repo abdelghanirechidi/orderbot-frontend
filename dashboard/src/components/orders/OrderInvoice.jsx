@@ -348,8 +348,6 @@ const OrderInvoice = forwardRef(({ order, restaurant }, ref) => {
           <div style={{
             display: 'flex',
             justifyContent: 'space-between',
-            padding: '16px 0',
-            marginTop: '8px',
             backgroundColor: '#f97316',
             margin: '12px -16px 0 -16px',
             padding: '16px',

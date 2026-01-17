@@ -60,6 +60,8 @@ const getMe = async (req, res, next) => {
         isValid: subscriptionValidity.isValid,
         validityReason: subscriptionValidity.reason,
         validityMessage: subscriptionValidity.message,
+        trialDaysRemaining: subscriptionValidity.trialDaysRemaining || null,
+        isTrial: subscription.status === 'TRIAL',
       },
     });
   } catch (error) {

@@ -358,12 +358,37 @@ const isSubscriptionValid = async (restaurantId) => {
     };
   }
 
-  // Statuts valides: ACTIVE, TRIAL
-  if (subscription.status === 'ACTIVE' || subscription.status === 'TRIAL') {
+  // Statut ACTIVE = abonnement payé et valide
+  if (subscription.status === 'ACTIVE') {
     return {
       isValid: true,
       reason: null,
       subscription,
+    };
+  }
+
+  // Statut TRIAL = période d'essai, vérifier si elle n'est pas expirée
+  if (subscription.status === 'TRIAL') {
+    if (subscription.trialEndsAt && new Date() > new Date(subscription.trialEndsAt)) {
+      // Période d'essai expirée, mettre à jour le statut
+      await prisma.subscription.update({
+        where: { restaurantId },
+        data: { status: 'EXPIRED' },
+      });
+
+      return {
+        isValid: false,
+        reason: 'TRIAL_EXPIRED',
+        message: 'Votre période d\'essai de 7 jours est terminée. Choisissez un forfait pour continuer.',
+      };
+    }
+
+    // Période d'essai encore valide
+    return {
+      isValid: true,
+      reason: null,
+      subscription,
+      trialDaysRemaining: Math.ceil((new Date(subscription.trialEndsAt) - new Date()) / (1000 * 60 * 60 * 24)),
     };
   }
 

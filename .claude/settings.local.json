@@ -39,7 +39,10 @@
       "Bash(git push:*)",
       "Bash(git commit:*)",
       "Bash(dir:*)",
-      "Bash(dir /b:*)"
+      "Bash(dir /b:*)",
+      "Bash(DATABASE_URL=\"postgresql://postgres:irviueaqgyTNBIZBlaEKecWQEPZBLPbT@centerbeam.proxy.rlwy.net:30722/railway\" npm run db:seed:*)",
+      "Bash(DATABASE_URL=\"postgresql://postgres:irviueaqgyTNBIZBlaEKecWQEPZBLPbT@centerbeam.proxy.rlwy.net:30722/railway\" npx prisma db push:*)",
+      "Bash(Gestion des commandes\"\n- Added meta description and theme-color\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")"
     ]
   },
   "enableAllProjectMcpServers": true,

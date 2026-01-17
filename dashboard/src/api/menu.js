@@ -1,5 +1,17 @@
 import client from './client';
 
+// Get full menu (items + categories) - used by AddOrderModal
+export const getMenu = async () => {
+  const [itemsResponse, categoriesResponse] = await Promise.all([
+    client.get('/menu/items'),
+    client.get('/menu/categories'),
+  ]);
+  return {
+    items: itemsResponse.data.data?.items || itemsResponse.data.data || itemsResponse.data || [],
+    categories: categoriesResponse.data.data?.categories || categoriesResponse.data.data || categoriesResponse.data || [],
+  };
+};
+
 // Menu items
 export const getItems = async (categoryId = null) => {
   const params = categoryId ? `?categoryId=${categoryId}` : '';
