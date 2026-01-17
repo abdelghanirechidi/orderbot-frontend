@@ -9,6 +9,8 @@ import {
   Shield,
   Key,
   CheckCircle2,
+  Trash2,
+  Loader2,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
@@ -17,6 +19,7 @@ import { Input } from '../components/ui/input';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import useAuthStore from '../stores/authStore';
 import { cn } from '../utils/cn';
+import * as userApi from '../api/user';
 
 const ProfilePage = () => {
   const navigate = useNavigate();
@@ -29,9 +32,15 @@ const ProfilePage = () => {
     email: user?.email || '',
     phone: user?.phone || '',
   });
-  const [profileImage, setProfileImage] = useState(user?.profileImage || null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [avatarLoading, setAvatarLoading] = useState(false);
+  const [avatarError, setAvatarError] = useState(null);
+
+  // Get avatar URL from user state or construct full URL
+  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+  const BASE_URL = API_URL.replace('/api', '');
+  const avatarUrl = user?.avatarUrl ? `${BASE_URL}${user.avatarUrl}` : null;
 
   const [passwordData, setPasswordData] = useState({
     currentPassword: '',
@@ -53,17 +62,54 @@ const ProfilePage = () => {
   };
 
   const handleImageClick = () => {
-    fileInputRef.current?.click();
+    if (!avatarLoading) {
+      fileInputRef.current?.click();
+    }
   };
 
-  const handleImageChange = (e) => {
+  const handleImageChange = async (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setProfileImage(reader.result);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+
+    // Validate file size (2MB max)
+    if (file.size > 2 * 1024 * 1024) {
+      setAvatarError('Image trop lourde (max 2MB)');
+      return;
+    }
+
+    setAvatarLoading(true);
+    setAvatarError(null);
+
+    try {
+      const result = await userApi.uploadAvatar(file);
+      // Update user in store with new avatar URL
+      setUser({ ...user, avatarUrl: result.avatarUrl });
+    } catch (error) {
+      console.error('Failed to upload avatar:', error);
+      setAvatarError(error.response?.data?.error || 'Erreur lors de l\'upload');
+    } finally {
+      setAvatarLoading(false);
+      // Reset input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleDeleteAvatar = async () => {
+    if (!user?.avatarUrl || avatarLoading) return;
+
+    setAvatarLoading(true);
+    setAvatarError(null);
+
+    try {
+      await userApi.deleteAvatar();
+      setUser({ ...user, avatarUrl: null });
+    } catch (error) {
+      console.error('Failed to delete avatar:', error);
+      setAvatarError('Erreur lors de la suppression');
+    } finally {
+      setAvatarLoading(false);
     }
   };
 
@@ -80,7 +126,6 @@ const ProfilePage = () => {
       setUser({
         ...user,
         ...formData,
-        profileImage,
       });
 
       setSaveSuccess(true);
@@ -146,12 +191,15 @@ const ProfilePage = () => {
                   className={cn(
                     'w-28 h-28 rounded-full flex items-center justify-center cursor-pointer transition-all',
                     'bg-gradient-to-br from-primary to-primary/80',
-                    'group-hover:scale-105 group-hover:shadow-xl group-hover:shadow-primary/25'
+                    'group-hover:scale-105 group-hover:shadow-xl group-hover:shadow-primary/25',
+                    avatarLoading && 'opacity-50'
                   )}
                 >
-                  {profileImage ? (
+                  {avatarLoading ? (
+                    <Loader2 className="w-8 h-8 text-primary-foreground animate-spin" />
+                  ) : avatarUrl ? (
                     <img
-                      src={profileImage}
+                      src={avatarUrl}
                       alt="Profile"
                       className="w-full h-full object-cover rounded-full"
                     />
@@ -164,10 +212,20 @@ const ProfilePage = () => {
                 <button
                   type="button"
                   onClick={handleImageClick}
-                  className="absolute bottom-0 right-0 p-2 rounded-full bg-background border-2 border-border shadow-lg hover:bg-muted transition-colors"
+                  disabled={avatarLoading}
+                  className="absolute bottom-0 right-0 p-2 rounded-full bg-background border-2 border-border shadow-lg hover:bg-muted transition-colors disabled:opacity-50"
                 >
                   <Camera className="w-4 h-4" />
                 </button>
+                {avatarUrl && !avatarLoading && (
+                  <button
+                    type="button"
+                    onClick={handleDeleteAvatar}
+                    className="absolute bottom-0 left-0 p-2 rounded-full bg-destructive border-2 border-background shadow-lg hover:bg-destructive/90 transition-colors"
+                  >
+                    <Trash2 className="w-4 h-4 text-destructive-foreground" />
+                  </button>
+                )}
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -176,6 +234,9 @@ const ProfilePage = () => {
                   className="hidden"
                 />
               </div>
+              {avatarError && (
+                <p className="text-sm text-destructive mt-2">{avatarError}</p>
+              )}
 
               {/* User info */}
               <div className="text-center sm:text-left flex-1">

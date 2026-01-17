@@ -14,6 +14,11 @@ import { cn } from '../../utils/cn';
 const Header = ({ title }) => {
   const navigate = useNavigate();
   const { user } = useAuthStore();
+
+  // Build full avatar URL
+  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+  const BASE_URL = API_URL.replace('/api', '');
+  const avatarUrl = user?.avatarUrl ? `${BASE_URL}${user.avatarUrl}` : null;
   const { theme, toggleTheme, initTheme } = useThemeStore();
   const orders = useOrdersStore((state) => state.orders);
   const newOrders = orders.filter((o) => o.status === 'NEW');
@@ -324,8 +329,8 @@ const Header = ({ title }) => {
             </div>
             <div className="relative">
               <div className="flex items-center justify-center w-10 h-10 bg-gradient-to-br from-primary via-primary to-orange-400 text-primary-foreground rounded-xl shadow-lg shadow-primary/25 overflow-hidden transition-transform duration-300 group-hover:scale-105">
-                {user?.profileImage ? (
-                  <img src={user.profileImage} alt="Profile" className="w-full h-full object-cover" />
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover" />
                 ) : (
                   <User className="w-5 h-5" />
                 )}

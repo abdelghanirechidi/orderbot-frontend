@@ -37,3 +37,22 @@ export const deleteAccount = async (password, confirmation) => {
   });
   return response.data;
 };
+
+// Uploader une photo de profil
+export const uploadAvatar = async (file) => {
+  const formData = new FormData();
+  formData.append('avatar', file);
+
+  const response = await client.post('/user/avatar', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+  return response.data;
+};
+
+// Supprimer la photo de profil
+export const deleteAvatar = async () => {
+  const response = await client.delete('/user/avatar');
+  return response.data;
+};
