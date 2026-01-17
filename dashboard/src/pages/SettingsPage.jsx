@@ -563,47 +563,80 @@ const SettingsPage = () => {
           <SettingSection
             icon={MessageCircle}
             title="WhatsApp Business API"
-            description="Configurez votre numéro WhatsApp pour recevoir les commandes automatiquement"
+            description="Configuration de votre numéro WhatsApp pour recevoir les commandes automatiquement"
           >
             <div className="space-y-4">
-              <div className="p-4 rounded-xl bg-green-500/10 border border-green-500/20">
-                <p className="text-sm text-green-600 dark:text-green-400">
-                  Ces informations sont disponibles dans votre compte Meta Business Suite. Chaque restaurant peut avoir son propre numéro WhatsApp.
-                </p>
+              <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                <div className="flex items-start gap-3">
+                  <ShieldCheck className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
+                      Configuration gérée par l'administrateur
+                    </p>
+                    <p className="text-xs text-amber-600/80 dark:text-amber-400/80 mt-1">
+                      Les identifiants WhatsApp Business API sont configurés par notre équipe pour garantir la sécurité de votre intégration. Contactez le support pour toute modification.
+                    </p>
+                  </div>
+                </div>
               </div>
 
               <div>
-                <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                  <Hash className="w-4 h-4 text-muted-foreground" />
+                <label className="flex items-center gap-2 text-sm font-medium mb-2 text-muted-foreground">
+                  <Hash className="w-4 h-4" />
                   Phone Number ID
                 </label>
                 <Input
-                  name="whatsapp.phoneNumberId"
                   value={formData.whatsapp?.phoneNumberId || ''}
-                  onChange={handleChange}
-                  className="h-11 font-mono"
-                  placeholder="123456789012345"
+                  className="h-11 font-mono bg-muted/50 cursor-not-allowed"
+                  placeholder="Non configuré"
+                  disabled
+                  readOnly
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  ID du numéro de téléphone WhatsApp (Meta Business Suite &gt; WhatsApp &gt; Configuration API)
+                  ID du numéro de téléphone WhatsApp
                 </p>
               </div>
 
               <div>
-                <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                  <Hash className="w-4 h-4 text-muted-foreground" />
+                <label className="flex items-center gap-2 text-sm font-medium mb-2 text-muted-foreground">
+                  <Hash className="w-4 h-4" />
                   Business Account ID
                 </label>
                 <Input
-                  name="whatsapp.businessAccountId"
                   value={formData.whatsapp?.businessAccountId || ''}
-                  onChange={handleChange}
-                  className="h-11 font-mono"
-                  placeholder="123456789012345"
+                  className="h-11 font-mono bg-muted/50 cursor-not-allowed"
+                  placeholder="Non configuré"
+                  disabled
+                  readOnly
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  ID du compte WhatsApp Business (visible dans Meta Business Suite)
+                  ID du compte WhatsApp Business
                 </p>
+              </div>
+
+              {/* Status indicator */}
+              <div className={cn(
+                'flex items-center gap-3 p-3 rounded-xl',
+                formData.whatsapp?.phoneNumberId && formData.whatsapp?.businessAccountId
+                  ? 'bg-emerald-500/10'
+                  : 'bg-muted/50'
+              )}>
+                <div className={cn(
+                  'w-3 h-3 rounded-full',
+                  formData.whatsapp?.phoneNumberId && formData.whatsapp?.businessAccountId
+                    ? 'bg-emerald-500 animate-pulse'
+                    : 'bg-muted-foreground'
+                )} />
+                <span className={cn(
+                  'text-sm font-medium',
+                  formData.whatsapp?.phoneNumberId && formData.whatsapp?.businessAccountId
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-muted-foreground'
+                )}>
+                  {formData.whatsapp?.phoneNumberId && formData.whatsapp?.businessAccountId
+                    ? 'WhatsApp Business API configuré et actif'
+                    : 'En attente de configuration par l\'administrateur'}
+                </span>
               </div>
             </div>
           </SettingSection>

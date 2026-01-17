@@ -132,7 +132,20 @@ export const getConversation = async (id) => {
   return response.data;
 };
 
-export const sendAdminMessage = async (conversationId, content) => {
+export const sendAdminMessage = async (conversationId, content, imageFile = null) => {
+  if (imageFile) {
+    const formData = new FormData();
+    formData.append('content', content || '');
+    formData.append('image', imageFile);
+
+    const response = await adminApi.post(`/conversations/${conversationId}/send`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  }
+
   const response = await adminApi.post(`/conversations/${conversationId}/send`, { content });
   return response.data;
 };
@@ -144,5 +157,15 @@ export const getUnreadMessagesCount = async () => {
 
 export const updateConversationStatus = async (id, status) => {
   const response = await adminApi.patch(`/conversations/${id}/status`, { status });
+  return response.data;
+};
+
+// ==================== WHATSAPP CONFIG ====================
+
+export const updateRestaurantWhatsApp = async (restaurantId, phoneNumberId, businessAccountId) => {
+  const response = await adminApi.patch(`/restaurants/${restaurantId}/whatsapp`, {
+    phoneNumberId,
+    businessAccountId,
+  });
   return response.data;
 };

@@ -56,7 +56,7 @@ const authenticateToken = async (req, res, next) => {
   }
 };
 
-// Socket.io authentication
+// Socket.io authentication (supports both regular users and superadmins)
 const authenticateSocket = async (socket, next) => {
   try {
     const token = socket.handshake.auth.token;
@@ -67,6 +67,31 @@ const authenticateSocket = async (socket, next) => {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
+    // Check if it's a superadmin
+    if (decoded.role === 'superadmin') {
+      const admin = await prisma.superAdmin.findUnique({
+        where: { id: decoded.id },
+        select: {
+          id: true,
+          username: true,
+          name: true,
+        },
+      });
+
+      if (!admin) {
+        return next(new Error('Admin not found'));
+      }
+
+      socket.user = {
+        id: admin.id,
+        name: admin.name,
+        username: admin.username,
+        role: 'superadmin',
+      };
+      return next();
+    }
+
+    // Regular user
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
       select: {

@@ -3,7 +3,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const http = require('http');
 const { Server } = require('socket.io');
 
@@ -12,6 +12,7 @@ const { connectRedis } = require('./config/redis');
 const logger = require('./utils/logger');
 const errorHandler = require('./middleware/errorHandler');
 const { authenticateSocket } = require('./middleware/auth');
+const { startCleanupScheduler } = require('./services/cleanupService');
 
 // Import routes
 const authRoutes = require('./routes/auth');
@@ -116,8 +117,10 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   keyGenerator: (req) => {
     // Rate limit by IP + email/username to avoid blocking all users
+    // Use ipKeyGenerator helper for proper IPv6 support
+    const ip = ipKeyGenerator(req);
     const identifier = req.body?.email || req.body?.username || '';
-    return `${req.ip}-${identifier}`;
+    return `${ip}-${identifier}`;
   },
   skipFailedRequests: false, // Count failed requests
   skipSuccessfulRequests: true, // Don't count successful logins
@@ -130,8 +133,12 @@ app.use('/api/admin/login', authLimiter);
 app.use('/api/stripe/webhook', express.raw({ type: 'application/json' }));
 
 // Body parsing - reasonable limits (2mb for images)
-app.use(express.json({ limit: '2mb' }));
-app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+app.use(express.json({ limit: '5mb' }));
+app.use(express.urlencoded({ extended: true, limit: '5mb' }));
+
+// Serve uploaded files
+const path = require('path');
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // Request logging
 app.use((req, res, next) => {
@@ -167,18 +174,38 @@ io.use(authenticateSocket);
 
 io.on('connection', (socket) => {
   const { user } = socket;
-  logger.info(`Socket connected: ${socket.id}`, { userId: user?.id });
+  logger.info(`Socket connected: ${socket.id}`, { userId: user?.id, role: user?.role });
 
   // Store connection data for admin tracking
   socket.data.userId = user?.id;
   socket.data.restaurantId = user?.restaurantId;
   socket.data.connectedAt = new Date();
 
-  // Join restaurant room
+  // Join restaurant room for regular users
   if (user?.restaurantId) {
     socket.join(`restaurant_${user.restaurantId}`);
     logger.info(`User joined room: restaurant_${user.restaurantId}`);
   }
+
+  // Admin can join the admin room for receiving support messages
+  socket.on('join_admin_room', () => {
+    if (user?.role === 'superadmin') {
+      socket.join('admin_room');
+      logger.info(`Admin joined admin_room: ${socket.id}`);
+    }
+  });
+
+  // Handle real-time messaging
+  socket.on('typing', (data) => {
+    if (data.conversationId && data.restaurantId) {
+      // Notify the other party that someone is typing
+      if (user?.role === 'superadmin') {
+        io.to(`restaurant_${data.restaurantId}`).emit('admin_typing', { conversationId: data.conversationId });
+      } else if (user?.restaurantId) {
+        io.to('admin_room').emit('user_typing', { conversationId: data.conversationId, restaurantId: user.restaurantId });
+      }
+    }
+  });
 
   socket.on('disconnect', () => {
     logger.info(`Socket disconnected: ${socket.id}`);
@@ -213,6 +240,9 @@ const startServer = async () => {
       logger.info(`Server running on port ${PORT}`);
       logger.info(`Environment: ${process.env.NODE_ENV}`);
       logger.info(`Dashboard URL: ${process.env.DASHBOARD_URL}`);
+
+      // Start cleanup scheduler for old conversations
+      startCleanupScheduler();
     });
   } catch (error) {
     logger.error('Failed to start server:', error);
