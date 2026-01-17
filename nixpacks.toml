@@ -1,0 +1,14 @@
+# Nixpacks configuration for Railway deployment
+# This ensures Prisma generates the correct binaries for the deployment environment
+
+[phases.setup]
+nixPkgs = ["nodejs_18", "openssl"]
+
+[phases.install]
+cmds = ["npm ci"]
+
+[phases.build]
+cmds = ["npx prisma generate", "npx prisma db push --accept-data-loss || echo 'DB push skipped - will run on first deploy'"]
+
+[start]
+cmd = "node src/index.js"

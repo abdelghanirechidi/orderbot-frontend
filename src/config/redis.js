@@ -7,16 +7,24 @@ let isConnected = false;
 const memoryStore = new Map();
 
 const createRedisClient = () => {
+  // Railway provides REDIS_URL or REDIS_PRIVATE_URL
+  const redisUrl = process.env.REDIS_URL || process.env.REDIS_PRIVATE_URL || 'redis://localhost:6379';
+
+  console.log(`Redis: Attempting to connect to ${redisUrl.replace(/\/\/.*@/, '//***@')}`);
+
   const client = createClient({
-    url: process.env.REDIS_URL || 'redis://localhost:6379',
+    url: redisUrl,
     socket: {
       reconnectStrategy: (retries) => {
-        if (retries > 3) {
+        if (retries > 5) {
           console.log('Redis: Max retries reached, using in-memory store');
           return false; // Stop retrying
         }
-        return Math.min(retries * 100, 3000);
+        const delay = Math.min(retries * 500, 5000);
+        console.log(`Redis: Reconnection attempt ${retries}, waiting ${delay}ms`);
+        return delay;
       },
+      connectTimeout: 10000, // 10 seconds timeout
     },
   });
 

@@ -2,12 +2,13 @@
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "linux-musl-arm64-openssl-3.0.x", "debian-openssl-3.0.x"]
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = "file:./dev.db"
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 // Subscription plans
@@ -88,6 +89,7 @@ model Restaurant {
   customers   Customer[]
   settings    RestaurantSettings?
   subscription Subscription?
+  conversation Conversation?
 
   @@map("restaurants")
 }
@@ -355,7 +357,8 @@ model SystemLog {
 // Super admin for system management
 model SuperAdmin {
   id        String   @id @default(uuid())
-  email     String   @unique
+  username  String   @unique
+  email     String?
   password  String
   name      String
   isActive  Boolean  @default(true) @map("is_active")
@@ -364,4 +367,41 @@ model SuperAdmin {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("super_admins")
+}
+
+// Conversations between restaurants and admin
+model Conversation {
+  id           String   @id @default(uuid())
+  subject      String?  // Sujet optionnel
+  status       String   @default("OPEN") // OPEN, CLOSED, ARCHIVED
+  lastMessageAt DateTime? @map("last_message_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  restaurantId String   @unique @map("restaurant_id")
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  messages     Message[]
+
+  @@map("conversations")
+}
+
+// Messages in conversations
+model Message {
+  id           String   @id @default(uuid())
+  content      String
+  isFromAdmin  Boolean  @default(false) @map("is_from_admin")
+  isRead       Boolean  @default(false) @map("is_read")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  // Relations
+  conversationId String  @map("conversation_id")
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  // Sender info (userId for restaurant user, null for admin)
+  senderId     String?  @map("sender_id")
+
+  @@index([conversationId])
+  @@index([createdAt])
+  @@map("messages")
 }

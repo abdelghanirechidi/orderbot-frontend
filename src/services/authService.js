@@ -12,8 +12,8 @@ const registerSchema = Joi.object({
   firstName: Joi.string().min(2).max(50),
   lastName: Joi.string().min(2).max(50),
   restaurantName: Joi.string().min(2).max(100).required(),
-  phone: Joi.string(),
-  planCode: Joi.string().valid('BASIC', 'PRO', 'ULTRA').default('BASIC'),
+  phone: Joi.string().allow('').optional(),
+  planCode: Joi.string().valid('BASIC', 'PRO', 'ULTRA').allow('').optional(),
 });
 
 const register = async (data) => {
@@ -99,23 +99,32 @@ const register = async (data) => {
       });
     }
 
-    // Créer l'abonnement avec le plan choisi
+    // Créer l'abonnement - essai gratuit BASIC par défaut si pas de plan choisi
+    // Si l'utilisateur ne choisit pas de plan, il obtient un essai gratuit BASIC de 7 jours
+    const effectivePlanCode = planCode || 'BASIC';
     const plan = await tx.subscriptionPlan.findUnique({
-      where: { code: planCode },
+      where: { code: effectivePlanCode },
     });
 
     if (plan) {
+      // Toujours démarrer avec un essai gratuit de 7 jours pour BASIC
+      // Pour les autres plans: PENDING jusqu'au paiement
+      const trialEndsAt = new Date();
+      trialEndsAt.setDate(trialEndsAt.getDate() + 7);
+
+      const isFreeTrial = effectivePlanCode === 'BASIC' || !planCode;
+
       await tx.subscription.create({
         data: {
           restaurantId: restaurant.id,
           planId: plan.id,
-          // Statut PENDING jusqu'au paiement Stripe (sauf BASIC qui est gratuit pour démarrer)
-          status: planCode === 'BASIC' ? 'ACTIVE' : 'PENDING',
+          status: isFreeTrial ? 'TRIAL' : 'PENDING',
+          trialEndsAt: isFreeTrial ? trialEndsAt : null,
         },
       });
     }
 
-    return { user, restaurant, planCode };
+    return { user, restaurant, planCode: effectivePlanCode };
   });
 
   // Generate token
@@ -149,45 +158,8 @@ const register = async (data) => {
 };
 
 const login = async (email, password) => {
-  // First, check if it's a super admin
-  const superAdmin = await prisma.superAdmin.findUnique({
-    where: { email },
-  });
-
-  if (superAdmin) {
-    // Verify super admin password
-    const isValidPassword = await bcrypt.compare(password, superAdmin.password);
-    if (!isValidPassword) {
-      throw new AppError('Invalid email or password', 401);
-    }
-
-    if (!superAdmin.isActive) {
-      throw new AppError('Account is deactivated', 401);
-    }
-
-    // Update last login
-    await prisma.superAdmin.update({
-      where: { id: superAdmin.id },
-      data: { lastLogin: new Date() },
-    });
-
-    // Generate token with superadmin role
-    const token = generateToken(superAdmin.id, 'superadmin');
-
-    return {
-      token,
-      user: {
-        id: superAdmin.id,
-        email: superAdmin.email,
-        firstName: superAdmin.name,
-        lastName: '',
-        role: 'superadmin',
-        restaurantId: null,
-      },
-      restaurant: null,
-      isSuperAdmin: true,
-    };
-  }
+  // Login is only for regular users (restaurant admins)
+  // Super admins use /api/admin/login with username instead of email
 
   // Find regular user
   const user = await prisma.user.findUnique({

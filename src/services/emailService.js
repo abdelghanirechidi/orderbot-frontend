@@ -1,12 +1,46 @@
 const nodemailer = require('nodemailer');
 const prisma = require('../config/database');
 
-// Configuration du transporter (utilise Ethereal en dev, ou SMTP en prod)
+// Configuration du transporter (utilise Ethereal en dev, ou SMTP/Resend en prod)
 let transporter = null;
+let useResend = false;
+let resendApiKey = null;
 
 const initializeTransporter = async () => {
-  if (process.env.SMTP_HOST) {
-    // Production: utiliser le SMTP configuré
+  // Option 1: Resend (gratuit jusqu'à 3000 emails/mois)
+  if (process.env.RESEND_API_KEY) {
+    useResend = true;
+    resendApiKey = process.env.RESEND_API_KEY;
+    // Resend utilise une API, pas SMTP, donc on configure un transporter minimal
+    transporter = {
+      sendMail: async (mailOptions) => {
+        const response = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${resendApiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: mailOptions.from,
+            to: Array.isArray(mailOptions.to) ? mailOptions.to : [mailOptions.to],
+            subject: mailOptions.subject,
+            html: mailOptions.html,
+          }),
+        });
+
+        if (!response.ok) {
+          const error = await response.text();
+          throw new Error(`Resend API error: ${error}`);
+        }
+
+        const result = await response.json();
+        return { messageId: result.id };
+      },
+    };
+    console.log('✅ Email service initialized with Resend API');
+  }
+  // Option 2: SMTP configuré (SendGrid, Gmail, etc.)
+  else if (process.env.SMTP_HOST) {
     transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
       port: parseInt(process.env.SMTP_PORT || '587'),
@@ -17,21 +51,27 @@ const initializeTransporter = async () => {
       },
     });
     console.log('✅ Email service initialized with SMTP');
-  } else {
-    // Développement: utiliser Ethereal (emails de test gratuits)
-    const testAccount = await nodemailer.createTestAccount();
-    transporter = nodemailer.createTransport({
-      host: 'smtp.ethereal.email',
-      port: 587,
-      secure: false,
-      auth: {
-        user: testAccount.user,
-        pass: testAccount.pass,
-      },
-    });
-    console.log('✅ Email service initialized with Ethereal (test mode)');
-    console.log('   Preview emails at: https://ethereal.email/login');
-    console.log(`   Login: ${testAccount.user}`);
+  }
+  // Option 3: Mode développement avec Ethereal (emails de test gratuits)
+  else {
+    try {
+      const testAccount = await nodemailer.createTestAccount();
+      transporter = nodemailer.createTransport({
+        host: 'smtp.ethereal.email',
+        port: 587,
+        secure: false,
+        auth: {
+          user: testAccount.user,
+          pass: testAccount.pass,
+        },
+      });
+      console.log('✅ Email service initialized with Ethereal (test mode)');
+      console.log('   Preview emails at: https://ethereal.email/login');
+      console.log(`   Login: ${testAccount.user}`);
+    } catch (error) {
+      console.log('⚠️ Email service disabled - could not create test account');
+      transporter = null;
+    }
   }
 };
 
@@ -138,15 +178,18 @@ const sendVerificationCode = async (userId) => {
 
   const info = await transporter.sendMail(mailOptions);
 
-  // En mode test, afficher l'URL de preview
-  if (!process.env.SMTP_HOST) {
-    console.log('📧 Email preview URL:', nodemailer.getTestMessageUrl(info));
+  // En mode test Ethereal, afficher l'URL de preview
+  if (!process.env.SMTP_HOST && !useResend && info.messageId) {
+    const previewUrl = nodemailer.getTestMessageUrl(info);
+    if (previewUrl) {
+      console.log('📧 Email preview URL:', previewUrl);
+    }
   }
 
   return {
     success: true,
     messageId: info.messageId,
-    previewUrl: !process.env.SMTP_HOST ? nodemailer.getTestMessageUrl(info) : null,
+    previewUrl: (!process.env.SMTP_HOST && !useResend) ? nodemailer.getTestMessageUrl(info) : null,
   };
 };
 
