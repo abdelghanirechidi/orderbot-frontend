@@ -14,10 +14,13 @@ const StatsPage = lazy(() => import('./pages/StatsPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const DocumentationPage = lazy(() => import('./pages/DocumentationPage'));
+const MessagingPage = lazy(() => import('./pages/MessagingPage'));
 
 // Admin pages
 const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const AdminLogsPage = lazy(() => import('./pages/admin/AdminLogsPage'));
+const AdminMessagingPage = lazy(() => import('./pages/admin/AdminMessagingPage'));
 
 const PageLoader = () => (
   <div className="flex items-center justify-center min-h-screen">
@@ -75,6 +78,26 @@ const router = createBrowserRouter([
       </AdminProtectedRoute>
     ),
   },
+  {
+    path: '/admin/logs',
+    element: (
+      <AdminProtectedRoute>
+        <Suspense fallback={<PageLoader />}>
+          <AdminLogsPage />
+        </Suspense>
+      </AdminProtectedRoute>
+    ),
+  },
+  {
+    path: '/admin/messaging',
+    element: (
+      <AdminProtectedRoute>
+        <Suspense fallback={<PageLoader />}>
+          <AdminMessagingPage />
+        </Suspense>
+      </AdminProtectedRoute>
+    ),
+  },
 
   // Restaurant dashboard routes (protected)
   {
@@ -126,6 +149,14 @@ const router = createBrowserRouter([
         element: (
           <Suspense fallback={<PageLoader />}>
             <ProfilePage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'messaging',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <MessagingPage />
           </Suspense>
         ),
       },

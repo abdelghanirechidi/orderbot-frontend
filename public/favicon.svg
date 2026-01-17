@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#f97316;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#ea580c;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <!-- Background circle -->
+  <circle cx="50" cy="50" r="48" fill="url(#grad)"/>
+  <!-- Burger/Snack icon -->
+  <!-- Top bun -->
+  <path d="M25 42 Q25 28 50 28 Q75 28 75 42 Z" fill="#fff"/>
+  <!-- Lettuce -->
+  <path d="M23 46 Q30 42 37 46 Q44 42 51 46 Q58 42 65 46 Q72 42 77 46" stroke="#22c55e" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- Patty -->
+  <rect x="24" y="50" width="52" height="10" rx="2" fill="#fff" opacity="0.9"/>
+  <!-- Bottom bun -->
+  <path d="M25 64 L75 64 Q75 72 50 72 Q25 72 25 64 Z" fill="#fff"/>
+</svg>

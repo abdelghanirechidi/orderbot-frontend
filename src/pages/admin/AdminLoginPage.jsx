@@ -8,7 +8,7 @@ const AdminLoginPage = () => {
   const navigate = useNavigate();
   const { login, isAuthenticated } = useAdminStore();
 
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -26,7 +26,7 @@ const AdminLoginPage = () => {
     setLoading(true);
 
     try {
-      const response = await adminApi.adminLogin(email, password);
+      const response = await adminApi.adminLogin(username, password);
       login(response.token, response.admin);
       navigate('/admin');
     } catch (err) {
@@ -68,12 +68,12 @@ const AdminLoginPage = () => {
             )}
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-muted-foreground">Email</label>
+              <label className="text-sm font-medium text-muted-foreground">Identifiant</label>
               <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@orderbot.com"
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="admin"
                 required
                 className="w-full px-4 py-3 bg-muted/30 border border-border rounded-xl focus:ring-2 focus:ring-red-500/50 focus:border-red-500 outline-none transition-all"
               />

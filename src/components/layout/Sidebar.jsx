@@ -10,6 +10,7 @@ import {
   Sparkles,
   Crown,
   Zap,
+  MessageCircle,
 } from 'lucide-react';
 import useAuthStore from '../../stores/authStore';
 import useOrdersStore from '../../stores/ordersStore';
@@ -26,6 +27,7 @@ const Sidebar = () => {
     { name: t('nav.menu'), href: '/app/menu', icon: UtensilsCrossed },
     { name: t('nav.stats'), href: '/app/stats', icon: BarChart3 },
     { name: t('nav.settings'), href: '/app/settings', icon: Settings },
+    { name: 'Support', href: '/app/messaging', icon: MessageCircle },
   ];
   const newOrdersCount = useOrdersStore((state) => state.getNewOrdersCount());
   const { getPlanCode, getPlanName } = useSubscriptionStore();

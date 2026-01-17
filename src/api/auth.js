@@ -1,9 +1,17 @@
 import client from './client';
 
-export const login = async (email, password) => {
+export const login = async (email, password, rememberMe = false) => {
   const response = await client.post('/auth/login', { email, password });
-  // Backend returns { status: 'success', data: { token, user, restaurant } }
-  return response.data.data || response.data;
+  const data = response.data.data || response.data;
+
+  // Si rememberMe est activé, stocker cette préférence
+  if (rememberMe) {
+    localStorage.setItem('rememberMe', 'true');
+  } else {
+    localStorage.removeItem('rememberMe');
+  }
+
+  return data;
 };
 
 export const register = async (data) => {

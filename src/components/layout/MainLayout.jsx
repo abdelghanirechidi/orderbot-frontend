@@ -4,6 +4,7 @@ import Sidebar from './Sidebar';
 import Header from './Header';
 import MobileNav from './MobileNav';
 import SubscriptionBlocker from '../subscription/SubscriptionBlocker';
+import TrialBanner from '../subscription/TrialBanner';
 import EmailVerificationAlert from '../common/EmailVerificationAlert';
 
 const MainLayout = () => {
@@ -30,6 +31,9 @@ const MainLayout = () => {
         <div className="lg:pl-64">
           <Header title={title} />
           <main className="p-4 lg:p-8">
+            {/* Banderole période d'essai */}
+            <TrialBanner />
+
             {/* Alerte de vérification email */}
             <EmailVerificationAlert />
 

@@ -15,6 +15,10 @@ const useSubscriptionStore = create((set, get) => ({
   validityReason: null,
   validityMessage: null,
 
+  // Informations période d'essai
+  isTrial: false,
+  trialDaysRemaining: null,
+
   // Initialiser depuis les données de l'API auth/me
   setSubscription: (subscriptionData) => {
     if (!subscriptionData) {
@@ -30,6 +34,8 @@ const useSubscriptionStore = create((set, get) => ({
         isValid: true,
         validityReason: null,
         validityMessage: null,
+        isTrial: false,
+        trialDaysRemaining: null,
       });
       return;
     }
@@ -46,6 +52,8 @@ const useSubscriptionStore = create((set, get) => ({
       isValid: subscriptionData.isValid !== false, // Default to true if not specified
       validityReason: subscriptionData.validityReason || null,
       validityMessage: subscriptionData.validityMessage || null,
+      isTrial: subscriptionData.isTrial || subscriptionData.status === 'TRIAL',
+      trialDaysRemaining: subscriptionData.trialDaysRemaining || null,
     });
   },
 
@@ -92,6 +100,8 @@ const useSubscriptionStore = create((set, get) => ({
       isValid: true,
       validityReason: null,
       validityMessage: null,
+      isTrial: false,
+      trialDaysRemaining: null,
     });
   },
 }));

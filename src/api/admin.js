@@ -29,13 +29,13 @@ adminApi.interceptors.response.use(
 );
 
 // Auth
-export const adminLogin = async (email, password) => {
-  const response = await adminApi.post('/login', { email, password });
+export const adminLogin = async (username, password) => {
+  const response = await adminApi.post('/login', { username, password });
   return response.data;
 };
 
-export const setupAdmin = async (email, password, name) => {
-  const response = await adminApi.post('/setup', { email, password, name });
+export const setupAdmin = async (username, password, name) => {
+  const response = await adminApi.post('/setup', { username, password, name });
   return response.data;
 };
 
@@ -61,9 +61,19 @@ export const toggleRestaurantStatus = async (id) => {
   return response.data;
 };
 
+export const deleteRestaurant = async (id) => {
+  const response = await adminApi.delete(`/restaurants/${id}`);
+  return response.data;
+};
+
 // Users
 export const getUsers = async () => {
   const response = await adminApi.get('/users');
+  return response.data;
+};
+
+export const deleteUser = async (id) => {
+  const response = await adminApi.delete(`/users/${id}`);
   return response.data;
 };
 
@@ -107,5 +117,32 @@ export const updateSubscriptionPlan = async (id, planCode) => {
 
 export const getPlans = async () => {
   const response = await adminApi.get('/plans');
+  return response.data;
+};
+
+// ==================== MESSAGING ====================
+
+export const getConversations = async () => {
+  const response = await adminApi.get('/conversations');
+  return response.data;
+};
+
+export const getConversation = async (id) => {
+  const response = await adminApi.get(`/conversations/${id}`);
+  return response.data;
+};
+
+export const sendAdminMessage = async (conversationId, content) => {
+  const response = await adminApi.post(`/conversations/${conversationId}/send`, { content });
+  return response.data;
+};
+
+export const getUnreadMessagesCount = async () => {
+  const response = await adminApi.get('/messages/unread');
+  return response.data;
+};
+
+export const updateConversationStatus = async (id, status) => {
+  const response = await adminApi.patch(`/conversations/${id}/status`, { status });
   return response.data;
 };
