@@ -1,36 +1,76 @@
 import { useState, useEffect, useRef } from 'react';
-import { Send, MessageCircle, ArrowLeft, RefreshCw, HelpCircle } from 'lucide-react';
+import { Send, MessageCircle, RefreshCw, HelpCircle, Image, X, Loader2 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import * as messagingApi from '../api/messaging';
 import useAuthStore from '../stores/authStore';
 import { cn } from '../utils/cn';
+import { io } from 'socket.io-client';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const WS_URL = API_URL.replace('/api', '');
 
 const MessagingPage = () => {
-  const { restaurant } = useAuthStore();
+  const { restaurant, token } = useAuthStore();
   const [conversation, setConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [newMessage, setNewMessage] = useState('');
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
   const [error, setError] = useState(null);
+  const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const socketRef = useRef(null);
 
   useEffect(() => {
     fetchConversation();
-    // Rafraîchir toutes les 10 secondes
-    const interval = setInterval(fetchConversation, 10000);
-    return () => clearInterval(interval);
-  }, []);
+
+    // Setup Socket.io connection
+    const socket = io(WS_URL, {
+      auth: { token },
+      transports: ['websocket', 'polling'],
+    });
+
+    socket.on('connect', () => {
+      console.log('Socket connected for messaging');
+    });
+
+    socket.on('new_admin_message', (data) => {
+      if (data.conversationId === conversation?.id || !conversation) {
+        setMessages(prev => [...prev, data.message]);
+        setIsTyping(false);
+      }
+    });
+
+    socket.on('admin_typing', (data) => {
+      if (data.conversationId === conversation?.id || !conversation) {
+        setIsTyping(true);
+        setTimeout(() => setIsTyping(false), 3000);
+      }
+    });
+
+    socket.on('connect_error', (err) => {
+      console.error('Socket connection error:', err);
+    });
+
+    socketRef.current = socket;
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [token]);
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [messages, isTyping]);
 
   const fetchConversation = async () => {
     try {
       const data = await messagingApi.getConversation();
-      setConversation(data.conversation);
-      setMessages(data.conversation?.messages || []);
+      setConversation(data);
+      setMessages(data.messages || []);
       setError(null);
     } catch (err) {
       console.error('Failed to fetch conversation:', err);
@@ -44,15 +84,36 @@ const MessagingPage = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const handleImageSelect = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        setError('L\'image ne doit pas dépasser 5 Mo');
+        return;
+      }
+      setSelectedImage(file);
+      setImagePreview(URL.createObjectURL(file));
+    }
+  };
+
+  const removeImage = () => {
+    setSelectedImage(null);
+    setImagePreview(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
   const handleSendMessage = async (e) => {
     e.preventDefault();
-    if (!newMessage.trim() || sending) return;
+    if ((!newMessage.trim() && !selectedImage) || sending) return;
 
     setSending(true);
     try {
-      const result = await messagingApi.sendMessage(newMessage.trim());
-      setMessages(prev => [...prev, result.message]);
+      const result = await messagingApi.sendMessage(newMessage.trim(), selectedImage);
+      setMessages(prev => [...prev, result]);
       setNewMessage('');
+      removeImage();
       setError(null);
     } catch (err) {
       console.error('Failed to send message:', err);
@@ -77,6 +138,12 @@ const MessagingPage = () => {
     return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   };
 
+  const getImageUrl = (imageUrl) => {
+    if (!imageUrl) return null;
+    if (imageUrl.startsWith('http')) return imageUrl;
+    return `${WS_URL}${imageUrl}`;
+  };
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh]">
@@ -96,7 +163,13 @@ const MessagingPage = () => {
           </div>
           <div>
             <h2 className="font-semibold">Support OrderBot</h2>
-            <p className="text-xs text-muted-foreground">Contactez notre équipe</p>
+            <p className="text-xs text-muted-foreground">
+              {conversation?.status === 'CLOSED' ? (
+                <span className="text-yellow-500">Ticket fermé</span>
+              ) : (
+                'Contactez notre équipe'
+              )}
+            </p>
           </div>
         </div>
         <Button variant="ghost" size="icon" onClick={fetchConversation}>
@@ -117,37 +190,63 @@ const MessagingPage = () => {
             </p>
           </div>
         ) : (
-          messages.map((message) => (
-            <div
-              key={message.id}
-              className={cn(
-                'flex',
-                message.isFromAdmin ? 'justify-start' : 'justify-end'
-              )}
-            >
+          <>
+            {messages.map((message) => (
               <div
+                key={message.id}
                 className={cn(
-                  'max-w-[80%] rounded-2xl px-4 py-3',
-                  message.isFromAdmin
-                    ? 'bg-muted/50 rounded-tl-md'
-                    : 'bg-primary text-primary-foreground rounded-tr-md'
+                  'flex',
+                  message.isFromAdmin ? 'justify-start' : 'justify-end'
                 )}
               >
-                {message.isFromAdmin && (
-                  <p className="text-xs font-medium text-primary mb-1">Support OrderBot</p>
-                )}
-                <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-                <p
+                <div
                   className={cn(
-                    'text-[10px] mt-1',
-                    message.isFromAdmin ? 'text-muted-foreground' : 'text-primary-foreground/70'
+                    'max-w-[80%] rounded-2xl px-4 py-3',
+                    message.isFromAdmin
+                      ? 'bg-muted/50 rounded-tl-md'
+                      : 'bg-primary text-primary-foreground rounded-tr-md'
                   )}
                 >
-                  {formatDate(message.createdAt)}
-                </p>
+                  {message.isFromAdmin && (
+                    <p className="text-xs font-medium text-primary mb-1">Support OrderBot</p>
+                  )}
+                  {message.imageUrl && (
+                    <img
+                      src={getImageUrl(message.imageUrl)}
+                      alt="Image"
+                      className="max-w-full rounded-lg mb-2 cursor-pointer hover:opacity-90 transition-opacity"
+                      onClick={() => window.open(getImageUrl(message.imageUrl), '_blank')}
+                    />
+                  )}
+                  {message.content && (
+                    <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                  )}
+                  <p
+                    className={cn(
+                      'text-[10px] mt-1',
+                      message.isFromAdmin ? 'text-muted-foreground' : 'text-primary-foreground/70'
+                    )}
+                  >
+                    {formatDate(message.createdAt)}
+                  </p>
+                </div>
               </div>
-            </div>
-          ))
+            ))}
+
+            {/* Typing indicator */}
+            {isTyping && (
+              <div className="flex justify-start">
+                <div className="bg-muted/50 rounded-2xl px-4 py-3 rounded-tl-md">
+                  <p className="text-xs font-medium text-primary mb-1">Support OrderBot</p>
+                  <div className="flex gap-1">
+                    <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                    <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                    <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                  </div>
+                </div>
+              </div>
+            )}
+          </>
         )}
         <div ref={messagesEndRef} />
       </div>
@@ -159,28 +258,67 @@ const MessagingPage = () => {
         </div>
       )}
 
+      {/* Image preview */}
+      {imagePreview && (
+        <div className="mt-2 relative inline-block">
+          <img
+            src={imagePreview}
+            alt="Preview"
+            className="max-h-32 rounded-lg"
+          />
+          <button
+            onClick={removeImage}
+            className="absolute -top-2 -right-2 w-6 h-6 bg-destructive text-white rounded-full flex items-center justify-center hover:bg-destructive/90 transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {/* Input */}
       <form onSubmit={handleSendMessage} className="mt-4 flex gap-2">
+        <input
+          type="file"
+          ref={fileInputRef}
+          onChange={handleImageSelect}
+          accept="image/*"
+          className="hidden"
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={sending}
+        >
+          <Image className="w-4 h-4" />
+        </Button>
         <input
           type="text"
           value={newMessage}
           onChange={(e) => setNewMessage(e.target.value)}
           placeholder="Écrivez votre message..."
-          disabled={sending}
+          disabled={sending || conversation?.status === 'CLOSED'}
           className="flex-1 px-4 py-3 bg-muted/50 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-transparent disabled:opacity-50"
         />
         <Button
           type="submit"
-          disabled={!newMessage.trim() || sending}
+          disabled={(!newMessage.trim() && !selectedImage) || sending || conversation?.status === 'CLOSED'}
           className="px-4"
         >
           {sending ? (
-            <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            <Loader2 className="w-4 h-4 animate-spin" />
           ) : (
             <Send className="w-4 h-4" />
           )}
         </Button>
       </form>
+
+      {conversation?.status === 'CLOSED' && (
+        <p className="mt-2 text-xs text-center text-muted-foreground">
+          Ce ticket est fermé. Envoyez un message pour le réouvrir.
+        </p>
+      )}
     </div>
   );
 };

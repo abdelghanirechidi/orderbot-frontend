@@ -36,23 +36,23 @@ import { formatPrice, formatRelativeTime } from '../../utils/formatters';
 import { cn } from '../../utils/cn';
 
 const StatCard = ({ title, value, icon: Icon, color, trend, subtitle }) => (
-  <div className="card-premium rounded-2xl p-5 group">
+  <div className="card-premium rounded-xl sm:rounded-2xl p-3 sm:p-5 group">
     <div className="flex items-start justify-between">
-      <div className={cn('p-2.5 rounded-xl', `bg-${color}-500/10`)}>
-        <Icon className={cn('w-5 h-5', `text-${color}-500`)} />
+      <div className={cn('p-1.5 sm:p-2.5 rounded-lg sm:rounded-xl', `bg-${color}-500/10`)}>
+        <Icon className={cn('w-4 h-4 sm:w-5 sm:h-5', `text-${color}-500`)} />
       </div>
       {trend !== undefined && (
         <span className={cn(
-          'text-xs font-medium px-2 py-1 rounded-lg',
+          'text-[10px] sm:text-xs font-medium px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md sm:rounded-lg',
           trend > 0 ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'
         )}>
           {trend > 0 ? '+' : ''}{trend}%
         </span>
       )}
     </div>
-    <p className="stat-number text-3xl mt-4">{value}</p>
-    <p className="text-sm text-muted-foreground mt-1">{title}</p>
-    {subtitle && <p className="text-xs text-muted-foreground/70 mt-0.5">{subtitle}</p>}
+    <p className="stat-number text-xl sm:text-3xl mt-2 sm:mt-4">{value}</p>
+    <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">{title}</p>
+    {subtitle && <p className="text-[10px] sm:text-xs text-muted-foreground/70 mt-0.5">{subtitle}</p>}
   </div>
 );
 
@@ -85,54 +85,86 @@ const LogItem = ({ log }) => {
 };
 
 const RestaurantRow = ({ restaurant, onToggle, onView }) => (
-  <div className="flex items-center gap-4 p-4 rounded-xl hover:bg-muted/30 transition-colors group">
-    <div className="w-10 h-10 bg-gradient-to-br from-primary to-orange-400 rounded-xl flex items-center justify-center text-white font-bold">
+  <div className="flex items-center gap-2 sm:gap-4 p-3 sm:p-4 rounded-xl hover:bg-muted/30 transition-colors group">
+    <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-primary to-orange-400 rounded-lg sm:rounded-xl flex items-center justify-center text-white font-bold text-sm sm:text-base shrink-0">
       {restaurant.name.charAt(0)}
     </div>
     <div className="flex-1 min-w-0">
-      <div className="flex items-center gap-2">
-        <p className="font-medium truncate">{restaurant.name}</p>
+      <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
+        <p className="font-medium truncate text-sm sm:text-base">{restaurant.name}</p>
         <span className={cn(
-          'px-2 py-0.5 text-[10px] font-medium rounded-full',
+          'px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-full shrink-0',
           restaurant.isActive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'
         )}>
           {restaurant.isActive ? 'Actif' : 'Inactif'}
         </span>
       </div>
-      <p className="text-xs text-muted-foreground mt-0.5">
-        {restaurant._count?.orders || 0} commandes • {restaurant._count?.menuItems || 0} articles
+      <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
+        {restaurant._count?.orders || 0} cmd • {restaurant._count?.menuItems || 0} art.
       </p>
     </div>
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1 sm:gap-2 shrink-0">
       <button
         onClick={() => onView(restaurant)}
-        className="p-2 rounded-lg hover:bg-muted/50 transition-colors"
+        className="p-1.5 sm:p-2 rounded-lg hover:bg-muted/50 transition-colors"
         title="Voir détails"
       >
-        <Eye className="w-4 h-4 text-muted-foreground" />
+        <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-muted-foreground" />
       </button>
       <button
         onClick={() => onToggle(restaurant.id)}
         className={cn(
-          'p-2 rounded-lg transition-colors',
+          'p-1.5 sm:p-2 rounded-lg transition-colors',
           restaurant.isActive ? 'hover:bg-red-500/10' : 'hover:bg-emerald-500/10'
         )}
         title={restaurant.isActive ? 'Désactiver' : 'Activer'}
       >
         {restaurant.isActive ? (
-          <WifiOff className="w-4 h-4 text-red-400" />
+          <WifiOff className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-red-400" />
         ) : (
-          <Wifi className="w-4 h-4 text-emerald-400" />
+          <Wifi className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" />
         )}
       </button>
     </div>
-    <ChevronRight className="w-4 h-4 text-muted-foreground" />
+    <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-muted-foreground hidden sm:block" />
   </div>
 );
 
 // Modal de détails restaurant
-const RestaurantDetailModal = ({ restaurant, onClose }) => {
+const RestaurantDetailModal = ({ restaurant, onClose, onWhatsAppUpdate }) => {
+  const [whatsappConfig, setWhatsappConfig] = useState({
+    phoneNumberId: restaurant?.whatsapp?.phoneNumberId || '',
+    businessAccountId: restaurant?.whatsapp?.businessAccountId || '',
+  });
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+
+  useEffect(() => {
+    if (restaurant?.whatsapp) {
+      setWhatsappConfig({
+        phoneNumberId: restaurant.whatsapp.phoneNumberId || '',
+        businessAccountId: restaurant.whatsapp.businessAccountId || '',
+      });
+    }
+  }, [restaurant]);
+
   if (!restaurant) return null;
+
+  const handleWhatsAppSave = async () => {
+    setIsSaving(true);
+    setSaveSuccess(false);
+    try {
+      await onWhatsAppUpdate(restaurant.id, whatsappConfig.phoneNumberId, whatsappConfig.businessAccountId);
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+    } catch (error) {
+      console.error('Failed to update WhatsApp config:', error);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const isPro = restaurant.subscription?.plan?.code === 'PRO' || restaurant.subscription?.plan?.code === 'ULTRA';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
@@ -181,6 +213,17 @@ const RestaurantDetailModal = ({ restaurant, onClose }) => {
             </div>
           </div>
 
+          {/* Plan info */}
+          {restaurant.subscription && (
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-purple-500/10 border border-purple-500/20">
+              {restaurant.subscription.plan?.code === 'BASIC' && <Zap className="w-4 h-4 text-gray-400" />}
+              {restaurant.subscription.plan?.code === 'PRO' && <Sparkles className="w-4 h-4 text-yellow-400" />}
+              {restaurant.subscription.plan?.code === 'ULTRA' && <Crown className="w-4 h-4 text-purple-400" />}
+              <span className="text-sm font-medium">{restaurant.subscription.plan?.name || 'Plan'}</span>
+              <span className="text-xs text-muted-foreground">• {restaurant.subscription.status}</span>
+            </div>
+          )}
+
           {/* Informations */}
           <div className="space-y-3">
             <h3 className="font-medium">Informations</h3>
@@ -209,6 +252,67 @@ const RestaurantDetailModal = ({ restaurant, onClose }) => {
               )}
             </div>
           </div>
+
+          {/* WhatsApp Business API Configuration - Admin Only */}
+          {isPro && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <MessageCircle className="w-4 h-4 text-green-500" />
+                <h3 className="font-medium">WhatsApp Business API</h3>
+              </div>
+              <div className="bg-green-500/5 border border-green-500/20 rounded-xl p-4 space-y-4">
+                <div>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1.5">
+                    Phone Number ID
+                  </label>
+                  <input
+                    type="text"
+                    value={whatsappConfig.phoneNumberId}
+                    onChange={(e) => setWhatsappConfig(prev => ({ ...prev, phoneNumberId: e.target.value }))}
+                    placeholder="123456789012345"
+                    className="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-green-500/50"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1.5">
+                    Business Account ID
+                  </label>
+                  <input
+                    type="text"
+                    value={whatsappConfig.businessAccountId}
+                    onChange={(e) => setWhatsappConfig(prev => ({ ...prev, businessAccountId: e.target.value }))}
+                    placeholder="123456789012345"
+                    className="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-green-500/50"
+                  />
+                </div>
+                <button
+                  onClick={handleWhatsAppSave}
+                  disabled={isSaving}
+                  className={cn(
+                    'w-full py-2 rounded-lg text-sm font-medium transition-all',
+                    saveSuccess
+                      ? 'bg-emerald-500 text-white'
+                      : 'bg-green-500 hover:bg-green-600 text-white',
+                    isSaving && 'opacity-50 cursor-not-allowed'
+                  )}
+                >
+                  {isSaving ? 'Enregistrement...' : saveSuccess ? '✓ Enregistré' : 'Enregistrer la configuration'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {!isPro && (
+            <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4">
+              <div className="flex items-center gap-2 text-amber-500">
+                <AlertTriangle className="w-4 h-4" />
+                <span className="text-sm font-medium">Plan PRO ou ULTRA requis</span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                La configuration WhatsApp Business API nécessite un abonnement PRO ou ULTRA.
+              </p>
+            </div>
+          )}
 
           {/* Users */}
           {restaurant.users && restaurant.users.length > 0 && (
@@ -288,35 +392,35 @@ const SubscriptionRow = ({ subscription, onUpdateStatus, onUpdatePlan, plans }) 
 
   return (
     <div className="relative">
-      <div className="flex items-center gap-4 p-4 rounded-xl hover:bg-muted/30 transition-colors group">
-        <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center">
-          <PlanIcon className="w-5 h-5 text-white" />
+      <div className="flex items-center gap-2 sm:gap-4 p-3 sm:p-4 rounded-xl hover:bg-muted/30 transition-colors group">
+        <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0">
+          <PlanIcon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <p className="font-medium truncate">{subscription.restaurant?.name || 'Restaurant inconnu'}</p>
-            <span className={cn('px-2 py-0.5 text-[10px] font-medium rounded-full', status.color)}>
+          <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
+            <p className="font-medium truncate text-sm sm:text-base">{subscription.restaurant?.name || 'Restaurant inconnu'}</p>
+            <span className={cn('px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-full shrink-0', status.color)}>
               {status.label}
             </span>
           </div>
-          <p className="text-xs text-muted-foreground mt-0.5">
+          <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
             {subscription.plan?.name || 'Plan inconnu'} • {formatPrice(subscription.plan?.price || 0)}/mois
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => setShowActions(!showActions)}
             disabled={isUpdating}
-            className="px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-colors disabled:opacity-50"
+            className="px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-medium bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-colors disabled:opacity-50"
           >
-            {isUpdating ? 'Mise à jour...' : 'Gérer'}
+            {isUpdating ? '...' : 'Gérer'}
           </button>
         </div>
       </div>
 
       {/* Actions dropdown */}
       {showActions && (
-        <div className="absolute right-4 top-full mt-1 z-10 bg-popover border border-border rounded-xl shadow-xl p-3 min-w-[200px]">
+        <div className="absolute right-2 sm:right-4 top-full mt-1 z-10 bg-popover border border-border rounded-xl shadow-xl p-2 sm:p-3 min-w-[180px] sm:min-w-[200px]">
           <p className="text-xs font-medium text-muted-foreground mb-2">Changer le statut</p>
           <div className="flex flex-wrap gap-1 mb-3">
             {Object.entries(statusConfig).map(([key, config]) => (
@@ -373,46 +477,46 @@ const RevenueShareCard = ({ totalRevenue }) => {
   const abdelghaniShare = totalRevenue / 2;
 
   return (
-    <div className="card-premium rounded-2xl p-6">
-      <div className="flex items-center gap-3 mb-6">
+    <div className="card-premium rounded-2xl p-4 sm:p-6">
+      <div className="flex items-center gap-3 mb-4 sm:mb-6">
         <div className="p-2 bg-emerald-500/10 rounded-xl">
           <PieChart className="w-5 h-5 text-emerald-400" />
         </div>
         <div>
-          <h2 className="font-semibold">Partage des revenus</h2>
-          <p className="text-xs text-muted-foreground">50/50 entre associés</p>
+          <h2 className="font-semibold text-sm sm:text-base">Partage des revenus</h2>
+          <p className="text-[10px] sm:text-xs text-muted-foreground">50/50 entre associés</p>
         </div>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-3 sm:space-y-4">
         {/* Total */}
-        <div className="bg-gradient-to-r from-emerald-500/10 to-blue-500/10 rounded-xl p-4 border border-emerald-500/20">
-          <p className="text-xs text-muted-foreground mb-1">Revenu mensuel total</p>
-          <p className="text-3xl font-bold gradient-text">{formatPrice(totalRevenue)}</p>
+        <div className="bg-gradient-to-r from-emerald-500/10 to-blue-500/10 rounded-xl p-3 sm:p-4 border border-emerald-500/20">
+          <p className="text-[10px] sm:text-xs text-muted-foreground mb-1">Revenu mensuel total</p>
+          <p className="text-2xl sm:text-3xl font-bold gradient-text">{formatPrice(totalRevenue)}</p>
         </div>
 
         {/* Shares */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="bg-muted/30 rounded-xl p-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="bg-muted/30 rounded-xl p-3 sm:p-4">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 bg-blue-500 rounded-full flex items-center justify-center text-white text-[10px] sm:text-xs font-bold shrink-0">
                 WM
               </div>
-              <span className="text-sm font-medium">Walid Medouaz</span>
+              <span className="text-xs sm:text-sm font-medium truncate">Walid M.</span>
             </div>
-            <p className="text-2xl font-bold">{formatPrice(walidShare)}</p>
-            <p className="text-xs text-muted-foreground">50% des revenus</p>
+            <p className="text-xl sm:text-2xl font-bold">{formatPrice(walidShare)}</p>
+            <p className="text-[10px] sm:text-xs text-muted-foreground">50% des revenus</p>
           </div>
 
-          <div className="bg-muted/30 rounded-xl p-4">
+          <div className="bg-muted/30 rounded-xl p-3 sm:p-4">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-8 h-8 bg-purple-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 bg-purple-500 rounded-full flex items-center justify-center text-white text-[10px] sm:text-xs font-bold shrink-0">
                 AR
               </div>
-              <span className="text-sm font-medium">Abdelghani Rechidi</span>
+              <span className="text-xs sm:text-sm font-medium truncate">Abdelghani R.</span>
             </div>
-            <p className="text-2xl font-bold">{formatPrice(abdelghaniShare)}</p>
-            <p className="text-xs text-muted-foreground">50% des revenus</p>
+            <p className="text-xl sm:text-2xl font-bold">{formatPrice(abdelghaniShare)}</p>
+            <p className="text-[10px] sm:text-xs text-muted-foreground">50% des revenus</p>
           </div>
         </div>
       </div>
@@ -526,26 +630,26 @@ const AdminDashboard = () => {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="sticky top-0 z-40 glass border-b border-border/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-red-500 to-red-600 rounded-xl flex items-center justify-center shadow-lg shadow-red-500/25">
-                <Shield className="w-5 h-5 text-white" />
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-14 sm:h-16">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-red-500 to-red-600 rounded-lg sm:rounded-xl flex items-center justify-center shadow-lg shadow-red-500/25">
+                <Shield className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
               </div>
               <div>
-                <h1 className="text-lg font-bold font-display">Admin Panel</h1>
-                <p className="text-[10px] text-muted-foreground">OrderBot System</p>
+                <h1 className="text-base sm:text-lg font-bold font-display">Admin</h1>
+                <p className="text-[9px] sm:text-[10px] text-muted-foreground hidden sm:block">OrderBot System</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               <button
                 onClick={handleRefresh}
                 disabled={refreshing}
-                className="p-2.5 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors"
+                className="p-2 sm:p-2.5 rounded-lg sm:rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors"
                 title="Rafraîchir"
               >
-                <RefreshCw className={cn('w-5 h-5', refreshing && 'animate-spin')} />
+                <RefreshCw className={cn('w-4 h-4 sm:w-5 sm:h-5', refreshing && 'animate-spin')} />
               </button>
 
               <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 rounded-full">
@@ -553,14 +657,20 @@ const AdminDashboard = () => {
                 <span className="text-xs font-medium text-emerald-400">{onlineCount} en ligne</span>
               </div>
 
-              <div className="flex items-center gap-2 pl-3 border-l border-border/50">
-                <span className="text-sm font-medium hidden sm:block">{admin?.name}</span>
+              {/* Mobile online indicator */}
+              <div className="flex sm:hidden items-center gap-1 px-2 py-1 bg-emerald-500/10 rounded-full">
+                <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full pulse-live" />
+                <span className="text-[10px] font-medium text-emerald-400">{onlineCount}</span>
+              </div>
+
+              <div className="flex items-center gap-1 sm:gap-2 pl-2 sm:pl-3 border-l border-border/50">
+                <span className="text-xs sm:text-sm font-medium hidden sm:block">{admin?.name}</span>
                 <button
                   onClick={handleLogout}
-                  className="p-2 rounded-xl hover:bg-red-500/10 text-muted-foreground hover:text-red-400 transition-colors"
+                  className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl hover:bg-red-500/10 text-muted-foreground hover:text-red-400 transition-colors"
                   title="Déconnexion"
                 >
-                  <LogOut className="w-5 h-5" />
+                  <LogOut className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
               </div>
             </div>
@@ -570,69 +680,73 @@ const AdminDashboard = () => {
 
       {/* Tabs */}
       <div className="border-b border-border/50 bg-card/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex gap-1 py-2 overflow-x-auto scrollbar-none">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="flex gap-0.5 sm:gap-1 py-2 overflow-x-auto scrollbar-none -mx-1 px-1">
             <button
               onClick={() => setActiveTab('overview')}
               className={cn(
-                'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+                'px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5',
                 activeTab === 'overview'
                   ? 'bg-primary text-primary-foreground'
                   : 'hover:bg-muted/50 text-muted-foreground'
               )}
             >
-              <Store className="w-4 h-4 inline mr-2" />
-              Vue d'ensemble
+              <Store className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span className="hidden sm:inline">Vue d'ensemble</span>
+              <span className="sm:hidden">Accueil</span>
             </button>
             <button
               onClick={() => setActiveTab('subscriptions')}
               className={cn(
-                'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+                'px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5',
                 activeTab === 'subscriptions'
                   ? 'bg-primary text-primary-foreground'
                   : 'hover:bg-muted/50 text-muted-foreground'
               )}
             >
-              <CreditCard className="w-4 h-4 inline mr-2" />
-              Abonnements
+              <CreditCard className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span className="hidden sm:inline">Abonnements</span>
+              <span className="sm:hidden">Abo</span>
             </button>
             <button
               onClick={() => setActiveTab('revenue')}
               className={cn(
-                'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+                'px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5',
                 activeTab === 'revenue'
                   ? 'bg-primary text-primary-foreground'
                   : 'hover:bg-muted/50 text-muted-foreground'
               )}
             >
-              <DollarSign className="w-4 h-4 inline mr-2" />
-              Revenus
+              <DollarSign className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span>Revenus</span>
             </button>
             <button
               onClick={() => navigate('/admin/messaging')}
-              className="px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap hover:bg-muted/50 text-muted-foreground"
+              className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 hover:bg-muted/50 text-muted-foreground"
             >
-              <MessageCircle className="w-4 h-4 inline mr-2" />
-              Messages
+              <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span className="hidden sm:inline">Messages</span>
+              <span className="sm:hidden">Msg</span>
             </button>
             <button
               onClick={() => navigate('/admin/documentation')}
-              className="px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap hover:bg-muted/50 text-muted-foreground"
+              className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 hover:bg-muted/50 text-muted-foreground"
             >
-              <BookOpen className="w-4 h-4 inline mr-2" />
-              Documentation
+              <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span className="hidden sm:inline">Documentation</span>
+              <span className="sm:hidden">Docs</span>
             </button>
           </div>
         </div>
       </div>
 
       {/* Main content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
         {/* Overview Tab */}
         {activeTab === 'overview' && (
           <>
             {/* Stats Grid */}
-            <div className="grid gap-4 grid-cols-2 lg:grid-cols-4 mb-8">
+            <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4 mb-6 sm:mb-8">
               <StatCard
                 title="Restaurants"
                 value={overview?.stats.totalRestaurants || 0}
@@ -660,9 +774,9 @@ const AdminDashboard = () => {
             </div>
 
             {/* Content Grid */}
-            <div className="grid gap-6 lg:grid-cols-5">
+            <div className="grid gap-4 sm:gap-6 lg:grid-cols-5">
               {/* Restaurants List */}
-              <div className="lg:col-span-3 card-premium rounded-2xl p-6">
+              <div className="lg:col-span-3 card-premium rounded-2xl p-4 sm:p-6">
                 <div className="flex items-center justify-between mb-6">
                   <div className="flex items-center gap-3">
                     <div className="p-2 bg-primary/10 rounded-xl">
@@ -992,6 +1106,12 @@ const AdminDashboard = () => {
         <RestaurantDetailModal
           restaurant={selectedRestaurant}
           onClose={() => setSelectedRestaurant(null)}
+          onWhatsAppUpdate={async (restaurantId, phoneNumberId, businessAccountId) => {
+            await adminApi.updateRestaurantWhatsApp(restaurantId, phoneNumberId, businessAccountId);
+            // Refresh the restaurant details
+            const details = await adminApi.getRestaurantDetails(restaurantId);
+            setSelectedRestaurant(details);
+          }}
         />
       )}
     </div>
