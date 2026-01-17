@@ -5,6 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const prisma = require('../config/database');
 const emailService = require('../services/emailService');
+const stripeService = require('../services/stripeService');
 const { authenticateToken } = require('../middleware/auth');
 
 // Configure multer for avatar uploads
@@ -220,6 +221,29 @@ router.delete('/account', authenticateToken, async (req, res, next) => {
     }
 
     const restaurantId = user.restaurantId;
+
+    // Annuler l'abonnement Stripe si existant
+    try {
+      const subscription = await prisma.subscription.findUnique({
+        where: { restaurantId },
+        include: { restaurant: true },
+      });
+
+      if (subscription?.stripeSubscriptionId && stripeService.stripe) {
+        // Annuler immédiatement l'abonnement Stripe (pas à la fin de la période)
+        await stripeService.stripe.subscriptions.cancel(subscription.stripeSubscriptionId);
+        console.log(`Abonnement Stripe annulé pour restaurant ${restaurantId}`);
+      }
+
+      // Supprimer le client Stripe si existant
+      if (subscription?.restaurant?.stripeCustomerId && stripeService.stripe) {
+        await stripeService.stripe.customers.del(subscription.restaurant.stripeCustomerId);
+        console.log(`Client Stripe supprimé pour restaurant ${restaurantId}`);
+      }
+    } catch (stripeError) {
+      console.error('Erreur lors de l\'annulation Stripe:', stripeError);
+      // On continue la suppression même si Stripe échoue
+    }
 
     // Supprimer toutes les données liées au restaurant
     // Note: Grâce aux onDelete: Cascade dans le schema, on peut simplement supprimer le restaurant
