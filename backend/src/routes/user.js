@@ -1,8 +1,41 @@
 const express = require('express');
 const router = express.Router();
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
 const prisma = require('../config/database');
 const emailService = require('../services/emailService');
 const { authenticateToken } = require('../middleware/auth');
+
+// Configure multer for avatar uploads
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const uploadDir = path.join(__dirname, '../../uploads/avatars');
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = `${req.user.id}-${Date.now()}`;
+    cb(null, `avatar-${uniqueSuffix}${path.extname(file.originalname)}`);
+  },
+});
+
+const uploadAvatar = multer({
+  storage,
+  limits: { fileSize: 2 * 1024 * 1024 }, // 2MB limit
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = /jpeg|jpg|png|gif|webp/;
+    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+    const mimetype = allowedTypes.test(file.mimetype);
+    if (extname && mimetype) {
+      cb(null, true);
+    } else {
+      cb(new Error('Seules les images sont acceptées (jpeg, jpg, png, gif, webp)'));
+    }
+  },
+});
 
 // Envoyer un code de vérification email
 router.post('/send-verification-email', authenticateToken, async (req, res, next) => {
@@ -198,6 +231,85 @@ router.delete('/account', authenticateToken, async (req, res, next) => {
     res.json({
       status: 'success',
       message: 'Compte supprimé avec succès',
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Upload avatar
+router.post('/avatar', authenticateToken, uploadAvatar.single('avatar'), async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        status: 'error',
+        error: 'Aucune image fournie',
+      });
+    }
+
+    // Get current user to check if they have an existing avatar
+    const currentUser = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      select: { avatarUrl: true },
+    });
+
+    // Delete old avatar file if exists
+    if (currentUser?.avatarUrl) {
+      const oldAvatarPath = path.join(__dirname, '../../', currentUser.avatarUrl);
+      if (fs.existsSync(oldAvatarPath)) {
+        fs.unlinkSync(oldAvatarPath);
+      }
+    }
+
+    // Save new avatar URL to database
+    const avatarUrl = `/uploads/avatars/${req.file.filename}`;
+    await prisma.user.update({
+      where: { id: req.user.id },
+      data: { avatarUrl },
+    });
+
+    res.json({
+      status: 'success',
+      message: 'Photo de profil mise à jour',
+      avatarUrl,
+    });
+  } catch (error) {
+    // Clean up uploaded file on error
+    if (req.file) {
+      const filePath = path.join(__dirname, '../../uploads/avatars', req.file.filename);
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+    }
+    next(error);
+  }
+});
+
+// Delete avatar
+router.delete('/avatar', authenticateToken, async (req, res, next) => {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      select: { avatarUrl: true },
+    });
+
+    if (user?.avatarUrl) {
+      // Delete the file
+      const avatarPath = path.join(__dirname, '../../', user.avatarUrl);
+      if (fs.existsSync(avatarPath)) {
+        fs.unlinkSync(avatarPath);
+      }
+
+      // Update database
+      await prisma.user.update({
+        where: { id: req.user.id },
+        data: { avatarUrl: null },
+      });
+    }
+
+    res.json({
+      status: 'success',
+      message: 'Photo de profil supprimée',
     });
   } catch (error) {
     next(error);
