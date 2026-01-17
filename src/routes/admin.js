@@ -3,9 +3,41 @@ const router = express.Router();
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
 const logService = require('../services/logService');
 
 const prisma = new PrismaClient();
+
+// Configure multer for admin message images
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const uploadDir = path.join(__dirname, '../../uploads/messages');
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, 'admin-' + uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = /jpeg|jpg|png|gif|webp/;
+    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+    const mimetype = allowedTypes.test(file.mimetype);
+    if (extname && mimetype) {
+      return cb(null, true);
+    }
+    cb(new Error('Seules les images sont autorisées'));
+  }
+});
 
 // Middleware to verify super admin token
 const verifySuperAdmin = async (req, res, next) => {
@@ -190,7 +222,19 @@ router.get('/restaurants/:id', verifySuperAdmin, async (req, res) => {
             createdAt: true,
           },
         },
-        settings: true,
+        settings: {
+          select: {
+            whatsappPhoneNumberId: true,
+            whatsappBusinessAccountId: true,
+            deliveryEnabled: true,
+            pickupEnabled: true,
+          },
+        },
+        subscription: {
+          include: {
+            plan: true,
+          },
+        },
         _count: {
           select: { orders: true, menuItems: true, categories: true, customers: true },
         },
@@ -218,6 +262,10 @@ router.get('/restaurants/:id', verifySuperAdmin, async (req, res) => {
       ...restaurant,
       recentOrders,
       totalRevenue: revenue._sum.total || 0,
+      whatsapp: {
+        phoneNumberId: restaurant.settings?.whatsappPhoneNumberId || '',
+        businessAccountId: restaurant.settings?.whatsappBusinessAccountId || '',
+      },
     });
   } catch (error) {
     console.error('Get restaurant details error:', error);
@@ -677,13 +725,14 @@ router.get('/conversations/:id', verifySuperAdmin, async (req, res) => {
   }
 });
 
-// Send message from admin
-router.post('/conversations/:id/send', verifySuperAdmin, async (req, res) => {
+// Send message from admin (with optional image)
+router.post('/conversations/:id/send', verifySuperAdmin, upload.single('image'), async (req, res) => {
   try {
     const { content } = req.body;
+    const imageUrl = req.file ? `/uploads/messages/${req.file.filename}` : null;
 
-    if (!content || !content.trim()) {
-      return res.status(400).json({ error: 'Message requis' });
+    if (!content?.trim() && !imageUrl) {
+      return res.status(400).json({ error: 'Message ou image requis' });
     }
 
     const conversation = await prisma.conversation.findUnique({
@@ -697,7 +746,8 @@ router.post('/conversations/:id/send', verifySuperAdmin, async (req, res) => {
     const message = await prisma.message.create({
       data: {
         conversationId: conversation.id,
-        content: content.trim(),
+        content: content?.trim() || '',
+        imageUrl,
         isFromAdmin: true,
         senderId: req.admin.id,
       },
@@ -709,7 +759,7 @@ router.post('/conversations/:id/send', verifySuperAdmin, async (req, res) => {
       data: { lastMessageAt: new Date() },
     });
 
-    // Emit socket event for real-time
+    // Emit socket event for real-time to restaurant
     const io = req.app.get('io');
     if (io) {
       io.to(`restaurant_${conversation.restaurantId}`).emit('new_admin_message', {
@@ -760,6 +810,54 @@ router.patch('/conversations/:id/status', verifySuperAdmin, async (req, res) => 
     res.json(conversation);
   } catch (error) {
     console.error('Update conversation status error:', error);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+// ==================== WHATSAPP CONFIG ====================
+
+// Update restaurant WhatsApp API configuration (admin only)
+router.patch('/restaurants/:id/whatsapp', verifySuperAdmin, async (req, res) => {
+  try {
+    const { phoneNumberId, businessAccountId } = req.body;
+
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: req.params.id },
+    });
+
+    if (!restaurant) {
+      return res.status(404).json({ error: 'Restaurant non trouve' });
+    }
+
+    // Update the restaurant settings
+    const updatedSettings = await prisma.restaurantSettings.upsert({
+      where: { restaurantId: req.params.id },
+      update: {
+        whatsappPhoneNumberId: phoneNumberId || null,
+        whatsappBusinessAccountId: businessAccountId || null,
+      },
+      create: {
+        restaurantId: req.params.id,
+        whatsappPhoneNumberId: phoneNumberId || null,
+        whatsappBusinessAccountId: businessAccountId || null,
+      },
+    });
+
+    await logService.createLog({
+      level: logService.LOG_LEVELS.INFO,
+      action: logService.LOG_ACTIONS.ADMIN_ACTION,
+      message: `Configuration WhatsApp mise a jour pour: ${restaurant.name}`,
+      userId: req.admin.id,
+      restaurantId: restaurant.id,
+    });
+
+    res.json({
+      message: 'Configuration WhatsApp mise à jour',
+      phoneNumberId: updatedSettings.whatsappPhoneNumberId,
+      businessAccountId: updatedSettings.whatsappBusinessAccountId,
+    });
+  } catch (error) {
+    console.error('Update WhatsApp config error:', error);
     res.status(500).json({ error: 'Erreur serveur' });
   }
 });
