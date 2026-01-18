@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../utils/cn';
 
-// Quick action cards data
+// Quick action cards data - these link to app pages
 const quickActions = [
   {
     id: 'dashboard',
@@ -37,6 +37,7 @@ const quickActions = [
     description: 'Gérer vos commandes',
     icon: ShoppingCart,
     color: 'from-orange-500 to-amber-500',
+    href: '/app/dashboard',
   },
   {
     id: 'menu',
@@ -44,6 +45,7 @@ const quickActions = [
     description: 'Configurer vos produits',
     icon: Menu,
     color: 'from-blue-500 to-cyan-500',
+    href: '/app/menu',
   },
   {
     id: 'stats',
@@ -51,13 +53,15 @@ const quickActions = [
     description: 'Analyser vos ventes',
     icon: BarChart3,
     color: 'from-emerald-500 to-green-500',
+    href: '/app/stats',
   },
   {
-    id: 'whatsapp',
-    title: 'WhatsApp',
-    description: 'Commandes automatiques',
-    icon: MessageCircle,
-    color: 'from-green-500 to-emerald-500',
+    id: 'settings',
+    title: 'Paramètres',
+    description: 'Configurer votre compte',
+    icon: Settings,
+    color: 'from-gray-500 to-slate-500',
+    href: '/app/settings',
   },
 ];
 
@@ -588,17 +592,14 @@ const DocumentationPage = () => {
         />
       </div>
 
-      {/* Quick actions */}
+      {/* Quick actions - navigate to app pages */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mb-6 sm:mb-8">
         {quickActions.map((action) => {
           const Icon = action.icon;
           return (
             <button
               key={action.id}
-              onClick={() => {
-                setExpandedSections([action.id]);
-                document.getElementById(action.id)?.scrollIntoView({ behavior: 'smooth' });
-              }}
+              onClick={() => navigate(action.href)}
               className="group p-3 sm:p-4 rounded-xl bg-card border border-border hover:border-primary/50 transition-all hover:shadow-lg"
             >
               <div className={cn('w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-gradient-to-br flex items-center justify-center mb-2 sm:mb-3 group-hover:scale-110 transition-transform', action.color)}>
