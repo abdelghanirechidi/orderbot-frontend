@@ -19,6 +19,13 @@ import useSubscriptionStore from '../../stores/subscriptionStore';
 import useMessagingStore from '../../stores/messagingStore';
 import { cn } from '../../utils/cn';
 
+// Format badge count - max "9+"
+const formatBadgeCount = (count) => {
+  if (count <= 0) return null;
+  if (count > 9) return '9+';
+  return count.toString();
+};
+
 const Sidebar = () => {
   const { t } = useTranslation();
   const location = useLocation();
@@ -110,7 +117,8 @@ const Sidebar = () => {
           const Icon = item.icon;
           const showOrdersBadge = item.href === '/app/dashboard' && newOrdersCount > 0;
           const showMessagesBadge = item.href === '/app/messaging' && unreadMessagesCount > 0;
-          const badgeCount = showOrdersBadge ? newOrdersCount : showMessagesBadge ? unreadMessagesCount : 0;
+          const rawBadgeCount = showOrdersBadge ? newOrdersCount : showMessagesBadge ? unreadMessagesCount : 0;
+          const badgeText = formatBadgeCount(rawBadgeCount);
 
           return (
             <Link
@@ -134,14 +142,14 @@ const Sidebar = () => {
               )} />
               <span className="flex-1">{item.name}</span>
 
-              {(showOrdersBadge || showMessagesBadge) && (
+              {badgeText && (
                 <span className={cn(
                   'relative flex items-center justify-center min-w-[22px] h-[22px] px-1.5 text-xs font-bold text-white rounded-full shadow-lg',
                   showMessagesBadge
                     ? 'bg-gradient-to-r from-blue-500 to-cyan-500 shadow-blue-500/30'
                     : 'bg-gradient-to-r from-red-500 to-rose-500 shadow-red-500/30'
                 )}>
-                  {badgeCount}
+                  {badgeText}
                   {/* Pulse ring */}
                   <span className={cn(
                     'absolute inset-0 rounded-full animate-ping',
