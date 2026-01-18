@@ -3,6 +3,7 @@ import { Send, MessageCircle, RefreshCw, HelpCircle, Image, X, Loader2 } from 'l
 import { Button } from '../components/ui/button';
 import * as messagingApi from '../api/messaging';
 import useAuthStore from '../stores/authStore';
+import useMessagingStore from '../stores/messagingStore';
 import { cn } from '../utils/cn';
 import { io } from 'socket.io-client';
 
@@ -11,6 +12,7 @@ const WS_URL = API_URL.replace('/api', '');
 
 const MessagingPage = () => {
   const { restaurant, token } = useAuthStore();
+  const { resetUnread, incrementUnread } = useMessagingStore();
   const [conversation, setConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -72,6 +74,8 @@ const MessagingPage = () => {
       setConversation(data);
       setMessages(data.messages || []);
       setError(null);
+      // Reset unread count when opening the conversation
+      resetUnread();
     } catch (err) {
       console.error('Failed to fetch conversation:', err);
       setError('Impossible de charger la conversation');
@@ -138,10 +142,20 @@ const MessagingPage = () => {
     return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   };
 
-  const getImageUrl = (imageUrl) => {
-    if (!imageUrl) return null;
-    if (imageUrl.startsWith('http')) return imageUrl;
-    return `${WS_URL}${imageUrl}`;
+  // Get image source - supports both imageData (base64) and imageUrl (legacy)
+  const getImageSrc = (message) => {
+    // Prefer imageData (base64) if available - it's persistent
+    if (message.imageData) {
+      return message.imageData;
+    }
+    // Fallback to imageUrl (legacy)
+    if (message.imageUrl) {
+      if (message.imageUrl.startsWith('http') || message.imageUrl.startsWith('data:')) {
+        return message.imageUrl;
+      }
+      return `${WS_URL}${message.imageUrl}`;
+    }
+    return null;
   };
 
   if (loading) {
@@ -210,12 +224,12 @@ const MessagingPage = () => {
                   {message.isFromAdmin && (
                     <p className="text-xs font-medium text-primary mb-1">Support OrderBot</p>
                   )}
-                  {message.imageUrl && (
+                  {getImageSrc(message) && (
                     <img
-                      src={getImageUrl(message.imageUrl)}
+                      src={getImageSrc(message)}
                       alt="Image"
                       className="max-w-full rounded-lg mb-2 cursor-pointer hover:opacity-90 transition-opacity"
-                      onClick={() => window.open(getImageUrl(message.imageUrl), '_blank')}
+                      onClick={() => window.open(getImageSrc(message), '_blank')}
                     />
                   )}
                   {message.content && (

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -15,6 +16,7 @@ import {
 import useAuthStore from '../../stores/authStore';
 import useOrdersStore from '../../stores/ordersStore';
 import useSubscriptionStore from '../../stores/subscriptionStore';
+import useMessagingStore from '../../stores/messagingStore';
 import { cn } from '../../utils/cn';
 
 const Sidebar = () => {
@@ -30,7 +32,15 @@ const Sidebar = () => {
     { name: 'Support', href: '/app/messaging', icon: MessageCircle },
   ];
   const newOrdersCount = useOrdersStore((state) => state.getNewOrdersCount());
+  const { unreadCount: unreadMessagesCount, fetchUnreadCount } = useMessagingStore();
   const { getPlanCode, getPlanName } = useSubscriptionStore();
+
+  // Fetch unread messages count on mount and periodically
+  useEffect(() => {
+    fetchUnreadCount();
+    const interval = setInterval(fetchUnreadCount, 30000); // Every 30s
+    return () => clearInterval(interval);
+  }, [fetchUnreadCount]);
 
   const planCode = getPlanCode();
   const planName = getPlanName();
@@ -98,7 +108,9 @@ const Sidebar = () => {
         {navigation.map((item) => {
           const isActive = location.pathname === item.href;
           const Icon = item.icon;
-          const showBadge = item.href === '/app/dashboard' && newOrdersCount > 0;
+          const showOrdersBadge = item.href === '/app/dashboard' && newOrdersCount > 0;
+          const showMessagesBadge = item.href === '/app/messaging' && unreadMessagesCount > 0;
+          const badgeCount = showOrdersBadge ? newOrdersCount : showMessagesBadge ? unreadMessagesCount : 0;
 
           return (
             <Link
@@ -122,11 +134,19 @@ const Sidebar = () => {
               )} />
               <span className="flex-1">{item.name}</span>
 
-              {showBadge && (
-                <span className="relative flex items-center justify-center min-w-[22px] h-[22px] px-1.5 text-xs font-bold bg-gradient-to-r from-red-500 to-rose-500 text-white rounded-full shadow-lg shadow-red-500/30">
-                  {newOrdersCount}
+              {(showOrdersBadge || showMessagesBadge) && (
+                <span className={cn(
+                  'relative flex items-center justify-center min-w-[22px] h-[22px] px-1.5 text-xs font-bold text-white rounded-full shadow-lg',
+                  showMessagesBadge
+                    ? 'bg-gradient-to-r from-blue-500 to-cyan-500 shadow-blue-500/30'
+                    : 'bg-gradient-to-r from-red-500 to-rose-500 shadow-red-500/30'
+                )}>
+                  {badgeCount}
                   {/* Pulse ring */}
-                  <span className="absolute inset-0 rounded-full bg-red-500/50 animate-ping" />
+                  <span className={cn(
+                    'absolute inset-0 rounded-full animate-ping',
+                    showMessagesBadge ? 'bg-blue-500/50' : 'bg-red-500/50'
+                  )} />
                 </span>
               )}
             </Link>

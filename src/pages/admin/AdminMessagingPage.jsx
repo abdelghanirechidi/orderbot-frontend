@@ -53,7 +53,7 @@ const ConversationItem = ({ conversation, isSelected, onClick }) => {
         {conversation.lastMessage && (
           <p className="text-xs sm:text-sm text-muted-foreground truncate mt-0.5">
             {conversation.lastMessage.isFromAdmin ? 'Vous: ' : ''}
-            {conversation.lastMessage.imageUrl ? '📷 Image' : conversation.lastMessage.content}
+            {(conversation.lastMessage.imageData || conversation.lastMessage.imageUrl) ? '📷 Image' : conversation.lastMessage.content}
           </p>
         )}
         <div className="flex items-center gap-2 mt-1">
@@ -273,10 +273,20 @@ const AdminMessagingPage = () => {
     return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   };
 
-  const getImageUrl = (imageUrl) => {
-    if (!imageUrl) return null;
-    if (imageUrl.startsWith('http')) return imageUrl;
-    return `${WS_URL}${imageUrl}`;
+  // Get image source - supports both imageData (base64) and imageUrl (legacy)
+  const getImageSrc = (message) => {
+    // Prefer imageData (base64) if available - it's persistent
+    if (message.imageData) {
+      return message.imageData;
+    }
+    // Fallback to imageUrl (legacy)
+    if (message.imageUrl) {
+      if (message.imageUrl.startsWith('http') || message.imageUrl.startsWith('data:')) {
+        return message.imageUrl;
+      }
+      return `${WS_URL}${message.imageUrl}`;
+    }
+    return null;
   };
 
   const filteredConversations = conversations.filter(c =>
@@ -460,12 +470,12 @@ const AdminMessagingPage = () => {
                                 {selectedConversation.restaurant?.name}
                               </p>
                             )}
-                            {message.imageUrl && (
+                            {getImageSrc(message) && (
                               <img
-                                src={getImageUrl(message.imageUrl)}
+                                src={getImageSrc(message)}
                                 alt="Image"
                                 className="max-w-full rounded-lg mb-2 cursor-pointer hover:opacity-90 transition-opacity"
-                                onClick={() => window.open(getImageUrl(message.imageUrl), '_blank')}
+                                onClick={() => window.open(getImageSrc(message), '_blank')}
                               />
                             )}
                             {message.content && (
