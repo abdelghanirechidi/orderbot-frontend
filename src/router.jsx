@@ -21,6 +21,7 @@ const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminLogsPage = lazy(() => import('./pages/admin/AdminLogsPage'));
 const AdminMessagingPage = lazy(() => import('./pages/admin/AdminMessagingPage'));
+const AdminDocumentationPage = lazy(() => import('./pages/admin/AdminDocumentationPage'));
 
 const PageLoader = () => (
   <div className="flex items-center justify-center min-h-screen">
@@ -73,7 +74,17 @@ const router = createBrowserRouter([
     element: (
       <AdminProtectedRoute>
         <Suspense fallback={<PageLoader />}>
-          <DocumentationPage />
+          <AdminDocumentationPage />
+        </Suspense>
+      </AdminProtectedRoute>
+    ),
+  },
+  {
+    path: '/admin/dashboard',
+    element: (
+      <AdminProtectedRoute>
+        <Suspense fallback={<PageLoader />}>
+          <AdminDashboard />
         </Suspense>
       </AdminProtectedRoute>
     ),
