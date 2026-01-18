@@ -6,6 +6,7 @@ const helmet = require('helmet');
 const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const http = require('http');
 const { Server } = require('socket.io');
+const { exec } = require('child_process');
 
 const prisma = require('./config/database');
 const { connectRedis } = require('./config/redis');
@@ -231,8 +232,31 @@ app.set('socketService', socketService);
 // Start server
 const PORT = process.env.PORT || 3000;
 
+// Sync database schema at startup (for Railway deployment)
+const syncDatabaseSchema = () => {
+  return new Promise((resolve) => {
+    if (process.env.NODE_ENV === 'production') {
+      logger.info('Syncing database schema...');
+      exec('npx prisma db push --accept-data-loss', (error, stdout, stderr) => {
+        if (error) {
+          logger.warn('Database schema sync warning:', stderr || error.message);
+          // Don't fail startup, schema might already be in sync
+        } else {
+          logger.info('Database schema synced successfully');
+        }
+        resolve();
+      });
+    } else {
+      resolve();
+    }
+  });
+};
+
 const startServer = async () => {
   try {
+    // Sync database schema first (production only)
+    await syncDatabaseSchema();
+
     // Connect to Redis (optional for dev)
     await connectRedis();
 

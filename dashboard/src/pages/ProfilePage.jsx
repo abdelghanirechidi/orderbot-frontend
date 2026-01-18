@@ -21,6 +21,7 @@ import useAuthStore from '../stores/authStore';
 import { cn } from '../utils/cn';
 import * as userApi from '../api/user';
 
+// Profile page component
 const ProfilePage = () => {
   const navigate = useNavigate();
   const { user, restaurant, logout, setUser } = useAuthStore();

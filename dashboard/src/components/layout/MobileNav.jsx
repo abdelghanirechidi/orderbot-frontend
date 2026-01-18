@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   ClipboardList,
@@ -7,7 +8,15 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import useOrdersStore from '../../stores/ordersStore';
+import useMessagingStore from '../../stores/messagingStore';
 import { cn } from '../../utils/cn';
+
+// Format badge count - max "9+"
+const formatBadgeCount = (count) => {
+  if (count <= 0) return null;
+  if (count > 9) return '9+';
+  return count.toString();
+};
 
 const navigation = [
   { name: 'Commandes', href: '/app/dashboard', icon: ClipboardList },
@@ -20,6 +29,14 @@ const navigation = [
 const MobileNav = () => {
   const location = useLocation();
   const newOrdersCount = useOrdersStore((state) => state.getNewOrdersCount());
+  const { unreadCount: unreadMessagesCount, fetchUnreadCount } = useMessagingStore();
+
+  // Fetch unread messages count on mount
+  useEffect(() => {
+    fetchUnreadCount();
+    const interval = setInterval(fetchUnreadCount, 30000); // Every 30s
+    return () => clearInterval(interval);
+  }, [fetchUnreadCount]);
 
   return (
     <nav className="fixed bottom-0 inset-x-0 z-40 bg-card border-t border-border lg:hidden">
@@ -27,7 +44,10 @@ const MobileNav = () => {
         {navigation.map((item) => {
           const isActive = location.pathname === item.href;
           const Icon = item.icon;
-          const showBadge = item.href === '/app/dashboard' && newOrdersCount > 0;
+          const showOrdersBadge = item.href === '/app/dashboard' && newOrdersCount > 0;
+          const showMessagesBadge = item.href === '/app/messaging' && unreadMessagesCount > 0;
+          const rawBadgeCount = showOrdersBadge ? newOrdersCount : showMessagesBadge ? unreadMessagesCount : 0;
+          const badgeText = formatBadgeCount(rawBadgeCount);
 
           return (
             <Link
@@ -42,9 +62,12 @@ const MobileNav = () => {
             >
               <div className="relative">
                 <Icon className="w-5 h-5" />
-                {showBadge && (
-                  <span className="absolute -top-1 -right-1 flex items-center justify-center w-4 h-4 text-[10px] font-bold bg-destructive text-destructive-foreground rounded-full">
-                    {newOrdersCount}
+                {badgeText && (
+                  <span className={cn(
+                    'absolute -top-1.5 -right-2 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white rounded-full',
+                    showMessagesBadge ? 'bg-blue-500' : 'bg-destructive'
+                  )}>
+                    {badgeText}
                   </span>
                 )}
               </div>

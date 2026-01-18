@@ -1,39 +1,27 @@
 const express = require('express');
 const router = express.Router();
 const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
 const prisma = require('../config/database');
 const { authenticateToken } = require('../middleware/auth');
 
-// Configure multer for image uploads
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const uploadDir = path.join(__dirname, '../../uploads/messages');
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-    cb(null, uploadDir);
-  },
-  filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, uniqueSuffix + path.extname(file.originalname));
-  }
-});
-
+// Configure multer for memory storage (we'll convert to base64)
 const upload = multer({
-  storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 2 * 1024 * 1024 }, // 2MB limit for base64
   fileFilter: (req, file, cb) => {
     const allowedTypes = /jpeg|jpg|png|gif|webp/;
-    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
     const mimetype = allowedTypes.test(file.mimetype);
-    if (extname && mimetype) {
+    if (mimetype) {
       return cb(null, true);
     }
     cb(new Error('Seules les images sont autorisées'));
   }
 });
+
+// Convert buffer to base64 data URL
+const bufferToBase64 = (buffer, mimetype) => {
+  return `data:${mimetype};base64,${buffer.toString('base64')}`;
+};
 
 // Get or create conversation for current restaurant
 router.get('/conversation', authenticateToken, async (req, res) => {
@@ -85,9 +73,11 @@ router.post('/send', authenticateToken, upload.single('image'), async (req, res)
   try {
     const { content } = req.body;
     const restaurantId = req.user.restaurantId;
-    const imageUrl = req.file ? `/uploads/messages/${req.file.filename}` : null;
 
-    if (!content?.trim() && !imageUrl) {
+    // Convert image to base64 if present
+    const imageData = req.file ? bufferToBase64(req.file.buffer, req.file.mimetype) : null;
+
+    if (!content?.trim() && !imageData) {
       return res.status(400).json({ error: 'Message ou image requis' });
     }
 
@@ -107,12 +97,12 @@ router.post('/send', authenticateToken, upload.single('image'), async (req, res)
       });
     }
 
-    // Create message
+    // Create message with base64 image
     const message = await prisma.message.create({
       data: {
         conversationId: conversation.id,
         content: content?.trim() || '',
-        imageUrl,
+        imageData,
         isFromAdmin: false,
         senderId: req.user.id,
       },
@@ -173,15 +163,15 @@ router.get('/unread', authenticateToken, async (req, res) => {
   }
 });
 
-// Upload image only
+// Upload image only (returns base64)
 router.post('/upload-image', authenticateToken, upload.single('image'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'Image requise' });
     }
 
-    const imageUrl = `/uploads/messages/${req.file.filename}`;
-    res.json({ imageUrl });
+    const imageData = bufferToBase64(req.file.buffer, req.file.mimetype);
+    res.json({ imageData });
   } catch (error) {
     console.error('Upload image error:', error);
     res.status(500).json({ error: 'Erreur upload' });

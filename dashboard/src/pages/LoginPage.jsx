@@ -7,6 +7,7 @@ import useAuthStore from '../stores/authStore';
 import * as authApi from '../api/auth';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import LanguageSelector from '../components/common/LanguageSelector';
+import { changeLanguage } from '../i18n';
 import { cn } from '../utils/cn';
 
 const PLANS = [
@@ -123,6 +124,11 @@ const LoginPage = () => {
 
       // Connexion normale ou inscription BASIC
       login(data.token, data.user, data.restaurant, data.subscription);
+
+      // Appliquer la langue de l'utilisateur si définie
+      if (data.user?.language) {
+        changeLanguage(data.user.language);
+      }
     } catch (err) {
       setError(err.response?.data?.error || 'Une erreur est survenue');
     } finally {

@@ -45,7 +45,11 @@
       "Bash(Gestion des commandes\"\n- Added meta description and theme-color\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")",
       "Bash(git subtree push:*)",
       "Bash(git fetch:*)",
-      "Bash(git subtree split:*)"
+      "Bash(git subtree split:*)",
+      "Bash(git pull:*)",
+      "Bash(git stash:*)",
+      "Bash(git checkout:*)",
+      "Bash(git rebase:*)"
     ]
   },
   "enableAllProjectMcpServers": true,

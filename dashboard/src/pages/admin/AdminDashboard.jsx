@@ -353,22 +353,29 @@ const SubscriptionRow = ({ subscription, onUpdateStatus, onUpdatePlan, plans }) 
   const [showActions, setShowActions] = useState(false);
 
   const statusConfig = {
-    ACTIVE: { color: 'bg-emerald-500/10 text-emerald-400', label: 'Actif' },
-    PENDING: { color: 'bg-yellow-500/10 text-yellow-400', label: 'En attente' },
-    CANCELLED: { color: 'bg-red-500/10 text-red-400', label: 'Annulé' },
-    EXPIRED: { color: 'bg-gray-500/10 text-gray-400', label: 'Expiré' },
-    TRIAL: { color: 'bg-blue-500/10 text-blue-400', label: 'Essai' },
-    PAST_DUE: { color: 'bg-orange-500/10 text-orange-400', label: 'Impayé' },
+    ACTIVE: { color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20', label: 'Actif', icon: CheckCircle },
+    PENDING: { color: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20', label: 'En attente', icon: Clock },
+    CANCELLED: { color: 'bg-red-500/10 text-red-400 border-red-500/20', label: 'Annulé', icon: XCircle },
+    EXPIRED: { color: 'bg-gray-500/10 text-gray-400 border-gray-500/20', label: 'Expiré', icon: AlertCircle },
+    TRIAL: { color: 'bg-blue-500/10 text-blue-400 border-blue-500/20', label: 'Essai', icon: Clock },
+    PAST_DUE: { color: 'bg-orange-500/10 text-orange-400 border-orange-500/20', label: 'Impayé', icon: AlertTriangle },
   };
 
-  const planIcons = {
-    BASIC: Zap,
-    PRO: Sparkles,
-    ULTRA: Crown,
+  const planConfig = {
+    BASIC: { icon: Zap, color: 'text-gray-400', bg: 'from-gray-500 to-gray-600' },
+    PRO: { icon: Sparkles, color: 'text-yellow-400', bg: 'from-yellow-500 to-orange-500' },
+    ULTRA: { icon: Crown, color: 'text-purple-400', bg: 'from-purple-500 to-pink-500' },
   };
 
-  const PlanIcon = planIcons[subscription.plan?.code] || Zap;
+  const plan = planConfig[subscription.plan?.code] || planConfig.BASIC;
+  const PlanIcon = plan.icon;
   const status = statusConfig[subscription.status] || statusConfig.PENDING;
+  const StatusIcon = status.icon;
+
+  // Calculate trial days remaining
+  const trialDaysRemaining = subscription.trialEndsAt
+    ? Math.max(0, Math.ceil((new Date(subscription.trialEndsAt) - new Date()) / (1000 * 60 * 60 * 24)))
+    : null;
 
   const handleStatusChange = async (newStatus) => {
     setIsUpdating(true);
@@ -392,79 +399,139 @@ const SubscriptionRow = ({ subscription, onUpdateStatus, onUpdatePlan, plans }) 
 
   return (
     <div className="relative">
-      <div className="flex items-center gap-2 sm:gap-4 p-3 sm:p-4 rounded-xl hover:bg-muted/30 transition-colors group">
-        <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0">
-          <PlanIcon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+      <div className={cn(
+        'flex items-center gap-2 sm:gap-4 p-3 sm:p-4 rounded-xl border transition-all',
+        showActions ? 'bg-muted/50 border-primary/30' : 'hover:bg-muted/30 border-transparent hover:border-border/50'
+      )}>
+        {/* Plan icon */}
+        <div className={cn('w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br rounded-xl flex items-center justify-center shrink-0 shadow-lg', plan.bg)}>
+          <PlanIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
         </div>
+
+        {/* Restaurant info */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
-            <p className="font-medium truncate text-sm sm:text-base">{subscription.restaurant?.name || 'Restaurant inconnu'}</p>
-            <span className={cn('px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-full shrink-0', status.color)}>
+          <div className="flex items-center gap-2 flex-wrap">
+            <p className="font-semibold truncate text-sm sm:text-base">{subscription.restaurant?.name || 'Restaurant inconnu'}</p>
+            <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 text-[10px] sm:text-xs font-medium rounded-full border', status.color)}>
+              <StatusIcon className="w-3 h-3" />
               {status.label}
             </span>
           </div>
-          <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-            {subscription.plan?.name || 'Plan inconnu'} • {formatPrice(subscription.plan?.price || 0)}/mois
-          </p>
+          <div className="flex items-center gap-2 mt-1 flex-wrap">
+            <span className={cn('inline-flex items-center gap-1 text-xs font-medium', plan.color)}>
+              <PlanIcon className="w-3 h-3" />
+              {subscription.plan?.name || 'Plan inconnu'}
+            </span>
+            <span className="text-[10px] sm:text-xs text-muted-foreground">
+              {formatPrice(subscription.plan?.price || 0)}/mois
+            </span>
+            {subscription.status === 'TRIAL' && trialDaysRemaining !== null && (
+              <span className="text-[10px] sm:text-xs text-blue-400 font-medium">
+                • {trialDaysRemaining}j restants
+              </span>
+            )}
+            {subscription.stripeSubscriptionId && (
+              <span className="text-[10px] text-muted-foreground">• Stripe ✓</span>
+            )}
+          </div>
         </div>
+
+        {/* Actions */}
         <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => setShowActions(!showActions)}
             disabled={isUpdating}
-            className="px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs font-medium bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-colors disabled:opacity-50"
+            className={cn(
+              'px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg transition-all',
+              showActions
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-primary/10 text-primary hover:bg-primary/20',
+              isUpdating && 'opacity-50 cursor-not-allowed'
+            )}
           >
-            {isUpdating ? '...' : 'Gérer'}
+            {isUpdating ? (
+              <RefreshCw className="w-4 h-4 animate-spin" />
+            ) : showActions ? (
+              'Fermer'
+            ) : (
+              'Gérer'
+            )}
           </button>
         </div>
       </div>
 
-      {/* Actions dropdown */}
+      {/* Actions panel - slide down */}
       {showActions && (
-        <div className="absolute right-2 sm:right-4 top-full mt-1 z-10 bg-popover border border-border rounded-xl shadow-xl p-2 sm:p-3 min-w-[180px] sm:min-w-[200px]">
-          <p className="text-xs font-medium text-muted-foreground mb-2">Changer le statut</p>
-          <div className="flex flex-wrap gap-1 mb-3">
-            {Object.entries(statusConfig).map(([key, config]) => (
-              <button
-                key={key}
-                onClick={() => handleStatusChange(key)}
-                disabled={subscription.status === key}
-                className={cn(
-                  'px-2 py-1 text-xs rounded-lg transition-colors',
-                  subscription.status === key
-                    ? 'bg-muted cursor-not-allowed'
-                    : 'hover:bg-muted/50'
-                )}
-              >
-                {config.label}
-              </button>
-            ))}
+        <div className="mt-2 p-4 bg-muted/30 border border-border/50 rounded-xl animate-in slide-in-from-top-2">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {/* Status change */}
+            <div>
+              <p className="text-xs font-semibold text-muted-foreground mb-2 flex items-center gap-1">
+                <Activity className="w-3 h-3" />
+                Changer le statut
+              </p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {Object.entries(statusConfig).map(([key, config]) => {
+                  const Icon = config.icon;
+                  return (
+                    <button
+                      key={key}
+                      onClick={() => handleStatusChange(key)}
+                      disabled={subscription.status === key || isUpdating}
+                      className={cn(
+                        'flex items-center gap-1.5 px-2.5 py-2 text-xs rounded-lg transition-all border',
+                        subscription.status === key
+                          ? cn(config.color, 'cursor-not-allowed')
+                          : 'border-border/50 hover:bg-muted/50 hover:border-border'
+                      )}
+                    >
+                      <Icon className="w-3 h-3" />
+                      {config.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Plan change */}
+            <div>
+              <p className="text-xs font-semibold text-muted-foreground mb-2 flex items-center gap-1">
+                <CreditCard className="w-3 h-3" />
+                Changer le plan
+              </p>
+              <div className="space-y-1.5">
+                {plans?.map((p) => {
+                  const PIcon = planConfig[p.code]?.icon || Zap;
+                  const isCurrentPlan = subscription.plan?.code === p.code;
+                  return (
+                    <button
+                      key={p.code}
+                      onClick={() => handlePlanChange(p.code)}
+                      disabled={isCurrentPlan || isUpdating}
+                      className={cn(
+                        'w-full flex items-center justify-between px-3 py-2 text-xs rounded-lg transition-all border',
+                        isCurrentPlan
+                          ? 'bg-primary/10 border-primary/30 cursor-not-allowed'
+                          : 'border-border/50 hover:bg-muted/50 hover:border-border'
+                      )}
+                    >
+                      <span className="flex items-center gap-2">
+                        <PIcon className={cn('w-4 h-4', planConfig[p.code]?.color)} />
+                        <span className="font-medium">{p.name}</span>
+                      </span>
+                      <span className="text-muted-foreground">{formatPrice(p.price)}/mois</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
-          <p className="text-xs font-medium text-muted-foreground mb-2">Changer le plan</p>
-          <div className="flex flex-wrap gap-1">
-            {plans?.map((plan) => (
-              <button
-                key={plan.code}
-                onClick={() => handlePlanChange(plan.code)}
-                disabled={subscription.plan?.code === plan.code}
-                className={cn(
-                  'px-2 py-1 text-xs rounded-lg transition-colors',
-                  subscription.plan?.code === plan.code
-                    ? 'bg-muted cursor-not-allowed'
-                    : 'hover:bg-muted/50'
-                )}
-              >
-                {plan.name}
-              </button>
-            ))}
+          {/* Additional info */}
+          <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-between text-[10px] text-muted-foreground">
+            <span>ID: {subscription.id.slice(0, 8)}...</span>
+            <span>Créé le {new Date(subscription.createdAt || subscription.startDate).toLocaleDateString('fr-FR')}</span>
           </div>
-
-          <button
-            onClick={() => setShowActions(false)}
-            className="w-full mt-3 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground border border-border rounded-lg transition-colors"
-          >
-            Fermer
-          </button>
         </div>
       )}
     </div>
