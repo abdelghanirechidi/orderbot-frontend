@@ -361,7 +361,7 @@ const MessagingPage = () => {
                       <img
                         src={imageSrc}
                         alt="Image"
-                        className="max-w-full rounded-lg mb-2 cursor-pointer hover:opacity-90 transition-opacity"
+                        className="max-w-[200px] sm:max-w-[250px] max-h-[200px] object-contain rounded-lg mb-2 cursor-pointer hover:opacity-90 transition-opacity"
                         onClick={() => window.open(imageSrc, '_blank')}
                       />
                     )}
@@ -385,7 +385,7 @@ const MessagingPage = () => {
                       {!isFromAdmin && (
                         <CheckCheck className={cn(
                           'w-3.5 h-3.5',
-                          message.read ? 'text-blue-400' : 'text-primary-foreground/50'
+                          message.read ? 'text-red-400' : 'text-primary-foreground/50'
                         )} />
                       )}
                     </div>
