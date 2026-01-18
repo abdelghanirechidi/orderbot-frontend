@@ -38,10 +38,8 @@ const ProfilePage = () => {
   const [avatarLoading, setAvatarLoading] = useState(false);
   const [avatarError, setAvatarError] = useState(null);
 
-  // Get avatar URL from user state or construct full URL
-  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
-  const BASE_URL = API_URL.replace('/api', '');
-  const avatarUrl = user?.avatarUrl ? `${BASE_URL}${user.avatarUrl}` : null;
+  // Get avatar data (base64) from user state
+  const avatarData = user?.avatarData || null;
 
   const [passwordData, setPasswordData] = useState({
     currentPassword: '',
@@ -83,8 +81,8 @@ const ProfilePage = () => {
 
     try {
       const result = await userApi.uploadAvatar(file);
-      // Update user in store with new avatar URL
-      setUser({ ...user, avatarUrl: result.avatarUrl });
+      // Update user in store with new avatar data (base64)
+      setUser({ ...user, avatarData: result.avatarData });
     } catch (error) {
       console.error('Failed to upload avatar:', error);
       setAvatarError(error.response?.data?.error || 'Erreur lors de l\'upload');
@@ -98,14 +96,14 @@ const ProfilePage = () => {
   };
 
   const handleDeleteAvatar = async () => {
-    if (!user?.avatarUrl || avatarLoading) return;
+    if (!user?.avatarData || avatarLoading) return;
 
     setAvatarLoading(true);
     setAvatarError(null);
 
     try {
       await userApi.deleteAvatar();
-      setUser({ ...user, avatarUrl: null });
+      setUser({ ...user, avatarData: null });
     } catch (error) {
       console.error('Failed to delete avatar:', error);
       setAvatarError('Erreur lors de la suppression');
@@ -198,9 +196,9 @@ const ProfilePage = () => {
                 >
                   {avatarLoading ? (
                     <Loader2 className="w-8 h-8 text-primary-foreground animate-spin" />
-                  ) : avatarUrl ? (
+                  ) : avatarData ? (
                     <img
-                      src={avatarUrl}
+                      src={avatarData}
                       alt="Profile"
                       className="w-full h-full object-cover rounded-full"
                     />
@@ -218,7 +216,7 @@ const ProfilePage = () => {
                 >
                   <Camera className="w-4 h-4" />
                 </button>
-                {avatarUrl && !avatarLoading && (
+                {avatarData && !avatarLoading && (
                   <button
                     type="button"
                     onClick={handleDeleteAvatar}

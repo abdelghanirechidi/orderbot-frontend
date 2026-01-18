@@ -201,7 +201,7 @@ const login = async (email, password) => {
       lastName: user.lastName,
       role: user.role,
       restaurantId: user.restaurantId,
-      avatarUrl: user.avatarUrl || null,
+      avatarData: user.avatarData || null,
       emailVerified: user.emailVerified || false,
       language: user.language || 'fr',
     },
