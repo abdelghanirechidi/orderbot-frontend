@@ -11,6 +11,7 @@ import {
   CheckCheck,
   ImageIcon,
   Sparkles,
+  CheckCircle2,
 } from 'lucide-react';
 import * as messagingApi from '../api/messaging';
 import useAuthStore from '../stores/authStore';
@@ -127,6 +128,7 @@ const MessagingPage = () => {
   const [isAdminTyping, setIsAdminTyping] = useState(false);
   const [isAdminOnline, setIsAdminOnline] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
+  const [closedNotification, setClosedNotification] = useState(null);
   const messagesEndRef = useRef(null);
   const messagesContainerRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -190,6 +192,16 @@ const MessagingPage = () => {
     socket.on('connect_error', (err) => {
       console.log('Socket connection error:', err.message);
       setIsConnected(false);
+    });
+
+    // Listen for conversation closed by admin
+    socket.on('conversation_closed', (data) => {
+      console.log('Conversation closed:', data);
+      const currentConvId = conversationIdRef.current;
+      if (data.conversationId === currentConvId || !currentConvId) {
+        setClosedNotification(data.message);
+        setConversation(prev => prev ? { ...prev, status: data.status } : prev);
+      }
     });
 
     socketRef.current = socket;
@@ -334,7 +346,7 @@ const MessagingPage = () => {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-160px)] sm:h-[calc(100vh-140px)] lg:h-[calc(100vh-100px)] -mx-4 sm:-mx-6 lg:mx-0 lg:rounded-2xl lg:border lg:border-border overflow-hidden bg-background">
+    <div className="flex flex-col h-[calc(100dvh-220px)] sm:h-[calc(100dvh-180px)] lg:h-[calc(100vh-100px)] -mx-4 sm:-mx-6 lg:mx-0 lg:rounded-2xl lg:border lg:border-border overflow-hidden bg-background">
       {/* Header */}
       <div className="relative flex items-center gap-3 px-4 py-3 bg-card/80 backdrop-blur-xl border-b border-border/50 z-10">
         <button
@@ -441,6 +453,24 @@ const MessagingPage = () => {
                 />
               );
             })}
+
+            {/* Closed notification */}
+            {closedNotification && (
+              <div className="flex justify-center my-4">
+                <div className="flex items-center gap-2 px-4 py-2.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                  <span className="text-sm text-emerald-600 dark:text-emerald-400 font-medium">
+                    {closedNotification}
+                  </span>
+                  <button
+                    onClick={() => setClosedNotification(null)}
+                    className="ml-2 p-1 hover:bg-emerald-500/20 rounded-full transition-colors"
+                  >
+                    <X className="w-3.5 h-3.5 text-emerald-500" />
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Typing indicator */}
             {isAdminTyping && (

@@ -130,6 +130,17 @@ const SettingsPage = () => {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState('');
 
+  // Email verification visibility (auto-collapse after 3 minutes)
+  const [emailSectionExpanded, setEmailSectionExpanded] = useState(() => {
+    const dismissedAt = sessionStorage.getItem('email_verification_dismissed');
+    if (dismissedAt) {
+      const elapsed = Date.now() - parseInt(dismissedAt, 10);
+      // Keep collapsed for 30 minutes after dismissal
+      return elapsed > 30 * 60 * 1000;
+    }
+    return true;
+  });
+
   const currentPlanCode = getPlanCode();
 
   const [formData, setFormData] = useState({
@@ -162,6 +173,27 @@ const SettingsPage = () => {
       setTimeout(() => setPaymentStatus(null), 5000);
     }
   }, []);
+
+  // Auto-collapse email verification after 3 minutes if not verified
+  useEffect(() => {
+    if (user && !user.emailVerified && emailSectionExpanded) {
+      const timer = setTimeout(() => {
+        setEmailSectionExpanded(false);
+        sessionStorage.setItem('email_verification_dismissed', Date.now().toString());
+      }, 3 * 60 * 1000); // 3 minutes
+      return () => clearTimeout(timer);
+    }
+  }, [user, emailSectionExpanded]);
+
+  const handleDismissEmailSection = () => {
+    setEmailSectionExpanded(false);
+    sessionStorage.setItem('email_verification_dismissed', Date.now().toString());
+  };
+
+  const handleExpandEmailSection = () => {
+    setEmailSectionExpanded(true);
+    sessionStorage.removeItem('email_verification_dismissed');
+  };
 
   const handleUpgrade = async (planCode) => {
     if (planCode === currentPlanCode) return;
@@ -910,111 +942,134 @@ const SettingsPage = () => {
               </div>
             </SettingSection>
 
-            {/* Email verification */}
-            <SettingSection
-              icon={ShieldCheck}
-              title="Vérification du compte"
-              description="Vérifiez votre adresse email pour sécuriser votre compte"
-            >
-              <div className="space-y-4">
-                {/* Email status */}
-                <div className={cn(
-                  'flex items-center justify-between p-4 rounded-xl',
-                  user?.emailVerified ? 'bg-emerald-500/10' : 'bg-amber-500/10'
-                )}>
-                  <div className="flex items-center gap-3">
-                    {user?.emailVerified ? (
-                      <BadgeCheck className="w-5 h-5 text-emerald-500" />
-                    ) : (
-                      <AlertTriangle className="w-5 h-5 text-amber-500" />
-                    )}
-                    <div>
-                      <p className="font-medium flex items-center gap-2">
-                        {user?.email}
-                        {user?.emailVerified && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs rounded-full">
-                            <BadgeCheck className="w-3 h-3" />
-                            Vérifié
-                          </span>
-                        )}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {user?.emailVerified
-                          ? 'Votre adresse email est vérifiée'
-                          : 'Votre adresse email n\'est pas vérifiée'}
-                      </p>
-                    </div>
+            {/* Email verification - Collapsible when not verified */}
+            {user?.emailVerified ? (
+              <SettingSection
+                icon={ShieldCheck}
+                title="Vérification du compte"
+                description="Votre compte est sécurisé"
+              >
+                <div className="flex items-center gap-3 p-4 rounded-xl bg-emerald-500/10">
+                  <BadgeCheck className="w-5 h-5 text-emerald-500" />
+                  <div>
+                    <p className="font-medium flex items-center gap-2">
+                      {user?.email}
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs rounded-full">
+                        <BadgeCheck className="w-3 h-3" />
+                        Vérifié
+                      </span>
+                    </p>
+                    <p className="text-sm text-muted-foreground">Votre adresse email est vérifiée</p>
                   </div>
                 </div>
+              </SettingSection>
+            ) : emailSectionExpanded ? (
+              <SettingSection
+                icon={ShieldCheck}
+                title="Vérification du compte"
+                description="Vérifiez votre adresse email pour sécuriser votre compte"
+              >
+                <div className="space-y-4">
+                  {/* Dismiss button */}
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={handleDismissEmailSection}
+                      className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      Masquer pour l'instant
+                    </button>
+                  </div>
 
-                {/* Verification flow */}
-                {!user?.emailVerified && (
-                  <>
-                    {emailVerificationStep === 'idle' && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={handleSendVerificationEmail}
-                        className="w-full"
-                      >
-                        <Mail className="w-4 h-4 mr-2" />
-                        Envoyer un code de vérification
-                      </Button>
-                    )}
+                  {/* Email status */}
+                  <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-500/10">
+                    <AlertTriangle className="w-5 h-5 text-amber-500" />
+                    <div>
+                      <p className="font-medium">{user?.email}</p>
+                      <p className="text-sm text-muted-foreground">Votre adresse email n'est pas vérifiée</p>
+                    </div>
+                  </div>
 
-                    {emailVerificationStep === 'sending' && (
-                      <div className="flex items-center justify-center gap-2 p-4 text-muted-foreground">
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                        <span>Envoi du code en cours...</span>
-                      </div>
-                    )}
+                  {/* Verification flow */}
+                  {emailVerificationStep === 'idle' && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleSendVerificationEmail}
+                      className="w-full"
+                    >
+                      <Mail className="w-4 h-4 mr-2" />
+                      Envoyer un code de vérification
+                    </Button>
+                  )}
 
-                    {(emailVerificationStep === 'code_sent' || emailVerificationStep === 'verifying') && (
-                      <div className="space-y-3">
-                        <p className="text-sm text-muted-foreground">
-                          Un code à 6 chiffres a été envoyé à votre adresse email. Vérifiez vos spams si vous ne le trouvez pas.
-                        </p>
-                        <div className="flex gap-2">
-                          <Input
-                            type="text"
-                            placeholder="123456"
-                            value={verificationCode}
-                            onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                            className="flex-1 text-center text-lg tracking-widest h-12"
-                            maxLength={6}
-                          />
-                          <Button
-                            type="button"
-                            onClick={handleVerifyEmail}
-                            disabled={emailVerificationStep === 'verifying' || verificationCode.length !== 6}
-                            className="h-12"
-                          >
-                            {emailVerificationStep === 'verifying' ? (
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                            ) : (
-                              'Vérifier'
-                            )}
-                          </Button>
-                        </div>
+                  {emailVerificationStep === 'sending' && (
+                    <div className="flex items-center justify-center gap-2 p-4 text-muted-foreground">
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      <span>Envoi du code en cours...</span>
+                    </div>
+                  )}
+
+                  {(emailVerificationStep === 'code_sent' || emailVerificationStep === 'verifying') && (
+                    <div className="space-y-3">
+                      <p className="text-sm text-muted-foreground">
+                        Un code à 6 chiffres a été envoyé à votre adresse email. Vérifiez vos spams si vous ne le trouvez pas.
+                      </p>
+                      <div className="flex gap-2">
+                        <Input
+                          type="text"
+                          placeholder="123456"
+                          value={verificationCode}
+                          onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                          className="flex-1 text-center text-lg tracking-widest h-12"
+                          maxLength={6}
+                        />
                         <Button
                           type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={handleSendVerificationEmail}
-                          className="w-full text-muted-foreground"
+                          onClick={handleVerifyEmail}
+                          disabled={emailVerificationStep === 'verifying' || verificationCode.length !== 6}
+                          className="h-12"
                         >
-                          Renvoyer le code
+                          {emailVerificationStep === 'verifying' ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            'Vérifier'
+                          )}
                         </Button>
                       </div>
-                    )}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleSendVerificationEmail}
+                        className="w-full text-muted-foreground"
+                      >
+                        Renvoyer le code
+                      </Button>
+                    </div>
+                  )}
 
-                    {verificationError && (
-                      <p className="text-sm text-red-500">{verificationError}</p>
-                    )}
-                  </>
-                )}
-              </div>
-            </SettingSection>
+                  {verificationError && (
+                    <p className="text-sm text-red-500">{verificationError}</p>
+                  )}
+                </div>
+              </SettingSection>
+            ) : (
+              /* Collapsed state - small reminder */
+              <button
+                type="button"
+                onClick={handleExpandEmailSection}
+                className="w-full p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between hover:bg-amber-500/15 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <AlertTriangle className="w-4 h-4 text-amber-500" />
+                  <span className="text-sm text-amber-600 dark:text-amber-400">
+                    Email non vérifié
+                  </span>
+                </div>
+                <span className="text-xs text-muted-foreground">Cliquez pour vérifier</span>
+              </button>
+            )}
 
             {/* Danger Zone - Delete Account */}
             <SettingSection
