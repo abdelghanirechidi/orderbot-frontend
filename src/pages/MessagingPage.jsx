@@ -132,32 +132,54 @@ const MessagingPage = () => {
   const fileInputRef = useRef(null);
   const socketRef = useRef(null);
   const typingTimeoutRef = useRef(null);
+  const userTypingTimeoutRef = useRef(null);
   const textareaRef = useRef(null);
+  const conversationIdRef = useRef(null);
 
+  // Keep conversationIdRef in sync
   useEffect(() => {
-    fetchConversation();
+    conversationIdRef.current = conversation?.id;
+  }, [conversation?.id]);
 
+  // Socket connection - separate from data fetching
+  useEffect(() => {
     const socket = io(WS_URL, {
       auth: { token },
       transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionAttempts: 10,
+      reconnectionDelay: 1000,
     });
 
     socket.on('connect', () => {
+      console.log('Socket connected');
       setIsConnected(true);
       socket.emit('user_online', { restaurantId: restaurant?.id });
     });
 
-    socket.on('disconnect', () => setIsConnected(false));
+    socket.on('disconnect', () => {
+      console.log('Socket disconnected');
+      setIsConnected(false);
+    });
 
+    // Use functional update to avoid stale closure
     socket.on('new_admin_message', (data) => {
-      if (data.conversationId === conversation?.id || !conversation) {
-        setMessages(prev => [...prev, data.message]);
+      console.log('Received admin message:', data);
+      // Accept message if it's for our conversation or if we don't have one yet
+      const currentConvId = conversationIdRef.current;
+      if (data.conversationId === currentConvId || !currentConvId) {
+        setMessages(prev => {
+          // Avoid duplicates
+          if (prev.some(m => m.id === data.message.id)) return prev;
+          return [...prev, data.message];
+        });
         setIsAdminTyping(false);
       }
     });
 
     socket.on('admin_typing', (data) => {
-      if (data.conversationId === conversation?.id || !conversation) {
+      const currentConvId = conversationIdRef.current;
+      if (data.conversationId === currentConvId || !currentConvId) {
         setIsAdminTyping(true);
         if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
         typingTimeoutRef.current = setTimeout(() => setIsAdminTyping(false), 3000);
@@ -165,20 +187,31 @@ const MessagingPage = () => {
     });
 
     socket.on('admin_online_status', (data) => setIsAdminOnline(data.isOnline));
-    socket.on('connect_error', () => setIsConnected(false));
+    socket.on('connect_error', (err) => {
+      console.log('Socket connection error:', err.message);
+      setIsConnected(false);
+    });
 
     socketRef.current = socket;
 
     const statusInterval = setInterval(() => {
-      socket.emit('check_admin_status');
+      if (socket.connected) {
+        socket.emit('check_admin_status');
+      }
     }, 30000);
 
     return () => {
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+      if (userTypingTimeoutRef.current) clearTimeout(userTypingTimeoutRef.current);
       clearInterval(statusInterval);
       socket.disconnect();
     };
   }, [token, restaurant?.id]);
+
+  // Fetch conversation on mount
+  useEffect(() => {
+    fetchConversation();
+  }, []);
 
   useEffect(() => {
     scrollToBottom();
@@ -301,7 +334,7 @@ const MessagingPage = () => {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-80px)] lg:h-[calc(100vh-100px)] -mx-4 sm:-mx-6 lg:mx-0 lg:rounded-2xl lg:border lg:border-border overflow-hidden bg-background">
+    <div className="flex flex-col h-[calc(100vh-160px)] sm:h-[calc(100vh-140px)] lg:h-[calc(100vh-100px)] -mx-4 sm:-mx-6 lg:mx-0 lg:rounded-2xl lg:border lg:border-border overflow-hidden bg-background">
       {/* Header */}
       <div className="relative flex items-center gap-3 px-4 py-3 bg-card/80 backdrop-blur-xl border-b border-border/50 z-10">
         <button
@@ -493,6 +526,14 @@ const MessagingPage = () => {
                 setNewMessage(e.target.value);
                 e.target.style.height = 'auto';
                 e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px';
+
+                // Emit typing event
+                if (socketRef.current?.connected && conversationIdRef.current) {
+                  socketRef.current.emit('typing', {
+                    conversationId: conversationIdRef.current,
+                    restaurantId: restaurant?.id,
+                  });
+                }
               }}
               placeholder="Votre message..."
               disabled={sending}

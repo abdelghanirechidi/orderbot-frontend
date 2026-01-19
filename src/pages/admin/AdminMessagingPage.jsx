@@ -232,28 +232,52 @@ const AdminMessagingPage = () => {
   const socketRef = useRef(null);
   const typingTimeoutRef = useRef(null);
   const textareaRef = useRef(null);
+  const selectedConversationRef = useRef(null);
 
+  // Keep ref in sync
+  useEffect(() => {
+    selectedConversationRef.current = selectedConversation;
+  }, [selectedConversation]);
+
+  // Fetch conversations on mount
   useEffect(() => {
     fetchConversations();
+  }, []);
 
+  // Socket connection - separate effect
+  useEffect(() => {
     const adminToken = localStorage.getItem('admin_token');
 
     const socket = io(WS_URL, {
       auth: { token: adminToken },
       transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionAttempts: 10,
+      reconnectionDelay: 1000,
     });
 
     socket.on('connect', () => {
+      console.log('Admin socket connected');
       setIsConnected(true);
       socket.emit('join_admin_room');
       socket.emit('admin_online');
     });
 
-    socket.on('disconnect', () => setIsConnected(false));
+    socket.on('disconnect', () => {
+      console.log('Admin socket disconnected');
+      setIsConnected(false);
+    });
 
     socket.on('new_support_message', (data) => {
-      if (selectedConversation?.id === data.conversationId) {
-        setMessages(prev => [...prev, data.message]);
+      console.log('Received support message:', data);
+      const currentSelected = selectedConversationRef.current;
+
+      if (currentSelected?.id === data.conversationId) {
+        setMessages(prev => {
+          // Avoid duplicates
+          if (prev.some(m => m.id === data.message.id)) return prev;
+          return [...prev, data.message];
+        });
         setIsTyping(false);
       }
 
@@ -266,7 +290,7 @@ const AdminMessagingPage = () => {
                   ...c,
                   lastMessage: data.message,
                   lastMessageAt: new Date().toISOString(),
-                  unreadCount: selectedConversation?.id === data.conversationId ? 0 : (c.unreadCount || 0) + 1
+                  unreadCount: currentSelected?.id === data.conversationId ? 0 : (c.unreadCount || 0) + 1
                 }
               : c
           );
@@ -277,7 +301,8 @@ const AdminMessagingPage = () => {
     });
 
     socket.on('user_typing', (data) => {
-      if (selectedConversation?.restaurantId === data.restaurantId) {
+      const currentSelected = selectedConversationRef.current;
+      if (currentSelected?.restaurantId === data.restaurantId) {
         setIsTyping(true);
         if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
         typingTimeoutRef.current = setTimeout(() => setIsTyping(false), 3000);
@@ -300,12 +325,17 @@ const AdminMessagingPage = () => {
       setOnlineRestaurants(new Set(data.restaurantIds || []));
     });
 
-    socket.on('connect_error', () => setIsConnected(false));
+    socket.on('connect_error', (err) => {
+      console.log('Admin socket connection error:', err.message);
+      setIsConnected(false);
+    });
 
     socketRef.current = socket;
 
     const statusInterval = setInterval(() => {
-      socket.emit('get_online_restaurants');
+      if (socket.connected) {
+        socket.emit('get_online_restaurants');
+      }
     }, 30000);
 
     return () => {
@@ -805,6 +835,14 @@ const AdminMessagingPage = () => {
                           setNewMessage(e.target.value);
                           e.target.style.height = 'auto';
                           e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px';
+
+                          // Emit typing event
+                          if (socketRef.current?.connected && selectedConversationRef.current) {
+                            socketRef.current.emit('typing', {
+                              conversationId: selectedConversationRef.current.id,
+                              restaurantId: selectedConversationRef.current.restaurantId,
+                            });
+                          }
                         }}
                         placeholder="Votre réponse..."
                         disabled={sending}
