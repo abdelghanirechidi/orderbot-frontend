@@ -792,7 +792,7 @@ const SettingsPage = () => {
               title="Langue"
               description="Choisissez la langue de l'interface"
             >
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+              <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3">
                 {languages.map((lang) => (
                   <button
                     key={lang.code}
@@ -800,16 +800,16 @@ const SettingsPage = () => {
                     onClick={() => handleLanguageChange(lang.code)}
                     disabled={languageLoading}
                     className={cn(
-                      'flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all',
+                      'flex flex-col items-center gap-1 sm:gap-2 p-2.5 sm:p-4 rounded-xl border-2 transition-all',
                       selectedLanguage === lang.code
                         ? 'border-primary bg-primary/10'
                         : 'border-muted hover:border-muted-foreground/50 bg-muted/30'
                     )}
                   >
-                    <span className="text-2xl">{lang.flag}</span>
-                    <span className="text-sm font-medium">{lang.name}</span>
+                    <span className="text-xl sm:text-2xl">{lang.flag}</span>
+                    <span className="text-[10px] sm:text-sm font-medium truncate w-full text-center">{lang.name}</span>
                     {selectedLanguage === lang.code && (
-                      <Check className="w-4 h-4 text-primary" />
+                      <Check className="w-3 h-3 sm:w-4 sm:h-4 text-primary" />
                     )}
                   </button>
                 ))}
@@ -829,7 +829,7 @@ const SettingsPage = () => {
             >
               <div className="space-y-4">
                 {/* Plan cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
                   {PLANS.map((plan) => {
                     const Icon = plan.icon;
                     const isCurrent = currentPlanCode === plan.code;
@@ -839,7 +839,7 @@ const SettingsPage = () => {
                       <div
                         key={plan.code}
                         className={cn(
-                          'relative p-4 rounded-xl border-2 transition-all',
+                          'relative p-3 sm:p-4 rounded-xl border-2 transition-all',
                           isCurrent ? plan.color : 'border-muted bg-muted/30'
                         )}
                       >
@@ -853,19 +853,22 @@ const SettingsPage = () => {
                             Actuel
                           </span>
                         )}
-                        <div className="flex items-center gap-2 mb-2">
-                          <Icon className={cn('w-5 h-5', isCurrent ? 'text-primary' : 'text-muted-foreground')} />
-                          <span className="font-semibold">{plan.name}</span>
+                        <div className="flex items-center justify-between sm:justify-start gap-2 mb-1 sm:mb-2">
+                          <div className="flex items-center gap-2">
+                            <Icon className={cn('w-4 h-4 sm:w-5 sm:h-5', isCurrent ? 'text-primary' : 'text-muted-foreground')} />
+                            <span className="font-semibold text-sm sm:text-base">{plan.name}</span>
+                          </div>
+                          <p className="text-lg sm:text-2xl font-bold sm:hidden">{plan.price}€<span className="text-[10px] text-muted-foreground font-normal">/mois</span></p>
                         </div>
-                        <p className="text-2xl font-bold">{plan.price}€<span className="text-xs text-muted-foreground font-normal">/mois</span></p>
-                        <p className="text-xs text-muted-foreground mt-1">{plan.description}</p>
+                        <p className="hidden sm:block text-2xl font-bold">{plan.price}€<span className="text-xs text-muted-foreground font-normal">/mois</span></p>
+                        <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1">{plan.description}</p>
 
                         {!isCurrent && (
                           <Button
                             type="button"
                             size="sm"
                             variant={plan.code === 'PRO' ? 'default' : 'outline'}
-                            className="w-full mt-3"
+                            className="w-full mt-2 sm:mt-3 h-8 sm:h-9 text-xs sm:text-sm"
                             onClick={() => handleUpgrade(plan.code)}
                             disabled={isLoading}
                           >
@@ -879,8 +882,8 @@ const SettingsPage = () => {
                           </Button>
                         )}
                         {isCurrent && (
-                          <div className="mt-3 flex items-center justify-center gap-1 text-xs text-green-600 dark:text-green-400">
-                            <Check className="w-4 h-4" />
+                          <div className="mt-2 sm:mt-3 flex items-center justify-center gap-1 text-[10px] sm:text-xs text-green-600 dark:text-green-400">
+                            <Check className="w-3 h-3 sm:w-4 sm:h-4" />
                             Plan actif
                           </div>
                         )}
