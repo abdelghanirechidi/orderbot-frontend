@@ -87,6 +87,7 @@ const TypingIndicator = () => (
 const ConversationItem = ({ conversation, isSelected, onClick, isOnline }) => {
   const hasUnread = conversation.unreadCount > 0;
   const badgeText = formatBadgeCount(conversation.unreadCount);
+  const logoUrl = conversation.restaurant?.logoUrl;
 
   return (
     <div
@@ -100,13 +101,24 @@ const ConversationItem = ({ conversation, isSelected, onClick, isOnline }) => {
     >
       {/* Avatar */}
       <div className="relative shrink-0">
-        <div className={cn(
-          'w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold text-base',
-          'bg-gradient-to-br from-primary via-orange-500 to-amber-400',
-          'shadow-lg shadow-primary/20 transition-transform group-hover:scale-105'
-        )}>
-          {conversation.restaurant?.name?.charAt(0)?.toUpperCase() || '?'}
-        </div>
+        {logoUrl ? (
+          <img
+            src={logoUrl}
+            alt={conversation.restaurant?.name}
+            className={cn(
+              'w-12 h-12 rounded-xl object-cover',
+              'shadow-lg shadow-primary/20 transition-transform group-hover:scale-105'
+            )}
+          />
+        ) : (
+          <div className={cn(
+            'w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold text-base',
+            'bg-gradient-to-br from-primary via-orange-500 to-amber-400',
+            'shadow-lg shadow-primary/20 transition-transform group-hover:scale-105'
+          )}>
+            {conversation.restaurant?.name?.charAt(0)?.toUpperCase() || '?'}
+          </div>
+        )}
         <span className={cn(
           'absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-[2.5px] border-background transition-all',
           isOnline ? 'bg-emerald-500 shadow-lg shadow-emerald-500/50' : 'bg-zinc-400'
@@ -170,7 +182,7 @@ const ConversationItem = ({ conversation, isSelected, onClick, isOnline }) => {
 };
 
 // Message bubble component
-const MessageBubble = ({ message, isFromAdmin, restaurantName, formatTime, getImageSrc, onImageClick }) => {
+const MessageBubble = ({ message, isFromAdmin, restaurantName, restaurantLogo, formatTime, getImageSrc, onImageClick }) => {
   const imageSrc = getImageSrc(message);
 
   return (
@@ -190,9 +202,17 @@ const MessageBubble = ({ message, isFromAdmin, restaurantName, formatTime, getIm
       >
         {!isFromAdmin && (
           <div className="flex items-center gap-1.5 mb-1.5">
-            <div className="w-4 h-4 rounded-full bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center">
-              <Store className="w-2.5 h-2.5 text-white" />
-            </div>
+            {restaurantLogo ? (
+              <img
+                src={restaurantLogo}
+                alt={restaurantName}
+                className="w-4 h-4 rounded-full object-cover"
+              />
+            ) : (
+              <div className="w-4 h-4 rounded-full bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center">
+                <Store className="w-2.5 h-2.5 text-white" />
+              </div>
+            )}
             <span className="text-[11px] font-semibold text-primary">{restaurantName}</span>
           </div>
         )}
@@ -692,9 +712,17 @@ const AdminMessagingPage = () => {
 
                     {/* Avatar */}
                     <div className="relative">
-                      <div className="w-11 h-11 bg-gradient-to-br from-primary via-orange-500 to-amber-400 rounded-xl flex items-center justify-center text-white font-bold shadow-lg shadow-primary/20">
-                        {selectedConversation.restaurant?.name?.charAt(0)?.toUpperCase() || '?'}
-                      </div>
+                      {selectedConversation.restaurant?.logoUrl ? (
+                        <img
+                          src={selectedConversation.restaurant.logoUrl}
+                          alt={selectedConversation.restaurant?.name}
+                          className="w-11 h-11 rounded-xl object-cover shadow-lg shadow-primary/20"
+                        />
+                      ) : (
+                        <div className="w-11 h-11 bg-gradient-to-br from-primary via-orange-500 to-amber-400 rounded-xl flex items-center justify-center text-white font-bold shadow-lg shadow-primary/20">
+                          {selectedConversation.restaurant?.name?.charAt(0)?.toUpperCase() || '?'}
+                        </div>
+                      )}
                       <span className={cn(
                         'absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-[2.5px] border-card transition-all',
                         selectedRestaurantOnline ? 'bg-emerald-500 shadow-lg shadow-emerald-500/50' : 'bg-zinc-400'
@@ -789,6 +817,7 @@ const AdminMessagingPage = () => {
                             message={item}
                             isFromAdmin={item.isFromAdmin}
                             restaurantName={selectedConversation.restaurant?.name}
+                            restaurantLogo={selectedConversation.restaurant?.logoUrl}
                             formatTime={formatTime}
                             getImageSrc={getImageSrc}
                             onImageClick={setLightboxImage}
@@ -801,9 +830,17 @@ const AdminMessagingPage = () => {
                         <div className="flex justify-start mb-3">
                           <div className="bg-card border border-border/50 rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm">
                             <div className="flex items-center gap-1.5 mb-1">
-                              <div className="w-4 h-4 rounded-full bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center">
-                                <Store className="w-2.5 h-2.5 text-white" />
-                              </div>
+                              {selectedConversation.restaurant?.logoUrl ? (
+                                <img
+                                  src={selectedConversation.restaurant.logoUrl}
+                                  alt={selectedConversation.restaurant?.name}
+                                  className="w-4 h-4 rounded-full object-cover"
+                                />
+                              ) : (
+                                <div className="w-4 h-4 rounded-full bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center">
+                                  <Store className="w-2.5 h-2.5 text-white" />
+                                </div>
+                              )}
                               <span className="text-[11px] font-semibold text-primary">
                                 {selectedConversation.restaurant?.name}
                               </span>
