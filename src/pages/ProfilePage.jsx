@@ -118,19 +118,31 @@ const ProfilePage = () => {
     setSaveSuccess(false);
 
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      // Update profile (firstName, lastName, phone)
+      const profileData = {
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        phone: formData.phone,
+      };
+      await userApi.updateProfile(profileData);
+
+      // Update email separately if changed (resets verification)
+      if (formData.email !== user?.email) {
+        await userApi.updateEmail(formData.email);
+      }
 
       // Update user in store
       setUser({
         ...user,
         ...formData,
+        emailVerified: formData.email !== user?.email ? false : user?.emailVerified,
       });
 
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (error) {
       console.error('Failed to update profile:', error);
+      alert(error.response?.data?.error || 'Erreur lors de la mise à jour du profil');
     } finally {
       setIsSaving(false);
     }
@@ -145,15 +157,14 @@ const ProfilePage = () => {
       return;
     }
 
-    if (passwordData.newPassword.length < 6) {
-      setPasswordError('Le mot de passe doit contenir au moins 6 caracteres');
+    if (passwordData.newPassword.length < 8) {
+      setPasswordError('Le mot de passe doit contenir au moins 8 caractères');
       return;
     }
 
     setIsChangingPassword(true);
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await userApi.changePassword(passwordData.currentPassword, passwordData.newPassword);
 
       setPasswordData({
         currentPassword: '',
@@ -161,9 +172,10 @@ const ProfilePage = () => {
         confirmPassword: '',
       });
 
-      alert('Mot de passe modifie avec succes !');
+      alert('Mot de passe modifié avec succès !');
     } catch (error) {
-      setPasswordError('Erreur lors du changement de mot de passe');
+      console.error('Failed to change password:', error);
+      setPasswordError(error.response?.data?.error || 'Erreur lors du changement de mot de passe');
     } finally {
       setIsChangingPassword(false);
     }
