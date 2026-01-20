@@ -45,7 +45,7 @@ const TypingIndicator = () => (
 );
 
 // Message bubble component
-const MessageBubble = ({ message, isFromAdmin, formatTime, getImageSrc }) => {
+const MessageBubble = ({ message, isFromAdmin, formatTime, getImageSrc, onImageClick }) => {
   const imageSrc = getImageSrc(message);
 
   return (
@@ -81,7 +81,7 @@ const MessageBubble = ({ message, isFromAdmin, formatTime, getImageSrc }) => {
               src={imageSrc}
               alt="Image"
               className="max-w-[220px] max-h-[180px] object-cover rounded-xl cursor-pointer hover:opacity-90 transition-all hover:scale-[1.02]"
-              onClick={() => window.open(imageSrc, '_blank')}
+              onClick={() => onImageClick && onImageClick(imageSrc)}
             />
           </div>
         )}
@@ -114,6 +114,31 @@ const MessageBubble = ({ message, isFromAdmin, formatTime, getImageSrc }) => {
   );
 };
 
+// Image lightbox component
+const ImageLightbox = ({ src, onClose }) => {
+  if (!src) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm p-4"
+      onClick={onClose}
+    >
+      <button
+        onClick={onClose}
+        className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
+      >
+        <X className="w-6 h-6 text-white" />
+      </button>
+      <img
+        src={src}
+        alt="Image agrandie"
+        className="max-w-full max-h-full object-contain rounded-lg"
+        onClick={(e) => e.stopPropagation()}
+      />
+    </div>
+  );
+};
+
 const MessagingPage = () => {
   const { restaurant, token } = useAuthStore();
   const { resetUnread } = useMessagingStore();
@@ -129,6 +154,7 @@ const MessagingPage = () => {
   const [isAdminOnline, setIsAdminOnline] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
   const [closedNotification, setClosedNotification] = useState(null);
+  const [lightboxImage, setLightboxImage] = useState(null);
   const messagesEndRef = useRef(null);
   const messagesContainerRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -450,6 +476,7 @@ const MessagingPage = () => {
                   isFromAdmin={item.isFromAdmin}
                   formatTime={formatTime}
                   getImageSrc={getImageSrc}
+                  onImageClick={setLightboxImage}
                 />
               );
             })}
@@ -601,6 +628,9 @@ const MessagingPage = () => {
           </button>
         </form>
       </div>
+
+      {/* Image lightbox */}
+      <ImageLightbox src={lightboxImage} onClose={() => setLightboxImage(null)} />
     </div>
   );
 };
