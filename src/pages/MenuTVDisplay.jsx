@@ -86,7 +86,8 @@ const MenuItemCard = ({ item, index, isVisible }) => {
 
 // Composant pour afficher les horaires
 const OpeningHoursDisplay = ({ hours }) => {
-  const days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+  const days = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+  const dayNames = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
   const today = new Date().getDay();
   const todayIndex = today === 0 ? 6 : today - 1; // Convertir dimanche (0) en 6
 
@@ -97,10 +98,19 @@ const OpeningHoursDisplay = ({ hours }) => {
   return (
     <div className="grid grid-cols-7 gap-2">
       {days.map((day, index) => {
-        const dayKey = day.toLowerCase();
-        const dayHours = hours[dayKey];
+        const dayHours = hours[day];
         const isToday = index === todayIndex;
-        const isClosed = !dayHours || dayHours === 'Fermé' || dayHours.closed;
+        const isClosed = !dayHours || dayHours.closed === true;
+
+        // Format hours display
+        let hoursText = 'Fermé';
+        if (!isClosed && dayHours) {
+          if (typeof dayHours === 'string') {
+            hoursText = dayHours;
+          } else if (dayHours.open && dayHours.close) {
+            hoursText = `${dayHours.open} - ${dayHours.close}`;
+          }
+        }
 
         return (
           <div
@@ -116,13 +126,13 @@ const OpeningHoursDisplay = ({ hours }) => {
               'text-xs font-medium mb-1',
               isToday ? 'text-amber-400' : 'text-white/50'
             )}>
-              {day.slice(0, 3)}
+              {dayNames[index]}
             </p>
             <p className={cn(
               'text-sm font-semibold',
               isClosed ? 'text-red-400' : isToday ? 'text-white' : 'text-white/80'
             )}>
-              {isClosed ? 'Fermé' : (typeof dayHours === 'string' ? dayHours : `${dayHours.open} - ${dayHours.close}`)}
+              {hoursText}
             </p>
           </div>
         );
