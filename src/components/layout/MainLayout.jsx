@@ -17,9 +17,13 @@ const MainLayout = () => {
     '/app/stats': t('nav.stats'),
     '/app/settings': t('nav.settings'),
     '/app/profile': 'Mon Profil',
+    '/app/messaging': 'Messagerie',
   };
 
   const title = pageTitles[location.pathname] || 'Dashboard';
+
+  // Ne pas afficher l'alerte email sur la page messagerie (fullscreen)
+  const isMessagingPage = location.pathname === '/app/messaging';
 
   return (
     <SubscriptionBlocker>
@@ -31,11 +35,11 @@ const MainLayout = () => {
         <div className="lg:pl-64">
           <Header title={title} />
           <main className="p-4 lg:p-8">
-            {/* Banderole période d'essai */}
-            <TrialBanner />
+            {/* Banderole période d'essai - masquée sur messagerie */}
+            {!isMessagingPage && <TrialBanner />}
 
-            {/* Alerte de vérification email */}
-            <EmailVerificationAlert />
+            {/* Alerte de vérification email - masquée sur messagerie */}
+            {!isMessagingPage && <EmailVerificationAlert />}
 
             <Outlet />
           </main>

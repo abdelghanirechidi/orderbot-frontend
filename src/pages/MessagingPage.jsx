@@ -372,7 +372,7 @@ const MessagingPage = () => {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-220px)] sm:h-[calc(100dvh-180px)] lg:h-[calc(100vh-100px)] -mx-4 sm:-mx-6 lg:mx-0 lg:rounded-2xl lg:border lg:border-border overflow-hidden bg-background">
+    <div className="flex flex-col h-[calc(100dvh-160px)] sm:h-[calc(100dvh-140px)] lg:h-[calc(100vh-140px)] -mx-4 sm:-mx-6 lg:mx-0 lg:rounded-2xl lg:border lg:border-border overflow-hidden bg-background">
       {/* Header */}
       <div className="relative flex items-center gap-3 px-4 py-3 bg-card/80 backdrop-blur-xl border-b border-border/50 z-10">
         <button

@@ -15,6 +15,7 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const DocumentationPage = lazy(() => import('./pages/DocumentationPage'));
 const MessagingPage = lazy(() => import('./pages/MessagingPage'));
+const MenuTVDisplay = lazy(() => import('./pages/MenuTVDisplay'));
 
 // Admin pages
 const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'));
@@ -107,6 +108,18 @@ const router = createBrowserRouter([
           <AdminMessagingPage />
         </Suspense>
       </AdminProtectedRoute>
+    ),
+  },
+
+  // Menu TV Display (fullscreen, no layout)
+  {
+    path: '/menu-tv',
+    element: (
+      <ProtectedRoute>
+        <Suspense fallback={<PageLoader />}>
+          <MenuTVDisplay />
+        </Suspense>
+      </ProtectedRoute>
     ),
   },
 
