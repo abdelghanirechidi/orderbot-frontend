@@ -6,7 +6,6 @@ const helmet = require('helmet');
 const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const http = require('http');
 const { Server } = require('socket.io');
-const { exec } = require('child_process');
 
 const prisma = require('./config/database');
 const { connectRedis } = require('./config/redis');
@@ -235,22 +234,44 @@ app.set('socketService', socketService);
 // Start server
 const PORT = process.env.PORT || 3000;
 
-// Sync database schema in background (for Railway deployment)
-const syncDatabaseSchemaBackground = () => {
+// Fix database column types at startup (for Railway deployment)
+const fixDatabaseSchema = async () => {
   if (process.env.NODE_ENV === 'production') {
-    logger.info('🔄 Syncing database schema with Prisma db push (background)...');
-    exec('npx prisma db push --accept-data-loss --skip-generate', (error, stdout, stderr) => {
-      if (error) {
-        logger.error('❌ Database schema sync failed!');
-        logger.error('Error:', stderr || error.message);
-        if (stdout) logger.error('Output:', stdout);
-      } else {
-        logger.info('✅ Database schema synced successfully!');
-        if (stdout) logger.info('Prisma output:', stdout);
-      }
-    });
+    try {
+      logger.info('🔄 Checking and fixing database schema...');
+
+      // Fix opening_hours column type from TEXT to JSONB
+      // This handles the case where Prisma db push doesn't detect the type change
+      await prisma.$executeRaw`
+        DO $$
+        BEGIN
+          -- Check if opening_hours column exists and is not already JSONB
+          IF EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_name = 'restaurant_settings'
+            AND column_name = 'opening_hours'
+            AND data_type != 'jsonb'
+          ) THEN
+            -- Convert the column to JSONB
+            ALTER TABLE restaurant_settings
+            ALTER COLUMN opening_hours TYPE JSONB
+            USING CASE
+              WHEN opening_hours IS NULL THEN NULL
+              WHEN opening_hours = '' THEN NULL
+              ELSE opening_hours::JSONB
+            END;
+            RAISE NOTICE 'opening_hours column converted to JSONB';
+          END IF;
+        END $$;
+      `;
+
+      logger.info('✅ Database schema check completed!');
+    } catch (error) {
+      logger.error('❌ Database schema fix failed:', error.message);
+      // Don't crash the server, just log the error
+    }
   } else {
-    logger.info('⏩ Skipping schema sync (not in production)');
+    logger.info('⏩ Skipping schema fix (not in production)');
   }
 };
 
@@ -267,9 +288,9 @@ const startServer = async () => {
       // Start cleanup scheduler for old conversations
       startCleanupScheduler();
 
-      // Sync database schema in background AFTER server is listening
+      // Fix database schema in background AFTER server is listening
       // This ensures healthcheck passes immediately
-      syncDatabaseSchemaBackground();
+      fixDatabaseSchema();
     });
   } catch (error) {
     logger.error('Failed to start server:', error);
