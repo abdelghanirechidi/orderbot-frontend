@@ -1,3 +1,4 @@
+// Force rebuild v2 - openingHours serialization fix
 const prisma = require('../config/database');
 const { AppError } = require('../middleware/errorHandler');
 
