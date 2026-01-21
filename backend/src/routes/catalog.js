@@ -1,13 +1,12 @@
 const express = require('express');
 const router = express.Router();
-const { authenticateToken, verifyRestaurantAccess } = require('../middleware/auth');
+const { authenticateToken } = require('../middleware/auth');
 const catalogService = require('../services/whatsappCatalogService');
 const prisma = require('../config/database');
 const logger = require('../utils/logger');
 
 // Middleware
 router.use(authenticateToken);
-router.use(verifyRestaurantAccess);
 
 /**
  * GET /api/catalog/status
@@ -16,7 +15,7 @@ router.use(verifyRestaurantAccess);
 router.get('/status', async (req, res) => {
   try {
     const restaurant = await prisma.restaurant.findUnique({
-      where: { id: req.restaurantId },
+      where: { id: req.user.restaurantId },
       include: { settings: true },
     });
 
@@ -45,7 +44,7 @@ router.get('/status', async (req, res) => {
 router.post('/sync', async (req, res) => {
   try {
     const restaurant = await prisma.restaurant.findUnique({
-      where: { id: req.restaurantId },
+      where: { id: req.user.restaurantId },
     });
 
     if (!restaurant) {
@@ -61,7 +60,7 @@ router.post('/sync', async (req, res) => {
 
     // Sync all menu items
     const result = await catalogService.syncAllMenuItems(
-      req.restaurantId,
+      req.user.restaurantId,
       restaurant.whatsappPhoneNumberId,
       restaurant.whatsappBusinessAccountId
     );
@@ -89,7 +88,7 @@ router.post('/sync/:itemId', async (req, res) => {
     const { itemId } = req.params;
 
     const restaurant = await prisma.restaurant.findUnique({
-      where: { id: req.restaurantId },
+      where: { id: req.user.restaurantId },
       include: { settings: true },
     });
 
@@ -109,7 +108,7 @@ router.post('/sync/:itemId', async (req, res) => {
     const menuItem = await prisma.menuItem.findFirst({
       where: {
         id: itemId,
-        restaurantId: req.restaurantId,
+        restaurantId: req.user.restaurantId,
       },
     });
 
@@ -146,7 +145,7 @@ router.delete('/product/:itemId', async (req, res) => {
     const { itemId } = req.params;
 
     const restaurant = await prisma.restaurant.findUnique({
-      where: { id: req.restaurantId },
+      where: { id: req.user.restaurantId },
       include: { settings: true },
     });
 
