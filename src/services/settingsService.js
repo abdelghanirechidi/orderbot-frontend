@@ -8,7 +8,6 @@ const ALLOWED_SETTINGS_FIELDS = [
   'dineInEnabled',
   'autoAcceptOrders',
   'notificationsEnabled',
-  'openingHours',
   'deliveryFee',
   'minimumOrder',
   'preparationTime',
