@@ -1042,18 +1042,18 @@ const SettingsPage = () => {
                     </p>
                   </div>
 
-                  {/* Important note about images */}
-                  <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                  {/* Info note about automatic image conversion */}
+                  <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20">
                     <div className="flex items-start gap-3">
-                      <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
                       <div>
-                        <p className="text-sm font-medium text-amber-600 dark:text-amber-400 mb-1">
-                          Important : Images
+                        <p className="text-sm font-medium text-blue-600 dark:text-blue-400 mb-1">
+                          Conversion automatique des images
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          Pour que les photos s'affichent sur WhatsApp, vos images doivent être accessibles en ligne (URLs HTTP/HTTPS).
-                          Les images en base64 stockées localement ne seront pas synchronisées.
-                          Nous travaillons sur une solution pour héberger automatiquement vos images.
+                          Vos images base64 sont automatiquement converties et hébergées pour WhatsApp.
+                          Les images avec URLs HTTP/HTTPS sont utilisées directement.
+                          Toutes vos photos seront visibles par vos clients dans le catalogue WhatsApp !
                         </p>
                       </div>
                     </div>

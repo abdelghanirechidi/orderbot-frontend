@@ -139,7 +139,8 @@ app.use('/api/stripe/webhook', express.raw({ type: 'application/json' }));
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 
-// Note: Uploads are now stored as base64 in the database, no static file serving needed
+// Serve static images for WhatsApp Product Catalog
+app.use('/images/menu', express.static(require('path').join(__dirname, '../public/menu-images')));
 
 // Request logging
 app.use((req, res, next) => {

@@ -1,6 +1,7 @@
 const axios = require('axios');
 const prisma = require('../config/database');
 const logger = require('../utils/logger');
+const imageHostingService = require('./imageHostingService');
 
 /**
  * WhatsApp Product Catalog Service
@@ -144,12 +145,17 @@ const syncMenuItem = async (catalogId, menuItem, phoneNumberId, accessToken = nu
       productData.description = menuItem.description.substring(0, 9999); // Max 9999 chars
     }
 
-    // Add image if available
+    // Add image if available - convert base64 to URL if needed
     if (menuItem.imageUrl) {
-      // For product catalog, we need to provide image URL
-      // Base64 images won't work, so we skip them for now
-      if (menuItem.imageUrl.startsWith('http')) {
-        productData.image_url = menuItem.imageUrl;
+      try {
+        const publicImageUrl = await imageHostingService.processImageUrl(menuItem.imageUrl, menuItem.id);
+        if (publicImageUrl) {
+          productData.image_url = publicImageUrl;
+          logger.info(`Using image URL for ${menuItem.name}: ${publicImageUrl}`);
+        }
+      } catch (imageError) {
+        logger.warn(`Failed to process image for ${menuItem.name}:`, imageError.message);
+        // Continue without image
       }
     }
 
@@ -182,8 +188,16 @@ const syncMenuItem = async (catalogId, menuItem, phoneNumberId, accessToken = nu
             productData.description = menuItem.description.substring(0, 9999);
           }
 
-          if (menuItem.imageUrl && menuItem.imageUrl.startsWith('http')) {
-            productData.image_url = menuItem.imageUrl;
+          // Add image if available - convert base64 to URL if needed
+          if (menuItem.imageUrl) {
+            try {
+              const publicImageUrl = await imageHostingService.processImageUrl(menuItem.imageUrl, menuItem.id);
+              if (publicImageUrl) {
+                productData.image_url = publicImageUrl;
+              }
+            } catch (imageError) {
+              logger.warn(`Failed to process image for ${menuItem.name}:`, imageError.message);
+            }
           }
 
           await api.post(`/${productId}`, productData);

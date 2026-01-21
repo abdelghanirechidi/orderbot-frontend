@@ -1,0 +1,10 @@
+# Ignore all images in this folder
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.webp
+
+# But keep the folder itself
+!.gitignore
+!.gitkeep
