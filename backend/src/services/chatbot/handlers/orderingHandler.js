@@ -240,8 +240,15 @@ const formatCart = (cart) => {
 const orderingHandler = async (session, message, context) => {
   const { sendMessage, interactiveData } = context;
   let text = message.trim();
+  let productItems = null;
 
-  // Handle interactive list reply (from WhatsApp List Message)
+  // Handle interactive product reply (from WhatsApp Product Message)
+  if (interactiveData?.type === 'product_list_reply') {
+    // User selected products from the catalog
+    productItems = interactiveData.product_list_reply?.product_items || [];
+  }
+
+  // Handle interactive list reply (from WhatsApp List Message - fallback)
   if (interactiveData?.type === 'list_reply') {
     const listReplyId = interactiveData.list_reply?.id || '';
     // Extract item number from ID (e.g., "item_5" -> "5")
@@ -249,6 +256,71 @@ const orderingHandler = async (session, message, context) => {
     if (match) {
       text = match[1]; // Use just the number for processing
     }
+  }
+
+  // Process product selections
+  if (productItems && productItems.length > 0) {
+    const newItems = [];
+    const errors = [];
+
+    for (const productItem of productItems) {
+      const productRetailerId = productItem.product_retailer_id;
+      const quantity = productItem.quantity || 1;
+
+      // Find item in session map (keyed by ID for product messages)
+      const menuItem = session.menuItemMap?.[productRetailerId];
+
+      if (menuItem) {
+        newItems.push({
+          itemId: menuItem.id,
+          name: menuItem.name,
+          price: menuItem.price,
+          quantity: Math.min(quantity, MAX_QUANTITY_PER_ITEM),
+          isComposable: menuItem.isComposable || false,
+          ingredients: menuItem.ingredients || [],
+          sauces: menuItem.sauces || [],
+        });
+      } else {
+        errors.push(`Produit ${productRetailerId} introuvable`);
+      }
+    }
+
+    if (errors.length > 0 && newItems.length === 0) {
+      await sendMessage(session.phone, `❌ ${errors.join(', ')}\n\nTapez *menu* pour revoir la carte.`);
+      return;
+    }
+
+    // Add items to cart (same logic as number-based ordering)
+    newItems.forEach((newItem) => {
+      const existing = session.cart.find((item) => item.itemId === newItem.itemId);
+      if (existing) {
+        const newQty = existing.quantity + newItem.quantity;
+        existing.quantity = Math.min(newQty, MAX_QUANTITY_PER_ITEM);
+      } else {
+        session.cart.push(newItem);
+      }
+    });
+
+    // Show cart
+    if (session.cart.length > 0) {
+      session.state = STATES.CONFIRMING_CART;
+      await sessionHelpers.saveSession(session);
+
+      const { text: cartText } = formatCart(session.cart);
+      const { waPhoneNumberId, waAccessToken } = context;
+
+      await sendButtonMessage(
+        session.phone,
+        cartText,
+        [
+          { id: 'confirm_yes', title: '✅ Valider' },
+          { id: 'confirm_no', title: '❌ Modifier' },
+        ],
+        waPhoneNumberId,
+        waAccessToken
+      );
+    }
+    return;
   }
 
   // Check if message contains numbers (order attempt)

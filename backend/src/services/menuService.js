@@ -545,6 +545,81 @@ const getMenuListSections = async (restaurantId) => {
   return { sections: truncatedSections, itemMap };
 };
 
+// Get menu formatted as WhatsApp Product List sections (with images)
+const getMenuProductSections = async (restaurantId) => {
+  const categories = await prisma.category.findMany({
+    where: {
+      restaurantId,
+      isActive: true,
+    },
+    include: {
+      menuItems: {
+        where: { isAvailable: true },
+        orderBy: { displayOrder: 'asc' },
+      },
+    },
+    orderBy: { displayOrder: 'asc' },
+  });
+
+  const sections = [];
+  const itemMap = {};
+  let itemNumber = 1;
+
+  for (const category of categories) {
+    if (category.menuItems.length === 0) continue;
+
+    const emoji = getCategoryEmoji(category.name);
+    const productRetailerIds = [];
+
+    for (const item of category.menuItems) {
+      const parsedItem = parseItemJsonFields(item);
+
+      // Use menu item ID as product_retailer_id
+      productRetailerIds.push(parsedItem.id);
+
+      // Keep track of item mapping for order processing
+      itemMap[parsedItem.id] = {
+        id: parsedItem.id,
+        name: parsedItem.name,
+        price: parseFloat(parsedItem.price),
+        isComposable: parsedItem.isComposable || false,
+        ingredients: parsedItem.ingredients || [],
+        sauces: parsedItem.sauces || [],
+        itemNumber: itemNumber,
+      };
+      itemNumber++;
+    }
+
+    // WhatsApp allows max 30 products per section
+    if (productRetailerIds.length > 30) {
+      // Split into multiple sections
+      let sectionIndex = 1;
+      for (let i = 0; i < productRetailerIds.length; i += 30) {
+        const chunk = productRetailerIds.slice(i, i + 30);
+        const sectionTitle = productRetailerIds.length > 30
+          ? `${emoji} ${category.name} (${sectionIndex})`.substring(0, 24)
+          : `${emoji} ${category.name}`.substring(0, 24);
+
+        sections.push({
+          title: sectionTitle,
+          product_items: chunk.map(id => ({ product_retailer_id: id })),
+        });
+        sectionIndex++;
+      }
+    } else {
+      sections.push({
+        title: `${emoji} ${category.name}`.substring(0, 24),
+        product_items: productRetailerIds.map(id => ({ product_retailer_id: id })),
+      });
+    }
+  }
+
+  // WhatsApp allows max 10 sections
+  const truncatedSections = sections.slice(0, 10);
+
+  return { sections: truncatedSections, itemMap };
+};
+
 module.exports = {
   getItems,
   createItem,
@@ -557,4 +632,5 @@ module.exports = {
   deleteCategory,
   getFormattedMenu,
   getMenuListSections,
+  getMenuProductSections,
 };

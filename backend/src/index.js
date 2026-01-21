@@ -27,6 +27,7 @@ const stripeRoutes = require('./routes/stripe');
 const userRoutes = require('./routes/user');
 const messagingRoutes = require('./routes/messaging');
 const stockRoutes = require('./routes/stock');
+const catalogRoutes = require('./routes/catalog');
 
 const app = express();
 const server = http.createServer(app);
@@ -161,6 +162,7 @@ app.use('/api/stripe', stripeRoutes);
 app.use('/api/user', userRoutes);
 app.use('/api/messaging', messagingRoutes);
 app.use('/api/stock', stockRoutes);
+app.use('/api/catalog', catalogRoutes);
 
 // 404 handler
 app.use((req, res) => {

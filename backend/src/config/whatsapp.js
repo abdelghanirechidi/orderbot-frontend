@@ -98,6 +98,80 @@ const sendButtonMessage = async (to, body, buttons, phoneNumberId = null, access
   }
 };
 
+// Send product message (single product with image)
+const sendProductMessage = async (to, catalogId, productRetailerId, body = '', footer = '', phoneNumberId = null, accessToken = null) => {
+  try {
+    const api = createWhatsAppRequest(phoneNumberId, accessToken);
+    const response = await api.post('/messages', {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: to.replace(/\D/g, ''),
+      type: 'interactive',
+      interactive: {
+        type: 'product',
+        body: body ? { text: body } : undefined,
+        footer: footer ? { text: footer } : undefined,
+        action: {
+          catalog_id: catalogId,
+          product_retailer_id: productRetailerId,
+        },
+      },
+    });
+    return response.data;
+  } catch (error) {
+    console.error('WhatsApp send product error:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+// Send product list message (multiple products with images)
+const sendProductListMessage = async (to, catalogId, header, body, buttonText, sections, phoneNumberId = null, accessToken = null) => {
+  try {
+    const api = createWhatsAppRequest(phoneNumberId, accessToken);
+    const response = await api.post('/messages', {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: to.replace(/\D/g, ''),
+      type: 'interactive',
+      interactive: {
+        type: 'product_list',
+        header: { type: 'text', text: header },
+        body: { text: body },
+        action: {
+          catalog_id: catalogId,
+          button: buttonText,
+          sections: sections,
+        },
+      },
+    });
+    return response.data;
+  } catch (error) {
+    console.error('WhatsApp send product list error:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+// Send image message (for fallback if catalog not available)
+const sendImageMessage = async (to, imageUrl, caption = '', phoneNumberId = null, accessToken = null) => {
+  try {
+    const api = createWhatsAppRequest(phoneNumberId, accessToken);
+    const response = await api.post('/messages', {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: to.replace(/\D/g, ''),
+      type: 'image',
+      image: {
+        link: imageUrl,
+        caption: caption,
+      },
+    });
+    return response.data;
+  } catch (error) {
+    console.error('WhatsApp send image error:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
 // Mark message as read (multi-tenant ready)
 const markAsRead = async (messageId, phoneNumberId = null, accessToken = null) => {
   try {
@@ -117,5 +191,8 @@ module.exports = {
   sendTextMessage,
   sendListMessage,
   sendButtonMessage,
+  sendProductMessage,
+  sendProductListMessage,
+  sendImageMessage,
   markAsRead,
 };

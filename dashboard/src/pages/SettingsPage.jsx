@@ -30,6 +30,8 @@ import {
   Hash,
   User,
   ShoppingBag,
+  Image,
+  RefreshCw,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { Button } from '../components/ui/button';
@@ -43,6 +45,7 @@ import useAuthStore from '../stores/authStore';
 import * as settingsApi from '../api/settings';
 import * as stripeApi from '../api/stripe';
 import * as userApi from '../api/user';
+import * as catalogApi from '../api/catalog';
 import { languages, changeLanguage } from '../i18n';
 import { cn } from '../utils/cn';
 
@@ -117,6 +120,11 @@ const SettingsPage = () => {
   const currentLangCode = i18n.language?.split('-')[0] || 'fr';
   const [selectedLanguage, setSelectedLanguage] = useState(currentLangCode);
   const [languageLoading, setLanguageLoading] = useState(false);
+
+  // WhatsApp Catalog states
+  const [catalogStatus, setCatalogStatus] = useState(null);
+  const [catalogSyncLoading, setCatalogSyncLoading] = useState(false);
+  const [catalogSyncResult, setCatalogSyncResult] = useState(null);
 
   // Email verification state
   const [emailVerificationStep, setEmailVerificationStep] = useState('idle'); // idle, sending, code_sent, verifying
@@ -240,6 +248,41 @@ const SettingsPage = () => {
       setPortalLoading(false);
     }
   };
+
+  // Fetch WhatsApp catalog status
+  const fetchCatalogStatus = async () => {
+    try {
+      const status = await catalogApi.getStatus();
+      setCatalogStatus(status);
+    } catch (error) {
+      console.error('Failed to fetch catalog status:', error);
+    }
+  };
+
+  // Sync WhatsApp catalog
+  const handleSyncCatalog = async () => {
+    setCatalogSyncLoading(true);
+    setCatalogSyncResult(null);
+    try {
+      const result = await catalogApi.syncAll();
+      setCatalogSyncResult(result);
+      showNotification('Catalogue synchronisé avec succès !', 'success');
+      // Refresh status
+      await fetchCatalogStatus();
+    } catch (error) {
+      console.error('Failed to sync catalog:', error);
+      showNotification(error.response?.data?.message || 'Erreur lors de la synchronisation', 'error');
+    } finally {
+      setCatalogSyncLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    // Fetch catalog status when component mounts (only for PRO/ULTRA users)
+    if (isPlanAtLeast('PRO')) {
+      fetchCatalogStatus();
+    }
+  }, []);
 
   useEffect(() => {
     if (settings) {
@@ -886,6 +929,134 @@ const SettingsPage = () => {
                       )}
                       Passer au plan Pro - 89€/mois
                     </Button>
+                  </div>
+                </div>
+              </SettingSection>
+            )}
+
+            {/* WhatsApp Product Catalog - PRO/ULTRA only */}
+            {isPlanAtLeast('PRO') && (
+              <SettingSection
+                icon={Image}
+                title="Catalogue WhatsApp Produits"
+                description="Synchronisez votre menu avec des photos pour que vos clients puissent voir les images des plats sur WhatsApp"
+              >
+                <div className="space-y-4">
+                  {/* Info banner */}
+                  <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20">
+                    <div className="flex items-start gap-3">
+                      <Image className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-sm font-medium text-blue-600 dark:text-blue-400 mb-1">
+                          Menu avec photos sur WhatsApp
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Vos clients verront les photos de vos plats directement dans WhatsApp lorsqu'ils passent commande.
+                          Cliquez sur "Synchroniser" pour envoyer votre menu avec images vers WhatsApp.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Catalog status */}
+                  {catalogStatus && (
+                    <div className={cn(
+                      'flex items-center gap-3 p-4 rounded-xl',
+                      catalogStatus.hasCatalog
+                        ? 'bg-emerald-500/10'
+                        : 'bg-muted/50'
+                    )}>
+                      <div className={cn(
+                        'w-3 h-3 rounded-full',
+                        catalogStatus.hasCatalog
+                          ? 'bg-emerald-500 animate-pulse'
+                          : 'bg-muted-foreground'
+                      )} />
+                      <span className={cn(
+                        'text-sm font-medium',
+                        catalogStatus.hasCatalog
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-muted-foreground'
+                      )}>
+                        {catalogStatus.hasCatalog
+                          ? 'Catalogue WhatsApp synchronisé'
+                          : 'Catalogue non synchronisé'}
+                      </span>
+                      {catalogStatus.catalogId && (
+                        <span className="text-xs text-muted-foreground font-mono ml-auto">
+                          ID: {catalogStatus.catalogId.substring(0, 12)}...
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Sync result */}
+                  {catalogSyncResult && (
+                    <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                      <div className="flex items-start gap-3">
+                        <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+                        <div>
+                          <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400 mb-1">
+                            Synchronisation réussie
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {catalogSyncResult.syncedCount}/{catalogSyncResult.totalItems} articles synchronisés
+                          </p>
+                          {catalogSyncResult.errors && catalogSyncResult.errors.length > 0 && (
+                            <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
+                              {catalogSyncResult.errors.length} erreurs détectées (vérifiez que vos images sont accessibles en ligne)
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Sync button */}
+                  <div>
+                    <Button
+                      type="button"
+                      onClick={handleSyncCatalog}
+                      disabled={catalogSyncLoading || !formData.whatsapp?.phoneNumberId}
+                      className="w-full"
+                    >
+                      {catalogSyncLoading ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Synchronisation en cours...
+                        </>
+                      ) : (
+                        <>
+                          <RefreshCw className="w-4 h-4 mr-2" />
+                          Synchroniser le menu avec photos
+                        </>
+                      )}
+                    </Button>
+                    {!formData.whatsapp?.phoneNumberId && (
+                      <p className="text-xs text-amber-600 dark:text-amber-400 mt-2 text-center">
+                        Configurez d'abord WhatsApp Business API pour synchroniser
+                      </p>
+                    )}
+                    <p className="text-xs text-muted-foreground mt-2 text-center">
+                      Synchronise tous vos articles de menu avec leurs photos vers WhatsApp
+                    </p>
+                  </div>
+
+                  {/* Important note about images */}
+                  <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                    <div className="flex items-start gap-3">
+                      <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-sm font-medium text-amber-600 dark:text-amber-400 mb-1">
+                          Important : Images
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Pour que les photos s'affichent sur WhatsApp, vos images doivent être accessibles en ligne (URLs HTTP/HTTPS).
+                          Les images en base64 stockées localement ne seront pas synchronisées.
+                          Nous travaillons sur une solution pour héberger automatiquement vos images.
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </SettingSection>
