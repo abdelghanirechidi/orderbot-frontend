@@ -599,33 +599,44 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
           )}
 
           {/* Stock ingredients (optional BETA feature) */}
-          {stockItems.length > 0 && (
-            <div className="space-y-3 pt-4 border-t">
-              <button
-                type="button"
-                onClick={() => setStockIngredientsExpanded(!stockIngredientsExpanded)}
-                className="flex items-center gap-2 w-full text-left text-sm font-medium hover:text-primary transition-colors"
-              >
-                <Package className="w-4 h-4" />
-                <span>Ingrédients Stock (optionnel)</span>
-                <span className="px-1.5 py-0.5 bg-primary/10 text-primary text-[10px] font-bold rounded border border-primary/20">
-                  BETA
-                </span>
-                {stockIngredientsExpanded ? (
-                  <ChevronUp className="w-4 h-4 ml-auto" />
+          <div className="space-y-3 pt-4 border-t">
+            <button
+              type="button"
+              onClick={() => setStockIngredientsExpanded(!stockIngredientsExpanded)}
+              className="flex items-center gap-2 w-full text-left text-sm font-medium hover:text-primary transition-colors"
+            >
+              <Package className="w-4 h-4" />
+              <span>Ingrédients Stock (optionnel)</span>
+              <span className="px-1.5 py-0.5 bg-primary/10 text-primary text-[10px] font-bold rounded border border-primary/20">
+                BETA
+              </span>
+              {stockIngredientsExpanded ? (
+                <ChevronUp className="w-4 h-4 ml-auto" />
+              ) : (
+                <ChevronDown className="w-4 h-4 ml-auto" />
+              )}
+            </button>
+
+            {stockIngredientsExpanded && (
+              <div className="space-y-3 pl-6">
+                {stockItems.length === 0 ? (
+                  <div className="p-4 bg-muted/50 rounded-lg text-center">
+                    <Package className="w-8 h-8 mx-auto mb-2 text-muted-foreground/50" />
+                    <p className="text-sm text-muted-foreground mb-1">
+                      Aucun ingrédient de stock disponible
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Créez d'abord des articles dans <strong>Stock</strong> pour les lier à vos plats
+                    </p>
+                  </div>
                 ) : (
-                  <ChevronDown className="w-4 h-4 ml-auto" />
-                )}
-              </button>
+                  <>
+                    <p className="text-xs text-muted-foreground">
+                      Liez ce plat aux ingrédients de votre stock pour suivre automatiquement les quantités.
+                    </p>
 
-              {stockIngredientsExpanded && (
-                <div className="space-y-3 pl-6">
-                  <p className="text-xs text-muted-foreground">
-                    Liez ce plat aux ingrédients de votre stock pour suivre automatiquement les quantités.
-                  </p>
-
-                  {/* Selected stock ingredients */}
-                  {selectedStockIngredients.length > 0 && (
+                    {/* Selected stock ingredients */}
+                    {selectedStockIngredients.length > 0 && (
                     <div className="space-y-2">
                       {selectedStockIngredients.map((ing) => (
                         <div
@@ -684,10 +695,11 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
                         ))}
                     </div>
                   </div>
-                </div>
-              )}
-            </div>
-          )}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
 
           {error && (
             <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-md">
