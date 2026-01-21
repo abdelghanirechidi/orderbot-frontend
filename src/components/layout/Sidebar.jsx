@@ -12,6 +12,7 @@ import {
   Crown,
   Zap,
   MessageCircle,
+  Package,
 } from 'lucide-react';
 import useAuthStore from '../../stores/authStore';
 import useOrdersStore from '../../stores/ordersStore';
@@ -35,6 +36,7 @@ const Sidebar = () => {
     { name: t('nav.orders'), href: '/app/dashboard', icon: ClipboardList },
     { name: t('nav.menu'), href: '/app/menu', icon: UtensilsCrossed },
     { name: t('nav.stats'), href: '/app/stats', icon: BarChart3 },
+    { name: 'Stock', href: '/app/stock', icon: Package, badge: 'BETA' },
     { name: t('nav.settings'), href: '/app/settings', icon: Settings },
     { name: 'Support', href: '/app/messaging', icon: MessageCircle },
   ];
@@ -149,7 +151,15 @@ const Sidebar = () => {
               </div>
               <span className="flex-1">{item.name}</span>
 
-              {badgeText && (
+              {/* BETA badge */}
+              {item.badge && (
+                <span className="px-1.5 py-0.5 bg-primary/10 text-primary text-[10px] font-bold rounded border border-primary/20">
+                  {item.badge}
+                </span>
+              )}
+
+              {/* Notification badges */}
+              {badgeText && !item.badge && (
                 <span className={cn(
                   'relative flex items-center justify-center min-w-[22px] h-[22px] px-1.5 text-xs font-bold text-white rounded-full shadow-lg',
                   showMessagesBadge

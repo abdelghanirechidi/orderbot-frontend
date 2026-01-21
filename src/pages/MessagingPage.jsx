@@ -227,6 +227,20 @@ const MessagingPage = () => {
       if (data.conversationId === currentConvId || !currentConvId) {
         setClosedNotification(data.message);
         setConversation(prev => prev ? { ...prev, status: data.status } : prev);
+
+        // If shouldReset is true, reload to get a fresh conversation after a delay
+        if (data.shouldReset) {
+          setTimeout(async () => {
+            try {
+              const freshData = await messagingApi.getConversation();
+              setConversation(freshData);
+              setMessages(freshData.messages || []);
+              setClosedNotification(null);
+            } catch (err) {
+              console.error('Failed to fetch fresh conversation:', err);
+            }
+          }, 3000); // 3 second delay to let user see the closing message
+        }
       }
     });
 
@@ -549,10 +563,10 @@ const MessagingPage = () => {
 
       {/* Input */}
       <div className="px-4 py-3 bg-card/80 backdrop-blur-xl border-t border-border/50">
-        {conversation?.status === 'CLOSED' && (
-          <div className="mb-3 px-3 py-2 bg-amber-500/10 border border-amber-500/20 rounded-xl">
-            <p className="text-xs text-center text-amber-600 dark:text-amber-400">
-              Ce ticket est fermé. Envoyez un message pour le rouvrir.
+        {(conversation?.status === 'CLOSED' || conversation?.status === 'ARCHIVED') && (
+          <div className="mb-3 px-3 py-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
+            <p className="text-xs text-center text-emerald-600 dark:text-emerald-400">
+              Ticket résolu. Chargement d'une nouvelle conversation...
             </p>
           </div>
         )}
