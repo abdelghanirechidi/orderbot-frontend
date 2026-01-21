@@ -235,35 +235,27 @@ app.set('socketService', socketService);
 // Start server
 const PORT = process.env.PORT || 3000;
 
-// Sync database schema at startup (for Railway deployment)
-const syncDatabaseSchema = () => {
-  return new Promise((resolve) => {
-    if (process.env.NODE_ENV === 'production') {
-      logger.info('🔄 Syncing database schema with Prisma db push...');
-      exec('npx prisma db push --accept-data-loss --skip-generate', (error, stdout, stderr) => {
-        if (error) {
-          logger.error('❌ Database schema sync failed!');
-          logger.error('Error:', stderr || error.message);
-          if (stdout) logger.error('Output:', stdout);
-          // Don't fail startup, but log the error clearly
-        } else {
-          logger.info('✅ Database schema synced successfully!');
-          if (stdout) logger.info('Prisma output:', stdout);
-        }
-        resolve();
-      });
-    } else {
-      logger.info('⏩ Skipping schema sync (not in production)');
-      resolve();
-    }
-  });
+// Sync database schema in background (for Railway deployment)
+const syncDatabaseSchemaBackground = () => {
+  if (process.env.NODE_ENV === 'production') {
+    logger.info('🔄 Syncing database schema with Prisma db push (background)...');
+    exec('npx prisma db push --accept-data-loss --skip-generate', (error, stdout, stderr) => {
+      if (error) {
+        logger.error('❌ Database schema sync failed!');
+        logger.error('Error:', stderr || error.message);
+        if (stdout) logger.error('Output:', stdout);
+      } else {
+        logger.info('✅ Database schema synced successfully!');
+        if (stdout) logger.info('Prisma output:', stdout);
+      }
+    });
+  } else {
+    logger.info('⏩ Skipping schema sync (not in production)');
+  }
 };
 
 const startServer = async () => {
   try {
-    // Sync database schema first (production only)
-    await syncDatabaseSchema();
-
     // Connect to Redis (optional for dev)
     await connectRedis();
 
@@ -274,6 +266,10 @@ const startServer = async () => {
 
       // Start cleanup scheduler for old conversations
       startCleanupScheduler();
+
+      // Sync database schema in background AFTER server is listening
+      // This ensures healthcheck passes immediately
+      syncDatabaseSchemaBackground();
     });
   } catch (error) {
     logger.error('Failed to start server:', error);
