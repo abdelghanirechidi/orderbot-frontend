@@ -59,8 +59,26 @@ const getSettings = async (restaurantId) => {
       phoneNumberId: restaurant.whatsappPhoneNumberId || '',
       businessAccountId: restaurant.whatsappBusinessAccountId || '',
     } : null,
-    settings: restaurant.settings || {},
+    settings: deserializeSettings(restaurant.settings),
   };
+};
+
+// Helper to deserialize settings (parse openingHours from JSON string)
+const deserializeSettings = (settings) => {
+  if (!settings) return {};
+
+  const result = { ...settings };
+
+  // Parse openingHours if it's a string
+  if (typeof result.openingHours === 'string') {
+    try {
+      result.openingHours = JSON.parse(result.openingHours);
+    } catch (e) {
+      result.openingHours = null;
+    }
+  }
+
+  return result;
 };
 
 const updateSettings = async (restaurantId, updates) => {
@@ -145,7 +163,12 @@ const updateSettings = async (restaurantId, updates) => {
 
     for (const field of ALLOWED_SETTINGS_FIELDS) {
       if (settingsUpdates[field] !== undefined) {
-        sanitizedSettings[field] = settingsUpdates[field];
+        // Serialize openingHours to JSON string
+        if (field === 'openingHours' && typeof settingsUpdates[field] === 'object') {
+          sanitizedSettings[field] = JSON.stringify(settingsUpdates[field]);
+        } else {
+          sanitizedSettings[field] = settingsUpdates[field];
+        }
       }
     }
 
