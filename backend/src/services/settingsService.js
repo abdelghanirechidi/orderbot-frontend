@@ -17,6 +17,7 @@ const ALLOWED_SETTINGS_FIELDS = [
   'estimatedPickupTime',
   'currency',
   'timezone',
+  'whatsappCatalogId',
 ];
 
 const getSettings = async (restaurantId) => {
