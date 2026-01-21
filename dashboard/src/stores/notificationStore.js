@@ -1,41 +1,69 @@
 import { create } from 'zustand';
 
-// Generate notification sound using Web Audio API
-const generateNotificationSound = () => {
+// Generate distinctive notification sound using Web Audio API (restaurant bell style)
+const generateNotificationSound = (volume = 0.5) => {
   try {
     const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    const oscillator = audioContext.createOscillator();
-    const gainNode = audioContext.createGain();
 
-    oscillator.connect(gainNode);
-    gainNode.connect(audioContext.destination);
+    // Create multiple oscillators for a richer bell sound
+    const playBell = (startTime, frequency, duration) => {
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
 
-    oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
-    oscillator.frequency.setValueAtTime(600, audioContext.currentTime + 0.1);
-    oscillator.frequency.setValueAtTime(800, audioContext.currentTime + 0.2);
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
 
-    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4);
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(frequency, startTime);
 
-    oscillator.start(audioContext.currentTime);
-    oscillator.stop(audioContext.currentTime + 0.4);
+      // Bell envelope - quick attack, slow decay
+      gainNode.gain.setValueAtTime(0, startTime);
+      gainNode.gain.linearRampToValueAtTime(volume, startTime + 0.01);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+      oscillator.start(startTime);
+      oscillator.stop(startTime + duration);
+    };
+
+    const now = audioContext.currentTime;
+
+    // Triple ding - restaurant order bell pattern
+    // First ding
+    playBell(now, 1200, 0.4);
+    playBell(now, 2400, 0.3); // Harmonic
+
+    // Second ding (slightly higher)
+    playBell(now + 0.25, 1400, 0.4);
+    playBell(now + 0.25, 2800, 0.3);
+
+    // Third ding (highest)
+    playBell(now + 0.5, 1600, 0.5);
+    playBell(now + 0.5, 3200, 0.35);
+
   } catch (e) {
     console.error('Failed to play notification sound:', e);
   }
 };
 
 // Play notification sound (tries mp3 first, falls back to generated sound)
-const playNotificationSound = async (soundEnabled = true) => {
+const playNotificationSound = async (soundEnabled = true, volume = 0.5) => {
   if (!soundEnabled) return;
 
   try {
     const audio = new Audio('/sounds/notification.mp3');
-    audio.volume = 0.5;
+    audio.volume = volume;
     await audio.play();
   } catch (e) {
     // Fallback to generated sound
-    generateNotificationSound();
+    generateNotificationSound(volume);
   }
+};
+
+// Vibrate device (for mobile)
+const vibrateDevice = (enabled = true) => {
+  if (!enabled || !navigator.vibrate) return;
+  // Pattern: vibrate 200ms, pause 100ms, vibrate 200ms, pause 100ms, vibrate 300ms
+  navigator.vibrate([200, 100, 200, 100, 300]);
 };
 
 // Show browser notification
@@ -76,6 +104,8 @@ const useNotificationStore = create((set, get) => ({
   notifications: [],
   unreadCount: 0,
   soundEnabled: true,
+  soundVolume: 0.5,
+  vibrationEnabled: true,
   browserNotificationsEnabled: true,
   permissionGranted: false,
 
@@ -93,10 +123,14 @@ const useNotificationStore = create((set, get) => ({
       unreadCount: state.unreadCount + 1
     }));
 
-    // Play sound and show browser notification
+    // Play sound, vibrate, and show browser notification
     const state = get();
     if (state.soundEnabled) {
-      playNotificationSound(true);
+      playNotificationSound(true, state.soundVolume);
+    }
+
+    if (state.vibrationEnabled) {
+      vibrateDevice(true);
     }
 
     if (state.browserNotificationsEnabled && state.permissionGranted) {
@@ -149,6 +183,18 @@ const useNotificationStore = create((set, get) => ({
     localStorage.setItem('notification-sound-enabled', JSON.stringify(enabled));
   },
 
+  // Set sound volume (0 to 1)
+  setSoundVolume: (volume) => {
+    set({ soundVolume: Math.max(0, Math.min(1, volume)) });
+    localStorage.setItem('notification-sound-volume', JSON.stringify(volume));
+  },
+
+  // Toggle vibration
+  setVibrationEnabled: (enabled) => {
+    set({ vibrationEnabled: enabled });
+    localStorage.setItem('notification-vibration-enabled', JSON.stringify(enabled));
+  },
+
   // Toggle browser notifications
   setBrowserNotificationsEnabled: (enabled) => {
     set({ browserNotificationsEnabled: enabled });
@@ -163,10 +209,14 @@ const useNotificationStore = create((set, get) => ({
   // Initialize from localStorage
   initialize: async () => {
     const soundEnabled = localStorage.getItem('notification-sound-enabled');
+    const soundVolume = localStorage.getItem('notification-sound-volume');
+    const vibrationEnabled = localStorage.getItem('notification-vibration-enabled');
     const browserEnabled = localStorage.getItem('browser-notifications-enabled');
 
     set({
       soundEnabled: soundEnabled !== null ? JSON.parse(soundEnabled) : true,
+      soundVolume: soundVolume !== null ? JSON.parse(soundVolume) : 0.5,
+      vibrationEnabled: vibrationEnabled !== null ? JSON.parse(vibrationEnabled) : true,
       browserNotificationsEnabled: browserEnabled !== null ? JSON.parse(browserEnabled) : true
     });
 
@@ -184,12 +234,15 @@ const useNotificationStore = create((set, get) => ({
   // Test notification
   testNotification: () => {
     const state = get();
-    playNotificationSound(state.soundEnabled);
+    playNotificationSound(state.soundEnabled, state.soundVolume);
+    if (state.vibrationEnabled) {
+      vibrateDevice(true);
+    }
     if (state.browserNotificationsEnabled) {
-      showBrowserNotification('Test de notification', 'Les notifications fonctionnent correctement !');
+      showBrowserNotification('Test de notification', 'Nouvelle commande de test !');
     }
   }
 }));
 
-export { playNotificationSound, showBrowserNotification, requestNotificationPermission };
+export { playNotificationSound, showBrowserNotification, requestNotificationPermission, vibrateDevice };
 export default useNotificationStore;

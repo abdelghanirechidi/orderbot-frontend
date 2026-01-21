@@ -12,6 +12,7 @@ import {
   Crown,
   Zap,
   MessageCircle,
+  Package,
 } from 'lucide-react';
 import useAuthStore from '../../stores/authStore';
 import useOrdersStore from '../../stores/ordersStore';
@@ -29,17 +30,19 @@ const formatBadgeCount = (count) => {
 const Sidebar = () => {
   const { t } = useTranslation();
   const location = useLocation();
-  const { restaurant, logout } = useAuthStore();
+  const { restaurant, logout, user } = useAuthStore();
 
   const navigation = [
     { name: t('nav.orders'), href: '/app/dashboard', icon: ClipboardList },
     { name: t('nav.menu'), href: '/app/menu', icon: UtensilsCrossed },
     { name: t('nav.stats'), href: '/app/stats', icon: BarChart3 },
+    { name: 'Stock', href: '/app/stock', icon: Package, badge: 'BETA' },
     { name: t('nav.settings'), href: '/app/settings', icon: Settings },
     { name: 'Support', href: '/app/messaging', icon: MessageCircle },
   ];
   const newOrdersCount = useOrdersStore((state) => state.getNewOrdersCount());
   const { unreadCount: unreadMessagesCount, fetchUnreadCount } = useMessagingStore();
+  const showEmailAlert = user && !user.emailVerified;
   const { getPlanCode, getPlanName } = useSubscriptionStore();
 
   // Fetch unread messages count on mount and periodically
@@ -117,6 +120,7 @@ const Sidebar = () => {
           const Icon = item.icon;
           const showOrdersBadge = item.href === '/app/dashboard' && newOrdersCount > 0;
           const showMessagesBadge = item.href === '/app/messaging' && unreadMessagesCount > 0;
+          const showSettingsAlert = item.href === '/app/settings' && showEmailAlert;
           const rawBadgeCount = showOrdersBadge ? newOrdersCount : showMessagesBadge ? unreadMessagesCount : 0;
           const badgeText = formatBadgeCount(rawBadgeCount);
 
@@ -136,13 +140,26 @@ const Sidebar = () => {
                 <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-primary-foreground rounded-r-full" />
               )}
 
-              <Icon className={cn(
-                'w-5 h-5 transition-all duration-300',
-                isActive ? 'text-primary-foreground' : 'group-hover:text-primary group-hover:scale-110'
-              )} />
+              <div className="relative">
+                <Icon className={cn(
+                  'w-5 h-5 transition-all duration-300',
+                  isActive ? 'text-primary-foreground' : 'group-hover:text-primary group-hover:scale-110'
+                )} />
+                {showSettingsAlert && (
+                  <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-amber-500 rounded-full border-2 border-sidebar" />
+                )}
+              </div>
               <span className="flex-1">{item.name}</span>
 
-              {badgeText && (
+              {/* BETA badge */}
+              {item.badge && (
+                <span className="px-1.5 py-0.5 bg-primary/10 text-primary text-[10px] font-bold rounded border border-primary/20">
+                  {item.badge}
+                </span>
+              )}
+
+              {/* Notification badges */}
+              {badgeText && !item.badge && (
                 <span className={cn(
                   'relative flex items-center justify-center min-w-[22px] h-[22px] px-1.5 text-xs font-bold text-white rounded-full shadow-lg',
                   showMessagesBadge

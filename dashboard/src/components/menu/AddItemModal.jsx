@@ -7,6 +7,9 @@ import {
   Plus,
   Trash2,
   GripVertical,
+  Package,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import {
   Dialog,
@@ -19,6 +22,7 @@ import { Input } from '../ui/input';
 import LoadingSpinner from '../common/LoadingSpinner';
 import { capitalize } from '../../utils/formatters';
 import { cn } from '../../utils/cn';
+import * as stockApi from '../../api/stock';
 
 // Sauces communes prédéfinies
 const COMMON_SAUCES = [
@@ -68,6 +72,26 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
   const [customSauce, setCustomSauce] = useState('');
   const [error, setError] = useState(null);
 
+  // Stock ingredients (optional feature)
+  const [stockItems, setStockItems] = useState([]);
+  const [stockIngredientsExpanded, setStockIngredientsExpanded] = useState(false);
+  const [selectedStockIngredients, setSelectedStockIngredients] = useState([]);
+  const [loadingStock, setLoadingStock] = useState(false);
+
+  // Load stock items when modal opens
+  useEffect(() => {
+    if (open) {
+      loadStockItems();
+    }
+  }, [open]);
+
+  // Load linked stock ingredients if editing
+  useEffect(() => {
+    if (open && editItem && stockIngredientsExpanded) {
+      loadLinkedIngredients();
+    }
+  }, [open, editItem, stockIngredientsExpanded]);
+
   // Reset form when modal opens or editItem changes
   useEffect(() => {
     if (open) {
@@ -102,6 +126,7 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
       setError(null);
       setCustomIngredient('');
       setCustomSauce('');
+      setSelectedStockIngredients([]);
     }
   }, [open, editItem]);
 
@@ -170,6 +195,93 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
     }
   };
 
+  // Stock ingredients management
+  const loadStockItems = async () => {
+    try {
+      setLoadingStock(true);
+      const items = await stockApi.getStockItems();
+      setStockItems(items);
+    } catch (err) {
+      // Silently fail - stock is optional
+      console.log('Stock not available:', err);
+    } finally {
+      setLoadingStock(false);
+    }
+  };
+
+  const loadLinkedIngredients = async () => {
+    if (!editItem?.id) return;
+    try {
+      const links = await stockApi.getMenuItemIngredients(editItem.id);
+      setSelectedStockIngredients(
+        links.map((link) => ({
+          stockItemId: link.stockItem.id,
+          name: link.stockItem.name,
+          unit: link.stockItem.unit,
+          quantityNeeded: link.quantityNeeded,
+        }))
+      );
+    } catch (err) {
+      console.log('Error loading linked ingredients:', err);
+    }
+  };
+
+  const addStockIngredient = (stockItem) => {
+    if (!selectedStockIngredients.find((i) => i.stockItemId === stockItem.id)) {
+      setSelectedStockIngredients([
+        ...selectedStockIngredients,
+        {
+          stockItemId: stockItem.id,
+          name: stockItem.name,
+          unit: stockItem.unit,
+          quantityNeeded: 1,
+        },
+      ]);
+    }
+  };
+
+  const updateIngredientQuantity = (stockItemId, quantity) => {
+    setSelectedStockIngredients(
+      selectedStockIngredients.map((ing) =>
+        ing.stockItemId === stockItemId ? { ...ing, quantityNeeded: quantity } : ing
+      )
+    );
+  };
+
+  const removeStockIngredient = (stockItemId) => {
+    setSelectedStockIngredients(
+      selectedStockIngredients.filter((ing) => ing.stockItemId !== stockItemId)
+    );
+  };
+
+  const saveStockIngredients = async (menuItemId) => {
+    try {
+      // Remove all existing links first if editing
+      if (editItem) {
+        const existing = await stockApi.getMenuItemIngredients(menuItemId);
+        await Promise.all(
+          existing.map((link) =>
+            stockApi.removeIngredientFromMenuItem(menuItemId, link.stockItem.id)
+          )
+        );
+      }
+
+      // Add new links if any
+      if (selectedStockIngredients.length > 0) {
+        await Promise.all(
+          selectedStockIngredients.map((ing) =>
+            stockApi.linkIngredientToMenuItem(menuItemId, {
+              stockItemId: ing.stockItemId,
+              quantityNeeded: parseFloat(ing.quantityNeeded),
+            })
+          )
+        );
+      }
+    } catch (err) {
+      console.error('Error saving stock ingredients:', err);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
@@ -192,7 +304,13 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
         submitData.sauces = selectedSauces;
       }
 
-      await onSubmit(submitData, isEditing ? editItem.id : null);
+      const result = await onSubmit(submitData, isEditing ? editItem.id : null);
+
+      // Save stock ingredients (or remove them if editing)
+      if (result && (selectedStockIngredients.length > 0 || isEditing)) {
+        await saveStockIngredients(result.id);
+      }
+
       onClose();
     } catch (err) {
       setError(err.response?.data?.error || `Erreur lors de ${isEditing ? 'la modification' : 'la création'}`);
@@ -479,6 +597,109 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
               </p>
             </div>
           )}
+
+          {/* Stock ingredients (optional BETA feature) */}
+          <div className="space-y-3 pt-4 border-t">
+            <button
+              type="button"
+              onClick={() => setStockIngredientsExpanded(!stockIngredientsExpanded)}
+              className="flex items-center gap-2 w-full text-left text-sm font-medium hover:text-primary transition-colors"
+            >
+              <Package className="w-4 h-4" />
+              <span>Ingrédients Stock (optionnel)</span>
+              <span className="px-1.5 py-0.5 bg-primary/10 text-primary text-[10px] font-bold rounded border border-primary/20">
+                BETA
+              </span>
+              {stockIngredientsExpanded ? (
+                <ChevronUp className="w-4 h-4 ml-auto" />
+              ) : (
+                <ChevronDown className="w-4 h-4 ml-auto" />
+              )}
+            </button>
+
+            {stockIngredientsExpanded && (
+              <div className="space-y-3 pl-6">
+                {stockItems.length === 0 ? (
+                  <div className="p-4 bg-muted/50 rounded-lg text-center">
+                    <Package className="w-8 h-8 mx-auto mb-2 text-muted-foreground/50" />
+                    <p className="text-sm text-muted-foreground mb-1">
+                      Aucun ingrédient de stock disponible
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Créez d'abord des articles dans <strong>Stock</strong> pour les lier à vos plats
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-xs text-muted-foreground">
+                      Liez ce plat aux ingrédients de votre stock pour suivre automatiquement les quantités.
+                    </p>
+
+                    {/* Selected stock ingredients */}
+                    {selectedStockIngredients.length > 0 && (
+                    <div className="space-y-2">
+                      {selectedStockIngredients.map((ing) => (
+                        <div
+                          key={ing.stockItemId}
+                          className="flex items-center gap-2 p-2 bg-muted/50 rounded-lg"
+                        >
+                          <span className="flex-1 text-sm">{ing.name}</span>
+                          <Input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={ing.quantityNeeded}
+                            onChange={(e) =>
+                              updateIngredientQuantity(ing.stockItemId, e.target.value)
+                            }
+                            className="w-20 h-8 text-sm"
+                          />
+                          <span className="text-xs text-muted-foreground w-12">
+                            {ing.unit}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => removeStockIngredient(ing.stockItemId)}
+                            className="p-1.5 hover:bg-destructive/10 rounded-lg transition-colors"
+                          >
+                            <X className="w-4 h-4 text-destructive" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Available stock items */}
+                  <div className="space-y-2">
+                    <label className="text-xs font-medium text-muted-foreground">
+                      Ajouter un ingrédient :
+                    </label>
+                    <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto">
+                      {stockItems
+                        .filter(
+                          (item) =>
+                            !selectedStockIngredients.find(
+                              (si) => si.stockItemId === item.id
+                            )
+                        )
+                        .map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => addStockIngredient(item)}
+                            className="flex items-center gap-2 p-2 text-left text-sm bg-card border border-border rounded-lg hover:bg-muted/50 transition-colors"
+                          >
+                            <Package className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                            <span className="truncate">{item.name}</span>
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
 
           {error && (
             <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-md">

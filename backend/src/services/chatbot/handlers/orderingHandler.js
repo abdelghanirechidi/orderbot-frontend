@@ -1,4 +1,5 @@
 const { sessionHelpers } = require('../../../config/redis');
+const { sendButtonMessage } = require('../../../config/whatsapp');
 const { STATES } = require('../states');
 
 // Constantes de validation
@@ -231,18 +232,24 @@ const formatCart = (cart) => {
   });
 
   text += '\n━━━━━━━━━━━━━━━━━━\n';
-  text += `💰 *Total: ${total.toFixed(2)}€*\n\n`;
-  text += '📝 Repondez:\n';
-  text += '   ✅ *oui* pour valider\n';
-  text += '   ❌ *non* pour modifier\n';
-  text += '   ➕ Ajoutez des numeros pour completer';
+  text += `💰 *Total: ${total.toFixed(2)}€*`;
 
-  return text;
+  return { text, total };
 };
 
 const orderingHandler = async (session, message, context) => {
-  const { sendMessage } = context;
-  const text = message.trim();
+  const { sendMessage, interactiveData } = context;
+  let text = message.trim();
+
+  // Handle interactive list reply (from WhatsApp List Message)
+  if (interactiveData?.type === 'list_reply') {
+    const listReplyId = interactiveData.list_reply?.id || '';
+    // Extract item number from ID (e.g., "item_5" -> "5")
+    const match = listReplyId.match(/^item_(\d+)$/);
+    if (match) {
+      text = match[1]; // Use just the number for processing
+    }
+  }
 
   // Check if message contains numbers (order attempt)
   if (/\d/.test(text)) {
@@ -324,7 +331,8 @@ const orderingHandler = async (session, message, context) => {
       session.state = STATES.CONFIRMING_CART;
       await sessionHelpers.saveSession(session);
 
-      let response = formatCart(session.cart);
+      const { text: cartText, total } = formatCart(session.cart);
+      let response = cartText;
 
       // Add warnings if any
       if (warnings.length > 0) {
@@ -336,7 +344,18 @@ const orderingHandler = async (session, message, context) => {
         response = `❌ ${errors.join(', ')}\n\n` + response;
       }
 
-      await sendMessage(session.phone, response);
+      // Send cart with interactive buttons
+      const { waPhoneNumberId, waAccessToken } = context;
+      await sendButtonMessage(
+        session.phone,
+        response,
+        [
+          { id: 'confirm_yes', title: '✅ Valider' },
+          { id: 'confirm_no', title: '❌ Modifier' },
+        ],
+        waPhoneNumberId,
+        waAccessToken
+      );
     } else {
       await sendMessage(session.phone, '🛒 Votre panier est vide.\n\n📝 Entrez les numeros des articles pour commander.\n\n💡 *Exemples:*\n• _1, 2, 3_ (articles 1, 2 et 3)\n• _1x3_ (3 fois l\'article 1)');
     }

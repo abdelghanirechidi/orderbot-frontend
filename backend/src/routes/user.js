@@ -4,6 +4,7 @@ const prisma = require('../config/database');
 const emailService = require('../services/emailService');
 const stripeService = require('../services/stripeService');
 const { authenticateToken } = require('../middleware/auth');
+const { compressBase64 } = require('../utils/imageCompressor');
 
 // Max avatar size: 2MB
 const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
@@ -103,6 +104,102 @@ router.get('/profile', authenticateToken, async (req, res, next) => {
     res.json({
       status: 'success',
       user,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Mettre à jour le profil (firstName, lastName, phone)
+router.patch('/profile', authenticateToken, async (req, res, next) => {
+  try {
+    const { firstName, lastName, phone } = req.body;
+
+    const updateData = {};
+    if (firstName !== undefined) updateData.firstName = firstName.trim() || null;
+    if (lastName !== undefined) updateData.lastName = lastName.trim() || null;
+    if (phone !== undefined) updateData.phone = phone.trim() || null;
+
+    if (Object.keys(updateData).length === 0) {
+      return res.status(400).json({
+        status: 'error',
+        error: 'Aucune donnée à mettre à jour',
+      });
+    }
+
+    const user = await prisma.user.update({
+      where: { id: req.user.id },
+      data: updateData,
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        phone: true,
+      },
+    });
+
+    res.json({
+      status: 'success',
+      message: 'Profil mis à jour',
+      user,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Changer le mot de passe
+router.patch('/password', authenticateToken, async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({
+        status: 'error',
+        error: 'Mot de passe actuel et nouveau mot de passe requis',
+      });
+    }
+
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        status: 'error',
+        error: 'Le nouveau mot de passe doit contenir au moins 8 caractères',
+      });
+    }
+
+    // Récupérer l'utilisateur avec le mot de passe
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id },
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        status: 'error',
+        error: 'Utilisateur non trouvé',
+      });
+    }
+
+    // Vérifier le mot de passe actuel
+    const bcrypt = require('bcrypt');
+    const isValidPassword = await bcrypt.compare(currentPassword, user.password);
+
+    if (!isValidPassword) {
+      return res.status(401).json({
+        status: 'error',
+        error: 'Mot de passe actuel incorrect',
+      });
+    }
+
+    // Hasher et sauvegarder le nouveau mot de passe
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await prisma.user.update({
+      where: { id: req.user.id },
+      data: { password: hashedPassword },
+    });
+
+    res.json({
+      status: 'success',
+      message: 'Mot de passe mis à jour avec succès',
     });
   } catch (error) {
     next(error);
@@ -262,16 +359,24 @@ router.post('/avatar', authenticateToken, async (req, res, next) => {
       });
     }
 
-    // Save base64 image to database
+    // Compress the image before saving
+    const compressedImage = await compressBase64(imageData, {
+      maxWidth: 400,
+      maxHeight: 400,
+      quality: 75,
+      format: 'jpeg',
+    });
+
+    // Save compressed image to database
     await prisma.user.update({
       where: { id: req.user.id },
-      data: { avatarData: imageData },
+      data: { avatarData: compressedImage },
     });
 
     res.json({
       status: 'success',
       message: 'Photo de profil mise à jour',
-      avatarData: imageData,
+      avatarData: compressedImage,
     });
   } catch (error) {
     next(error);

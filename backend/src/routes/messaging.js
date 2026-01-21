@@ -3,11 +3,12 @@ const router = express.Router();
 const multer = require('multer');
 const prisma = require('../config/database');
 const { authenticateToken } = require('../middleware/auth');
+const { compressChatImage } = require('../utils/imageCompressor');
 
-// Configure multer for memory storage (we'll convert to base64)
+// Configure multer for memory storage (we'll compress before saving)
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 2 * 1024 * 1024 }, // 2MB limit for base64
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit (will be compressed)
   fileFilter: (req, file, cb) => {
     const allowedTypes = /jpeg|jpg|png|gif|webp/;
     const mimetype = allowedTypes.test(file.mimetype);
@@ -18,18 +19,17 @@ const upload = multer({
   }
 });
 
-// Convert buffer to base64 data URL
-const bufferToBase64 = (buffer, mimetype) => {
-  return `data:${mimetype};base64,${buffer.toString('base64')}`;
-};
-
 // Get or create conversation for current restaurant
 router.get('/conversation', authenticateToken, async (req, res) => {
   try {
     const restaurantId = req.user.restaurantId;
 
-    let conversation = await prisma.conversation.findUnique({
-      where: { restaurantId },
+    // Find OPEN conversation first
+    let conversation = await prisma.conversation.findFirst({
+      where: {
+        restaurantId,
+        status: 'OPEN',
+      },
       include: {
         messages: {
           orderBy: { createdAt: 'asc' },
@@ -38,7 +38,7 @@ router.get('/conversation', authenticateToken, async (req, res) => {
       },
     });
 
-    // Créer la conversation si elle n'existe pas
+    // If no OPEN conversation, create a new one
     if (!conversation) {
       conversation = await prisma.conversation.create({
         data: {
@@ -74,19 +74,26 @@ router.post('/send', authenticateToken, upload.single('image'), async (req, res)
     const { content } = req.body;
     const restaurantId = req.user.restaurantId;
 
-    // Convert image to base64 if present
-    const imageData = req.file ? bufferToBase64(req.file.buffer, req.file.mimetype) : null;
+    // Compress and convert image to base64 if present
+    let imageData = null;
+    if (req.file) {
+      imageData = await compressChatImage(req.file.buffer, req.file.mimetype);
+    }
 
     if (!content?.trim() && !imageData) {
       return res.status(400).json({ error: 'Message ou image requis' });
     }
 
-    // Get or create conversation
-    let conversation = await prisma.conversation.findUnique({
-      where: { restaurantId },
+    // Find OPEN conversation first
+    let conversation = await prisma.conversation.findFirst({
+      where: {
+        restaurantId,
+        status: 'OPEN',
+      },
       include: { restaurant: true },
     });
 
+    // If no OPEN conversation, create a new one
     if (!conversation) {
       conversation = await prisma.conversation.create({
         data: {
@@ -108,12 +115,11 @@ router.post('/send', authenticateToken, upload.single('image'), async (req, res)
       },
     });
 
-    // Update conversation lastMessageAt and reopen if closed
+    // Update conversation lastMessageAt
     await prisma.conversation.update({
       where: { id: conversation.id },
       data: {
         lastMessageAt: new Date(),
-        status: 'OPEN',
       },
     });
 
@@ -135,13 +141,16 @@ router.post('/send', authenticateToken, upload.single('image'), async (req, res)
   }
 });
 
-// Get unread count for restaurant
+// Get unread count for restaurant (only from OPEN conversations)
 router.get('/unread', authenticateToken, async (req, res) => {
   try {
     const restaurantId = req.user.restaurantId;
 
-    const conversation = await prisma.conversation.findUnique({
-      where: { restaurantId },
+    const conversation = await prisma.conversation.findFirst({
+      where: {
+        restaurantId,
+        status: 'OPEN',
+      },
     });
 
     if (!conversation) {
@@ -163,14 +172,14 @@ router.get('/unread', authenticateToken, async (req, res) => {
   }
 });
 
-// Upload image only (returns base64)
+// Upload image only (returns compressed base64)
 router.post('/upload-image', authenticateToken, upload.single('image'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'Image requise' });
     }
 
-    const imageData = bufferToBase64(req.file.buffer, req.file.mimetype);
+    const imageData = await compressChatImage(req.file.buffer, req.file.mimetype);
     res.json({ imageData });
   } catch (error) {
     console.error('Upload image error:', error);

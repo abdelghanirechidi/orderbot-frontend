@@ -3,16 +3,28 @@ const orderService = require('../../orderService');
 const { STATES, PAYMENT_METHODS } = require('../states');
 
 const paymentHandler = async (session, message, context) => {
-  const { sendMessage, socketService, restaurant } = context;
+  const { sendMessage, socketService, restaurant, interactiveData } = context;
   const text = message.toLowerCase().trim();
 
   let paymentMethod = null;
 
-  // Check payment method
-  if (PAYMENT_METHODS.CASH.some((p) => text.includes(p))) {
-    paymentMethod = 'CASH';
-  } else if (PAYMENT_METHODS.CARD.some((p) => text.includes(p))) {
-    paymentMethod = 'CARD';
+  // Handle interactive button reply (from WhatsApp Button Message)
+  if (interactiveData?.type === 'button_reply') {
+    const buttonId = interactiveData.button_reply?.id || '';
+    if (buttonId === 'payment_cash') {
+      paymentMethod = 'CASH';
+    } else if (buttonId === 'payment_card') {
+      paymentMethod = 'CARD';
+    }
+  }
+
+  // Check payment method from text if not already set
+  if (!paymentMethod) {
+    if (PAYMENT_METHODS.CASH.some((p) => text.includes(p))) {
+      paymentMethod = 'CASH';
+    } else if (PAYMENT_METHODS.CARD.some((p) => text.includes(p))) {
+      paymentMethod = 'CARD';
+    }
   }
 
   if (!paymentMethod) {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Plus, UtensilsCrossed, FolderPlus, Pencil, Trash2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Plus, UtensilsCrossed, FolderPlus, Pencil, Trash2, Tv, ExternalLink } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import {
@@ -18,6 +19,7 @@ import { capitalize } from '../utils/formatters';
 import * as menuApi from '../api/menu';
 
 const MenuPage = () => {
+  const navigate = useNavigate();
   const {
     items,
     categories,
@@ -209,7 +211,19 @@ const MenuPage = () => {
             {categories.length} catégorie{categories.length > 1 ? 's' : ''}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap justify-end">
+          {/* TV Display Button */}
+          <Button
+            variant="outline"
+            onClick={() => navigate('/menu-tv')}
+            className="relative overflow-hidden group bg-gradient-to-r from-slate-900 to-slate-800 border-slate-700 hover:border-orange-500/50 text-white hover:text-white"
+            disabled={items.length === 0}
+          >
+            <div className="absolute inset-0 bg-gradient-to-r from-orange-500/20 to-amber-500/20 opacity-0 group-hover:opacity-100 transition-opacity" />
+            <Tv className="w-4 h-4 mr-2 text-orange-400" />
+            <span className="relative">Affichage TV</span>
+            <ExternalLink className="w-3 h-3 ml-1.5 opacity-50" />
+          </Button>
           <Button variant="outline" onClick={() => handleOpenCategoryModal()}>
             <FolderPlus className="w-4 h-4 mr-2" />
             Catégorie

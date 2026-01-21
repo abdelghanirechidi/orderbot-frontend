@@ -391,7 +391,7 @@ const getCategoryEmoji = (categoryName) => {
 // Capitalize first letter
 const capitalize = (str) => str.charAt(0).toUpperCase() + str.slice(1);
 
-// Get formatted menu for WhatsApp
+// Get formatted menu for WhatsApp (text-based - legacy)
 const getFormattedMenu = async (restaurantId) => {
   const categories = await prisma.category.findMany({
     where: {
@@ -462,6 +462,89 @@ const getFormattedMenu = async (restaurantId) => {
   return { menuText, itemMap };
 };
 
+// Get menu formatted as WhatsApp List Message sections
+const getMenuListSections = async (restaurantId) => {
+  const categories = await prisma.category.findMany({
+    where: {
+      restaurantId,
+      isActive: true,
+    },
+    include: {
+      menuItems: {
+        where: { isAvailable: true },
+        orderBy: { displayOrder: 'asc' },
+      },
+    },
+    orderBy: { displayOrder: 'asc' },
+  });
+
+  const sections = [];
+  const itemMap = {};
+  let itemNumber = 1;
+
+  for (const category of categories) {
+    if (category.menuItems.length === 0) continue;
+
+    const emoji = getCategoryEmoji(category.name);
+    const rows = [];
+
+    for (const item of category.menuItems) {
+      const parsedItem = parseItemJsonFields(item);
+      const price = parseFloat(parsedItem.price).toFixed(2);
+      const itemName = capitalize(parsedItem.name);
+
+      // WhatsApp List Message row limits:
+      // - title: max 24 chars
+      // - description: max 72 chars
+      const composableIndicator = parsedItem.isComposable ? '👨‍🍳 ' : '';
+      const title = `${composableIndicator}${itemName}`.substring(0, 24);
+
+      let description = `${price}€`;
+      if (parsedItem.description && parsedItem.description.length > 0) {
+        const desc = parsedItem.description.substring(0, 65);
+        description = `${desc} - ${price}€`.substring(0, 72);
+      }
+
+      rows.push({
+        id: `item_${itemNumber}`,
+        title,
+        description,
+      });
+
+      itemMap[itemNumber] = parsedItem;
+      itemNumber++;
+    }
+
+    // WhatsApp allows max 10 rows per section
+    if (rows.length > 10) {
+      // Split into multiple sections if needed
+      let sectionIndex = 1;
+      for (let i = 0; i < rows.length; i += 10) {
+        const chunk = rows.slice(i, i + 10);
+        const sectionTitle = rows.length > 10
+          ? `${emoji} ${category.name} (${sectionIndex})`.substring(0, 24)
+          : `${emoji} ${category.name}`.substring(0, 24);
+
+        sections.push({
+          title: sectionTitle,
+          rows: chunk,
+        });
+        sectionIndex++;
+      }
+    } else {
+      sections.push({
+        title: `${emoji} ${category.name}`.substring(0, 24),
+        rows,
+      });
+    }
+  }
+
+  // WhatsApp allows max 10 sections - truncate if needed
+  const truncatedSections = sections.slice(0, 10);
+
+  return { sections: truncatedSections, itemMap };
+};
+
 module.exports = {
   getItems,
   createItem,
@@ -473,4 +556,5 @@ module.exports = {
   updateCategory,
   deleteCategory,
   getFormattedMenu,
+  getMenuListSections,
 };

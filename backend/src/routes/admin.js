@@ -5,13 +5,14 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const multer = require('multer');
 const logService = require('../services/logService');
+const { compressChatImage } = require('../utils/imageCompressor');
 
 const prisma = new PrismaClient();
 
-// Configure multer for memory storage (we'll convert to base64)
+// Configure multer for memory storage (we'll compress before saving)
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 2 * 1024 * 1024 }, // 2MB limit for base64
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit (will be compressed)
   fileFilter: (req, file, cb) => {
     const allowedTypes = /jpeg|jpg|png|gif|webp/;
     const mimetype = allowedTypes.test(file.mimetype);
@@ -21,11 +22,6 @@ const upload = multer({
     cb(new Error('Seules les images sont autorisées'));
   }
 });
-
-// Convert buffer to base64 data URL
-const bufferToBase64 = (buffer, mimetype) => {
-  return `data:${mimetype};base64,${buffer.toString('base64')}`;
-};
 
 // Middleware to verify super admin token
 const verifySuperAdmin = async (req, res, next) => {
@@ -212,8 +208,6 @@ router.get('/restaurants/:id', verifySuperAdmin, async (req, res) => {
         },
         settings: {
           select: {
-            whatsappPhoneNumberId: true,
-            whatsappBusinessAccountId: true,
             deliveryEnabled: true,
             pickupEnabled: true,
           },
@@ -250,9 +244,10 @@ router.get('/restaurants/:id', verifySuperAdmin, async (req, res) => {
       ...restaurant,
       recentOrders,
       totalRevenue: revenue._sum.total || 0,
+      // WhatsApp config is stored on Restaurant model directly
       whatsapp: {
-        phoneNumberId: restaurant.settings?.whatsappPhoneNumberId || '',
-        businessAccountId: restaurant.settings?.whatsappBusinessAccountId || '',
+        phoneNumberId: restaurant.whatsappPhoneNumberId || '',
+        businessAccountId: restaurant.whatsappBusinessAccountId || '',
       },
     });
   } catch (error) {
@@ -717,7 +712,12 @@ router.get('/conversations/:id', verifySuperAdmin, async (req, res) => {
 router.post('/conversations/:id/send', verifySuperAdmin, upload.single('image'), async (req, res) => {
   try {
     const { content } = req.body;
-    const imageData = req.file ? bufferToBase64(req.file.buffer, req.file.mimetype) : null;
+
+    // Compress and convert image to base64 if present
+    let imageData = null;
+    if (req.file) {
+      imageData = await compressChatImage(req.file.buffer, req.file.mimetype);
+    }
 
     if (!content?.trim() && !imageData) {
       return res.status(400).json({ error: 'Message ou image requis' });
@@ -790,12 +790,59 @@ router.patch('/conversations/:id/status', verifySuperAdmin, async (req, res) => 
       return res.status(400).json({ error: 'Statut invalide' });
     }
 
+    // When closing, we actually archive the conversation so the client gets a fresh one next time
+    const finalStatus = status === 'CLOSED' ? 'ARCHIVED' : status;
+
     const conversation = await prisma.conversation.update({
       where: { id: req.params.id },
-      data: { status },
+      data: { status: finalStatus },
+      include: { restaurant: true },
     });
 
-    res.json(conversation);
+    // Create a system message when closing the ticket
+    let closingMessage = null;
+    if (status === 'CLOSED') {
+      closingMessage = await prisma.message.create({
+        data: {
+          conversationId: conversation.id,
+          content: '✅ Merci, le ticket est résolu. Pour réouvrir le ticket, veuillez envoyer un nouveau message.',
+          isFromAdmin: true,
+          senderId: req.admin.id,
+        },
+      });
+
+      // Update lastMessageAt
+      await prisma.conversation.update({
+        where: { id: conversation.id },
+        data: { lastMessageAt: new Date() },
+      });
+    }
+
+    // Emit socket event to notify the restaurant user
+    const io = req.app.get('io');
+    if (io) {
+      // Send the closing message to the restaurant
+      if (closingMessage) {
+        io.to(`restaurant_${conversation.restaurantId}`).emit('new_admin_message', {
+          conversationId: conversation.id,
+          message: closingMessage,
+        });
+      }
+
+      // Emit conversation_closed event with reset flag
+      if (status === 'CLOSED' || status === 'ARCHIVED') {
+        io.to(`restaurant_${conversation.restaurantId}`).emit('conversation_closed', {
+          conversationId: conversation.id,
+          status: finalStatus,
+          shouldReset: status === 'CLOSED', // Tell frontend to reset/reload conversation
+          message: status === 'CLOSED'
+            ? 'Ticket résolu - Nouvelle conversation disponible'
+            : 'Conversation archivée',
+        });
+      }
+    }
+
+    res.json({ ...conversation, closingMessage, shouldReset: status === 'CLOSED' });
   } catch (error) {
     console.error('Update conversation status error:', error);
     res.status(500).json({ error: 'Erreur serveur' });
@@ -811,23 +858,43 @@ router.patch('/restaurants/:id/whatsapp', verifySuperAdmin, async (req, res) => 
 
     const restaurant = await prisma.restaurant.findUnique({
       where: { id: req.params.id },
+      include: {
+        subscription: {
+          include: { plan: true },
+        },
+      },
     });
 
     if (!restaurant) {
       return res.status(404).json({ error: 'Restaurant non trouve' });
     }
 
-    // Update the restaurant settings
-    const updatedSettings = await prisma.restaurantSettings.upsert({
-      where: { restaurantId: req.params.id },
-      update: {
-        whatsappPhoneNumberId: phoneNumberId || null,
-        whatsappBusinessAccountId: businessAccountId || null,
-      },
-      create: {
-        restaurantId: req.params.id,
-        whatsappPhoneNumberId: phoneNumberId || null,
-        whatsappBusinessAccountId: businessAccountId || null,
+    // Verify PRO or ULTRA plan
+    const planCode = restaurant.subscription?.plan?.code;
+    if (planCode !== 'PRO' && planCode !== 'ULTRA') {
+      return res.status(403).json({ error: 'Plan PRO ou ULTRA requis pour la configuration WhatsApp' });
+    }
+
+    // Check if phoneNumberId is already used by another restaurant
+    if (phoneNumberId) {
+      const existingRestaurant = await prisma.restaurant.findFirst({
+        where: {
+          whatsappPhoneNumberId: phoneNumberId,
+          NOT: { id: req.params.id },
+        },
+      });
+
+      if (existingRestaurant) {
+        return res.status(400).json({ error: 'Ce Phone Number ID est déjà utilisé par un autre restaurant' });
+      }
+    }
+
+    // Update the restaurant directly (WhatsApp fields are on Restaurant model)
+    const updatedRestaurant = await prisma.restaurant.update({
+      where: { id: req.params.id },
+      data: {
+        whatsappPhoneNumberId: phoneNumberId?.trim() || null,
+        whatsappBusinessAccountId: businessAccountId?.trim() || null,
       },
     });
 
@@ -841,8 +908,8 @@ router.patch('/restaurants/:id/whatsapp', verifySuperAdmin, async (req, res) => 
 
     res.json({
       message: 'Configuration WhatsApp mise à jour',
-      phoneNumberId: updatedSettings.whatsappPhoneNumberId,
-      businessAccountId: updatedSettings.whatsappBusinessAccountId,
+      phoneNumberId: updatedRestaurant.whatsappPhoneNumberId,
+      businessAccountId: updatedRestaurant.whatsappBusinessAccountId,
     });
   } catch (error) {
     console.error('Update WhatsApp config error:', error);

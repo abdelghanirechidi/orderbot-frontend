@@ -26,6 +26,7 @@ const adminRoutes = require('./routes/admin');
 const stripeRoutes = require('./routes/stripe');
 const userRoutes = require('./routes/user');
 const messagingRoutes = require('./routes/messaging');
+const stockRoutes = require('./routes/stock');
 
 const app = express();
 const server = http.createServer(app);
@@ -137,9 +138,7 @@ app.use('/api/stripe/webhook', express.raw({ type: 'application/json' }));
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 
-// Serve uploaded files
-const path = require('path');
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+// Note: Uploads are now stored as base64 in the database, no static file serving needed
 
 // Request logging
 app.use((req, res, next) => {
@@ -161,6 +160,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/stripe', stripeRoutes);
 app.use('/api/user', userRoutes);
 app.use('/api/messaging', messagingRoutes);
+app.use('/api/stock', stockRoutes);
 
 // 404 handler
 app.use((req, res) => {

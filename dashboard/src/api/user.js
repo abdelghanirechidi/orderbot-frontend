@@ -24,6 +24,18 @@ export const getProfile = async () => {
   return response.data;
 };
 
+// Mettre à jour le profil (firstName, lastName, phone)
+export const updateProfile = async (data) => {
+  const response = await client.patch('/user/profile', data);
+  return response.data;
+};
+
+// Changer le mot de passe
+export const changePassword = async (currentPassword, newPassword) => {
+  const response = await client.patch('/user/password', { currentPassword, newPassword });
+  return response.data;
+};
+
 // Modifier l'email (reset la vérification)
 export const updateEmail = async (email) => {
   const response = await client.patch('/user/email', { email });

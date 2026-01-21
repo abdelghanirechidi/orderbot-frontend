@@ -16,10 +16,10 @@ const cleanupOldConversations = async () => {
     const cutoffDate = new Date();
     cutoffDate.setDate(cutoffDate.getDate() - CONVERSATION_RETENTION_DAYS);
 
-    // Find conversations that have been closed for more than 7 days
+    // Find conversations that have been closed or archived for more than 7 days
     const oldConversations = await prisma.conversation.findMany({
       where: {
-        status: 'CLOSED',
+        status: { in: ['CLOSED', 'ARCHIVED'] },
         updatedAt: {
           lt: cutoffDate,
         },

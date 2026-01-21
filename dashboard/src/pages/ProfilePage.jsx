@@ -118,19 +118,31 @@ const ProfilePage = () => {
     setSaveSuccess(false);
 
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      // Update profile (firstName, lastName, phone)
+      const profileData = {
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        phone: formData.phone,
+      };
+      await userApi.updateProfile(profileData);
+
+      // Update email separately if changed (resets verification)
+      if (formData.email !== user?.email) {
+        await userApi.updateEmail(formData.email);
+      }
 
       // Update user in store
       setUser({
         ...user,
         ...formData,
+        emailVerified: formData.email !== user?.email ? false : user?.emailVerified,
       });
 
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (error) {
       console.error('Failed to update profile:', error);
+      alert(error.response?.data?.error || 'Erreur lors de la mise à jour du profil');
     } finally {
       setIsSaving(false);
     }
@@ -145,15 +157,14 @@ const ProfilePage = () => {
       return;
     }
 
-    if (passwordData.newPassword.length < 6) {
-      setPasswordError('Le mot de passe doit contenir au moins 6 caracteres');
+    if (passwordData.newPassword.length < 8) {
+      setPasswordError('Le mot de passe doit contenir au moins 8 caractères');
       return;
     }
 
     setIsChangingPassword(true);
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await userApi.changePassword(passwordData.currentPassword, passwordData.newPassword);
 
       setPasswordData({
         currentPassword: '',
@@ -161,9 +172,10 @@ const ProfilePage = () => {
         confirmPassword: '',
       });
 
-      alert('Mot de passe modifie avec succes !');
+      alert('Mot de passe modifié avec succès !');
     } catch (error) {
-      setPasswordError('Erreur lors du changement de mot de passe');
+      console.error('Failed to change password:', error);
+      setPasswordError(error.response?.data?.error || 'Erreur lors du changement de mot de passe');
     } finally {
       setIsChangingPassword(false);
     }
@@ -177,20 +189,21 @@ const ProfilePage = () => {
   const initials = `${formData.firstName?.[0] || ''}${formData.lastName?.[0] || ''}`.toUpperCase() || 'U';
 
   return (
-    <div className="pb-20 lg:pb-0">
-      <div className="max-w-2xl mx-auto space-y-6">
+    <div className="pb-24 lg:pb-0 px-0 sm:px-0">
+      <div className="max-w-2xl mx-auto space-y-4 sm:space-y-6">
         {/* Profile header with photo */}
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex flex-col sm:flex-row items-center gap-6">
+        <Card className="overflow-hidden">
+          <CardContent className="p-4 sm:p-6">
+            <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
               {/* Profile image */}
-              <div className="relative group">
+              <div className="relative group shrink-0">
                 <div
                   onClick={handleImageClick}
                   className={cn(
-                    'w-28 h-28 rounded-full flex items-center justify-center cursor-pointer transition-all',
+                    'w-24 h-24 sm:w-28 sm:h-28 rounded-2xl sm:rounded-full flex items-center justify-center cursor-pointer transition-all',
                     'bg-gradient-to-br from-primary to-primary/80',
                     'group-hover:scale-105 group-hover:shadow-xl group-hover:shadow-primary/25',
+                    'ring-4 ring-background shadow-lg',
                     avatarLoading && 'opacity-50'
                   )}
                 >
@@ -200,10 +213,10 @@ const ProfilePage = () => {
                     <img
                       src={avatarData}
                       alt="Profile"
-                      className="w-full h-full object-cover rounded-full"
+                      className="w-full h-full object-cover rounded-2xl sm:rounded-full"
                     />
                   ) : (
-                    <span className="text-3xl font-bold text-primary-foreground">
+                    <span className="text-2xl sm:text-3xl font-bold text-primary-foreground">
                       {initials}
                     </span>
                   )}
@@ -212,7 +225,7 @@ const ProfilePage = () => {
                   type="button"
                   onClick={handleImageClick}
                   disabled={avatarLoading}
-                  className="absolute bottom-0 right-0 p-2 rounded-full bg-background border-2 border-border shadow-lg hover:bg-muted transition-colors disabled:opacity-50"
+                  className="absolute -bottom-1 -right-1 sm:bottom-0 sm:right-0 p-2 rounded-full bg-background border-2 border-border shadow-lg hover:bg-muted transition-colors disabled:opacity-50"
                 >
                   <Camera className="w-4 h-4" />
                 </button>
@@ -220,7 +233,7 @@ const ProfilePage = () => {
                   <button
                     type="button"
                     onClick={handleDeleteAvatar}
-                    className="absolute bottom-0 left-0 p-2 rounded-full bg-destructive border-2 border-background shadow-lg hover:bg-destructive/90 transition-colors"
+                    className="absolute -bottom-1 -left-1 sm:bottom-0 sm:left-0 p-2 rounded-full bg-destructive border-2 border-background shadow-lg hover:bg-destructive/90 transition-colors"
                   >
                     <Trash2 className="w-4 h-4 text-destructive-foreground" />
                   </button>
@@ -233,21 +246,21 @@ const ProfilePage = () => {
                   className="hidden"
                 />
               </div>
-              {avatarError && (
-                <p className="text-sm text-destructive mt-2">{avatarError}</p>
-              )}
 
               {/* User info */}
-              <div className="text-center sm:text-left flex-1">
-                <h2 className="text-2xl font-bold">
+              <div className="text-center sm:text-left flex-1 min-w-0">
+                <h2 className="text-xl sm:text-2xl font-bold truncate">
                   {formData.firstName} {formData.lastName}
                 </h2>
-                <p className="text-muted-foreground">{formData.email}</p>
+                <p className="text-muted-foreground text-sm sm:text-base truncate">{formData.email}</p>
                 {restaurant && (
-                  <div className="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-medium">
+                  <div className="mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-xs sm:text-sm font-medium">
                     <Shield className="w-3.5 h-3.5" />
-                    {restaurant.name}
+                    <span className="truncate max-w-[180px]">{restaurant.name}</span>
                   </div>
+                )}
+                {avatarError && (
+                  <p className="text-xs sm:text-sm text-destructive mt-2">{avatarError}</p>
                 )}
               </div>
             </div>
@@ -256,43 +269,47 @@ const ProfilePage = () => {
 
         {/* Profile form */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <User className="w-5 h-5 text-primary" />
-              Informations personnelles
-            </CardTitle>
-            <CardDescription>
-              Modifiez vos informations de profil
-            </CardDescription>
+          <CardHeader className="px-4 sm:px-6 pb-2 sm:pb-4">
+            <div className="flex items-start gap-3">
+              <div className="p-2 sm:p-2.5 rounded-xl bg-primary/10 shrink-0">
+                <User className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
+              </div>
+              <div>
+                <CardTitle className="text-base sm:text-lg">Informations personnelles</CardTitle>
+                <CardDescription className="text-xs sm:text-sm mt-0.5">
+                  Modifiez vos informations de profil
+                </CardDescription>
+              </div>
+            </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-4 sm:px-6">
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2">
                 <div>
-                  <label className="block text-sm font-medium mb-2">Prenom</label>
+                  <label className="block text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">Prénom</label>
                   <Input
                     name="firstName"
                     value={formData.firstName}
                     onChange={handleChange}
-                    className="h-11"
+                    className="h-10 sm:h-11 text-sm"
                     placeholder="Jean"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Nom</label>
+                  <label className="block text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">Nom</label>
                   <Input
                     name="lastName"
                     value={formData.lastName}
                     onChange={handleChange}
-                    className="h-11"
+                    className="h-10 sm:h-11 text-sm"
                     placeholder="Dupont"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                  <Mail className="w-4 h-4 text-muted-foreground" />
+                <label className="flex items-center gap-2 text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">
+                  <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-muted-foreground" />
                   Email
                 </label>
                 <Input
@@ -300,21 +317,21 @@ const ProfilePage = () => {
                   type="email"
                   value={formData.email}
                   onChange={handleChange}
-                  className="h-11"
+                  className="h-10 sm:h-11 text-sm"
                   placeholder="jean@restaurant.fr"
                 />
               </div>
 
               <div>
-                <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                  <Phone className="w-4 h-4 text-muted-foreground" />
-                  Telephone
+                <label className="flex items-center gap-2 text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">
+                  <Phone className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-muted-foreground" />
+                  Téléphone
                 </label>
                 <Input
                   name="phone"
                   value={formData.phone}
                   onChange={handleChange}
-                  className="h-11"
+                  className="h-10 sm:h-11 text-sm"
                   placeholder="+33 6 12 34 56 78"
                 />
               </div>
@@ -322,7 +339,7 @@ const ProfilePage = () => {
               <Button
                 type="submit"
                 className={cn(
-                  'w-full h-11 rounded-xl font-semibold',
+                  'w-full h-10 sm:h-11 rounded-xl font-semibold text-sm sm:text-base',
                   saveSuccess && 'bg-green-500 hover:bg-green-600'
                 )}
                 disabled={isSaving}
@@ -335,7 +352,7 @@ const ProfilePage = () => {
                 ) : saveSuccess ? (
                   <>
                     <CheckCircle2 className="w-4 h-4 mr-2" />
-                    Profil mis a jour !
+                    Profil mis à jour !
                   </>
                 ) : (
                   <>
@@ -350,53 +367,57 @@ const ProfilePage = () => {
 
         {/* Password change */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Key className="w-5 h-5 text-primary" />
-              Securite
-            </CardTitle>
-            <CardDescription>
-              Changez votre mot de passe
-            </CardDescription>
+          <CardHeader className="px-4 sm:px-6 pb-2 sm:pb-4">
+            <div className="flex items-start gap-3">
+              <div className="p-2 sm:p-2.5 rounded-xl bg-primary/10 shrink-0">
+                <Key className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
+              </div>
+              <div>
+                <CardTitle className="text-base sm:text-lg">Sécurité</CardTitle>
+                <CardDescription className="text-xs sm:text-sm mt-0.5">
+                  Changez votre mot de passe
+                </CardDescription>
+              </div>
+            </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-4 sm:px-6">
             <form onSubmit={handlePasswordSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-2">Mot de passe actuel</label>
+                <label className="block text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">Mot de passe actuel</label>
                 <Input
                   name="currentPassword"
                   type="password"
                   value={passwordData.currentPassword}
                   onChange={handlePasswordChange}
-                  className="h-11"
+                  className="h-10 sm:h-11 text-sm"
                 />
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2">
                 <div>
-                  <label className="block text-sm font-medium mb-2">Nouveau mot de passe</label>
+                  <label className="block text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">Nouveau mot de passe</label>
                   <Input
                     name="newPassword"
                     type="password"
                     value={passwordData.newPassword}
                     onChange={handlePasswordChange}
-                    className="h-11"
+                    className="h-10 sm:h-11 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Confirmer le mot de passe</label>
+                  <label className="block text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">Confirmer</label>
                   <Input
                     name="confirmPassword"
                     type="password"
                     value={passwordData.confirmPassword}
                     onChange={handlePasswordChange}
-                    className="h-11"
+                    className="h-10 sm:h-11 text-sm"
                   />
                 </div>
               </div>
 
               {passwordError && (
-                <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-lg">
+                <div className="p-2.5 sm:p-3 text-xs sm:text-sm text-destructive bg-destructive/10 rounded-lg">
                   {passwordError}
                 </div>
               )}
@@ -404,7 +425,7 @@ const ProfilePage = () => {
               <Button
                 type="submit"
                 variant="outline"
-                className="w-full h-11 rounded-xl font-semibold"
+                className="w-full h-10 sm:h-11 rounded-xl font-semibold text-sm sm:text-base"
                 disabled={isChangingPassword}
               >
                 {isChangingPassword ? (
@@ -425,14 +446,14 @@ const ProfilePage = () => {
 
         {/* Logout */}
         <Card className="border-destructive/20">
-          <CardContent className="pt-6">
+          <CardContent className="p-4 sm:pt-6">
             <Button
               variant="destructive"
-              className="w-full h-11 rounded-xl font-semibold"
+              className="w-full h-10 sm:h-11 rounded-xl font-semibold text-sm sm:text-base"
               onClick={handleLogout}
             >
               <LogOut className="w-4 h-4 mr-2" />
-              Deconnexion
+              Déconnexion
             </Button>
           </CardContent>
         </Card>

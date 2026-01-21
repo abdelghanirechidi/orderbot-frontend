@@ -90,6 +90,7 @@ model Restaurant {
   settings    RestaurantSettings?
   subscription Subscription?
   conversation Conversation?
+  stockItems  StockItem[]
 
   @@map("restaurants")
 }
@@ -163,8 +164,9 @@ model MenuItem {
   restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   categoryId   String   @map("category_id")
   category     Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  orderItems   OrderItem[]
-  optionGroups MenuItemOptionGroup[]
+  orderItems       OrderItem[]
+  optionGroups     MenuItemOptionGroup[]
+  stockIngredients MenuItemIngredient[]
 
   @@map("menu_items")
 }
@@ -407,4 +409,62 @@ model Message {
   @@index([conversationId])
   @@index([createdAt])
   @@map("messages")
+}
+
+// Stock items (ingredients/products) - BETA Feature
+model StockItem {
+  id              String   @id @default(uuid())
+  name            String
+  category        String   // "Légumes", "Viandes", "Condiments", etc.
+  unit            String   // "kg", "L", "unité", etc.
+  currentQuantity Float    @default(0) @map("current_quantity")
+  minQuantity     Float    @default(0) @map("min_quantity") // Alerte si en dessous
+  maxQuantity     Float?   @map("max_quantity")
+  unitCost        Float?   @default(0) @map("unit_cost") // Coût unitaire
+  supplier        String?  // Fournisseur
+  notes           String?
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  restaurantId        String               @map("restaurant_id")
+  restaurant          Restaurant           @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  movements           StockMovement[]
+  menuItemIngredients MenuItemIngredient[]
+
+  @@map("stock_items")
+}
+
+// Stock movements (history) - BETA Feature
+model StockMovement {
+  id        String   @id @default(uuid())
+  type      String   // "IN" (entrée), "OUT" (sortie), "ADJUSTMENT" (ajustement)
+  quantity  Float
+  reason    String?  // Raison du mouvement
+  notes     String?
+  createdAt DateTime @default(now()) @map("created_at")
+  createdBy String?  @map("created_by") // User ID
+
+  // Relations
+  stockItemId String    @map("stock_item_id")
+  stockItem   StockItem @relation(fields: [stockItemId], references: [id], onDelete: Cascade)
+
+  @@map("stock_movements")
+}
+
+// Link menu items to stock ingredients - BETA Feature
+model MenuItemIngredient {
+  id             String   @id @default(uuid())
+  quantityNeeded Float    @map("quantity_needed") // Quantité nécessaire pour 1 unité du plat
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  // Relations
+  menuItemId  String    @map("menu_item_id")
+  menuItem    MenuItem  @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  stockItemId String    @map("stock_item_id")
+  stockItem   StockItem @relation(fields: [stockItemId], references: [id], onDelete: Cascade)
+
+  @@unique([menuItemId, stockItemId])
+  @@map("menu_item_ingredients")
 }

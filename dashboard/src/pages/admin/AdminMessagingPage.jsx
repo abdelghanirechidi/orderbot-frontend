@@ -8,16 +8,17 @@ import {
   CheckCircle,
   XCircle,
   Archive,
-  ChevronRight,
   LogOut,
   Search,
-  Image,
   X,
   Loader2,
   CheckCheck,
-  Paperclip,
   Users,
   Circle,
+  ImageIcon,
+  Store,
+  Inbox,
+  ChevronRight,
 } from 'lucide-react';
 import useAdminStore from '../../stores/adminStore';
 import * as adminApi from '../../api/admin';
@@ -35,83 +36,219 @@ const formatBadgeCount = (count) => {
   return count.toString();
 };
 
+// Image lightbox component
+const ImageLightbox = ({ src, onClose }) => {
+  if (!src) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm p-4"
+      onClick={onClose}
+    >
+      <button
+        onClick={onClose}
+        className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
+      >
+        <X className="w-6 h-6 text-white" />
+      </button>
+      <img
+        src={src}
+        alt="Image agrandie"
+        className="max-w-full max-h-full object-contain rounded-lg"
+        onClick={(e) => e.stopPropagation()}
+      />
+    </div>
+  );
+};
+
+// Typing indicator
+const TypingIndicator = () => (
+  <div className="flex items-center gap-1">
+    {[0, 1, 2].map((i) => (
+      <span
+        key={i}
+        className="w-1.5 h-1.5 bg-primary/60 rounded-full"
+        style={{
+          animation: 'typing-bounce 1.4s ease-in-out infinite',
+          animationDelay: `${i * 0.2}s`,
+        }}
+      />
+    ))}
+    <style>{`
+      @keyframes typing-bounce {
+        0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+        30% { transform: translateY(-4px); opacity: 1; }
+      }
+    `}</style>
+  </div>
+);
+
+// Conversation item component
 const ConversationItem = ({ conversation, isSelected, onClick, isOnline }) => {
   const hasUnread = conversation.unreadCount > 0;
   const badgeText = formatBadgeCount(conversation.unreadCount);
+  const logoUrl = conversation.restaurant?.logoUrl;
 
   return (
     <div
       onClick={onClick}
       className={cn(
-        'flex items-center gap-3 p-3 sm:p-4 cursor-pointer transition-all border-b border-border/50',
-        isSelected
-          ? 'bg-primary/10 border-l-2 border-l-primary'
-          : 'hover:bg-muted/50 border-l-2 border-l-transparent',
+        'group flex items-center gap-3 p-3 cursor-pointer transition-all duration-200',
+        'border-b border-border/30 hover:bg-muted/50',
+        isSelected && 'bg-primary/10 border-l-2 border-l-primary',
         hasUnread && !isSelected && 'bg-primary/5'
       )}
     >
-      {/* Avatar with online indicator */}
+      {/* Avatar */}
       <div className="relative shrink-0">
-        <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-primary to-orange-400 rounded-full flex items-center justify-center text-white font-bold text-sm sm:text-base">
-          {conversation.restaurant?.name?.charAt(0) || '?'}
-        </div>
-        <span
-          className={cn(
-            'absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-background transition-colors',
-            isOnline ? 'bg-emerald-500' : 'bg-gray-400'
-          )}
-        />
+        {logoUrl ? (
+          <img
+            src={logoUrl}
+            alt={conversation.restaurant?.name}
+            className={cn(
+              'w-12 h-12 rounded-xl object-cover',
+              'shadow-lg shadow-primary/20 transition-transform group-hover:scale-105'
+            )}
+          />
+        ) : (
+          <div className={cn(
+            'w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold text-base',
+            'bg-gradient-to-br from-primary via-orange-500 to-amber-400',
+            'shadow-lg shadow-primary/20 transition-transform group-hover:scale-105'
+          )}>
+            {conversation.restaurant?.name?.charAt(0)?.toUpperCase() || '?'}
+          </div>
+        )}
+        <span className={cn(
+          'absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-[2.5px] border-background transition-all',
+          isOnline ? 'bg-emerald-500 shadow-lg shadow-emerald-500/50' : 'bg-zinc-400'
+        )} />
       </div>
 
       {/* Content */}
       <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2 mb-0.5">
           <p className={cn(
-            'font-medium truncate text-sm sm:text-base',
-            hasUnread && 'text-foreground font-semibold'
+            'font-semibold truncate text-[14px]',
+            hasUnread && 'text-foreground'
           )}>
             {conversation.restaurant?.name || 'Restaurant'}
           </p>
-          <span className="text-[10px] sm:text-xs text-muted-foreground shrink-0">
+          <span className="text-[10px] text-muted-foreground shrink-0 font-medium">
             {formatRelativeTime(conversation.lastMessageAt)}
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-2 mt-0.5">
+        <div className="flex items-center justify-between gap-2">
           <p className={cn(
-            'text-xs sm:text-sm truncate',
-            hasUnread ? 'text-foreground' : 'text-muted-foreground'
+            'text-[13px] truncate',
+            hasUnread ? 'text-foreground font-medium' : 'text-muted-foreground'
           )}>
             {conversation.lastMessage?.isFromAdmin && (
-              <span className="text-muted-foreground">Vous: </span>
+              <span className="text-primary">Vous: </span>
             )}
             {(conversation.lastMessage?.imageData || conversation.lastMessage?.imageUrl)
               ? '📷 Image'
               : conversation.lastMessage?.content || 'Nouvelle conversation'}
           </p>
 
-          {badgeText && (
-            <span className="bg-primary text-primary-foreground text-[10px] font-bold min-w-[18px] h-[18px] px-1.5 rounded-full flex items-center justify-center shrink-0">
-              {badgeText}
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Status badge */}
+            <span className={cn(
+              'text-[9px] px-1.5 py-0.5 rounded-full font-semibold uppercase tracking-wide',
+              conversation.status === 'OPEN'
+                ? 'bg-emerald-500/15 text-emerald-500'
+                : conversation.status === 'CLOSED'
+                  ? 'bg-zinc-500/15 text-zinc-400'
+                  : 'bg-amber-500/15 text-amber-500'
+            )}>
+              {conversation.status === 'OPEN' ? 'Ouvert' :
+               conversation.status === 'CLOSED' ? 'Fermé' : 'Archivé'}
             </span>
-          )}
-        </div>
 
-        {/* Status badge */}
-        <div className="flex items-center gap-2 mt-1.5">
+            {/* Unread badge */}
+            {badgeText && (
+              <span className="bg-primary text-primary-foreground text-[10px] font-bold min-w-[20px] h-[20px] px-1.5 rounded-full flex items-center justify-center">
+                {badgeText}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <ChevronRight className="w-4 h-4 text-muted-foreground/50 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
+    </div>
+  );
+};
+
+// Message bubble component
+const MessageBubble = ({ message, isFromAdmin, restaurantName, restaurantLogo, formatTime, getImageSrc, onImageClick }) => {
+  const imageSrc = getImageSrc(message);
+
+  return (
+    <div
+      className={cn(
+        'flex w-full mb-3',
+        isFromAdmin ? 'justify-end' : 'justify-start'
+      )}
+    >
+      <div
+        className={cn(
+          'relative max-w-[80%] sm:max-w-[70%] rounded-2xl px-4 py-2.5 shadow-sm',
+          isFromAdmin
+            ? 'bg-gradient-to-br from-primary to-primary/90 text-primary-foreground rounded-tr-sm'
+            : 'bg-card border border-border/50 rounded-tl-sm'
+        )}
+      >
+        {!isFromAdmin && (
+          <div className="flex items-center gap-1.5 mb-1.5">
+            {restaurantLogo ? (
+              <img
+                src={restaurantLogo}
+                alt={restaurantName}
+                className="w-4 h-4 rounded-full object-cover"
+              />
+            ) : (
+              <div className="w-4 h-4 rounded-full bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center">
+                <Store className="w-2.5 h-2.5 text-white" />
+              </div>
+            )}
+            <span className="text-[11px] font-semibold text-primary">{restaurantName}</span>
+          </div>
+        )}
+
+        {imageSrc && (
+          <div className="mb-2 -mx-1">
+            <img
+              src={imageSrc}
+              alt="Image"
+              className="max-w-[220px] max-h-[180px] object-cover rounded-xl cursor-pointer hover:opacity-90 transition-all hover:scale-[1.02]"
+              onClick={() => onImageClick && onImageClick(imageSrc)}
+            />
+          </div>
+        )}
+
+        {message.content && (
+          <p className="text-[14px] leading-relaxed whitespace-pre-wrap break-words">
+            {message.content}
+          </p>
+        )}
+
+        <div className={cn(
+          'flex items-center gap-1.5 mt-1.5',
+          isFromAdmin ? 'justify-end' : 'justify-start'
+        )}>
           <span className={cn(
-            'text-[10px] px-1.5 py-0.5 rounded-full font-medium',
-            conversation.status === 'OPEN'
-              ? 'bg-emerald-500/10 text-emerald-500'
-              : conversation.status === 'CLOSED'
-                ? 'bg-red-500/10 text-red-500'
-                : 'bg-gray-500/10 text-gray-500'
+            'text-[10px] font-medium',
+            isFromAdmin ? 'text-primary-foreground/70' : 'text-muted-foreground'
           )}>
-            {conversation.status === 'OPEN' ? '● Ouvert' :
-             conversation.status === 'CLOSED' ? '● Fermé' : '● Archivé'}
+            {formatTime(message.createdAt)}
           </span>
-          {isOnline && (
-            <span className="text-[10px] text-emerald-500">En ligne</span>
+          {isFromAdmin && (
+            <CheckCheck className={cn(
+              'w-3.5 h-3.5',
+              message.read ? 'text-emerald-300' : 'text-primary-foreground/50'
+            )} />
           )}
         </div>
       </div>
@@ -134,19 +271,35 @@ const AdminMessagingPage = () => {
   const [isTyping, setIsTyping] = useState(false);
   const [onlineRestaurants, setOnlineRestaurants] = useState(new Set());
   const [isConnected, setIsConnected] = useState(false);
+  const [activeFilter, setActiveFilter] = useState('all');
+  const [lightboxImage, setLightboxImage] = useState(null);
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
   const socketRef = useRef(null);
   const typingTimeoutRef = useRef(null);
+  const textareaRef = useRef(null);
+  const selectedConversationRef = useRef(null);
 
+  // Keep ref in sync
+  useEffect(() => {
+    selectedConversationRef.current = selectedConversation;
+  }, [selectedConversation]);
+
+  // Fetch conversations on mount
   useEffect(() => {
     fetchConversations();
+  }, []);
 
+  // Socket connection - separate effect
+  useEffect(() => {
     const adminToken = localStorage.getItem('admin_token');
 
     const socket = io(WS_URL, {
       auth: { token: adminToken },
       transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionAttempts: 10,
+      reconnectionDelay: 1000,
     });
 
     socket.on('connect', () => {
@@ -157,12 +310,20 @@ const AdminMessagingPage = () => {
     });
 
     socket.on('disconnect', () => {
+      console.log('Admin socket disconnected');
       setIsConnected(false);
     });
 
     socket.on('new_support_message', (data) => {
-      if (selectedConversation?.id === data.conversationId) {
-        setMessages(prev => [...prev, data.message]);
+      console.log('Received support message:', data);
+      const currentSelected = selectedConversationRef.current;
+
+      if (currentSelected?.id === data.conversationId) {
+        setMessages(prev => {
+          // Avoid duplicates
+          if (prev.some(m => m.id === data.message.id)) return prev;
+          return [...prev, data.message];
+        });
         setIsTyping(false);
       }
 
@@ -175,7 +336,7 @@ const AdminMessagingPage = () => {
                   ...c,
                   lastMessage: data.message,
                   lastMessageAt: new Date().toISOString(),
-                  unreadCount: selectedConversation?.id === data.conversationId ? 0 : (c.unreadCount || 0) + 1
+                  unreadCount: currentSelected?.id === data.conversationId ? 0 : (c.unreadCount || 0) + 1
                 }
               : c
           );
@@ -186,11 +347,10 @@ const AdminMessagingPage = () => {
     });
 
     socket.on('user_typing', (data) => {
-      if (selectedConversation?.restaurantId === data.restaurantId) {
+      const currentSelected = selectedConversationRef.current;
+      if (currentSelected?.restaurantId === data.restaurantId) {
         setIsTyping(true);
-        if (typingTimeoutRef.current) {
-          clearTimeout(typingTimeoutRef.current);
-        }
+        if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
         typingTimeoutRef.current = setTimeout(() => setIsTyping(false), 3000);
       }
     });
@@ -212,21 +372,20 @@ const AdminMessagingPage = () => {
     });
 
     socket.on('connect_error', (err) => {
-      console.error('Admin socket connection error:', err);
+      console.log('Admin socket connection error:', err.message);
       setIsConnected(false);
     });
 
     socketRef.current = socket;
 
-    // Request online restaurants list periodically
     const statusInterval = setInterval(() => {
-      socket.emit('get_online_restaurants');
+      if (socket.connected) {
+        socket.emit('get_online_restaurants');
+      }
     }, 30000);
 
     return () => {
-      if (typingTimeoutRef.current) {
-        clearTimeout(typingTimeoutRef.current);
-      }
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
       clearInterval(statusInterval);
       socket.disconnect();
     };
@@ -283,13 +442,9 @@ const AdminMessagingPage = () => {
 
   const removeImage = () => {
     setSelectedImage(null);
-    if (imagePreview) {
-      URL.revokeObjectURL(imagePreview);
-    }
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
     setImagePreview(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const handleSendMessage = async (e) => {
@@ -302,6 +457,7 @@ const AdminMessagingPage = () => {
       setMessages(prev => [...prev, message]);
       setNewMessage('');
       removeImage();
+      if (textareaRef.current) textareaRef.current.style.height = 'auto';
       setConversations(prev => prev.map(c =>
         c.id === selectedConversation.id
           ? { ...c, lastMessage: message, lastMessageAt: new Date().toISOString() }
@@ -333,8 +489,7 @@ const AdminMessagingPage = () => {
   };
 
   const formatTime = (dateStr) => {
-    const date = new Date(dateStr);
-    return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    return new Date(dateStr).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   };
 
   const formatDateSeparator = (dateStr) => {
@@ -344,13 +499,10 @@ const AdminMessagingPage = () => {
 
     if (diffDays === 0) return "Aujourd'hui";
     if (diffDays === 1) return 'Hier';
-    if (diffDays < 7) {
-      return date.toLocaleDateString('fr-FR', { weekday: 'long' });
-    }
-    return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    if (diffDays < 7) return date.toLocaleDateString('fr-FR', { weekday: 'long' });
+    return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
   };
 
-  // Group messages by date
   const groupMessagesByDate = (messages) => {
     const groups = [];
     let currentDate = null;
@@ -378,9 +530,14 @@ const AdminMessagingPage = () => {
     return null;
   };
 
-  const filteredConversations = conversations.filter(c =>
-    c.restaurant?.name?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Filter conversations
+  const filteredConversations = conversations.filter(c => {
+    const matchesSearch = c.restaurant?.name?.toLowerCase().includes(searchTerm.toLowerCase());
+    if (activeFilter === 'all') return matchesSearch;
+    if (activeFilter === 'open') return matchesSearch && c.status === 'OPEN';
+    if (activeFilter === 'unread') return matchesSearch && c.unreadCount > 0;
+    return matchesSearch;
+  });
 
   const totalUnread = conversations.reduce((acc, c) => acc + (c.unreadCount || 0), 0);
   const totalUnreadBadge = formatBadgeCount(totalUnread);
@@ -393,35 +550,35 @@ const AdminMessagingPage = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-card/95 backdrop-blur-xl border-b border-border">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14 sm:h-16">
-            <div className="flex items-center gap-2 sm:gap-4">
+      <header className="sticky top-0 z-50 bg-card/90 backdrop-blur-xl border-b border-border/50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center gap-4">
               <button
                 onClick={() => navigate('/admin')}
-                className="p-2 rounded-xl hover:bg-muted/50 transition-colors"
+                className="p-2 -ml-2 rounded-xl hover:bg-muted/50 transition-colors"
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
               <div className="flex items-center gap-3">
                 <div className="relative">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center">
-                    <MessageCircle className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary via-orange-500 to-amber-400 flex items-center justify-center shadow-lg shadow-primary/20">
+                    <MessageCircle className="w-5 h-5 text-white" />
                   </div>
                   {totalUnreadBadge && (
-                    <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center">
+                    <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] font-bold min-w-[20px] h-[20px] px-1.5 rounded-full flex items-center justify-center shadow-lg">
                       {totalUnreadBadge}
                     </span>
                   )}
                 </div>
                 <div>
-                  <h1 className="font-bold text-base sm:text-lg">Messages</h1>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1">
+                  <h1 className="font-display font-bold text-lg">Messages</h1>
+                  <div className="flex items-center gap-3 text-xs">
+                    <span className="text-muted-foreground flex items-center gap-1">
                       <Users className="w-3 h-3" />
                       {conversations.length}
                     </span>
-                    <span className="text-emerald-500 flex items-center gap-1">
+                    <span className="text-emerald-500 flex items-center gap-1.5">
                       <Circle className="w-2 h-2 fill-current" />
                       {onlineCount} en ligne
                     </span>
@@ -429,24 +586,25 @@ const AdminMessagingPage = () => {
                 </div>
               </div>
             </div>
+
             <div className="flex items-center gap-2">
               {!isConnected && (
-                <span className="text-[10px] text-yellow-500 flex items-center gap-1">
+                <span className="text-[11px] text-amber-500 flex items-center gap-1.5 px-2 py-1 bg-amber-500/10 rounded-lg">
                   <Loader2 className="w-3 h-3 animate-spin" />
                   Connexion...
                 </span>
               )}
               <button
                 onClick={fetchConversations}
-                className="p-2 rounded-xl hover:bg-muted/50 transition-colors"
+                className="p-2.5 rounded-xl hover:bg-muted/50 transition-colors"
               >
-                <RefreshCw className={cn("w-5 h-5", loading && "animate-spin")} />
+                <RefreshCw className={cn("w-4.5 h-4.5 text-muted-foreground", loading && "animate-spin")} />
               </button>
               <button
                 onClick={handleLogout}
-                className="p-2 rounded-xl hover:bg-muted/50 transition-colors text-red-400"
+                className="p-2.5 rounded-xl hover:bg-red-500/10 text-red-400 transition-colors"
               >
-                <LogOut className="w-5 h-5" />
+                <LogOut className="w-4.5 h-4.5" />
               </button>
             </div>
           </div>
@@ -455,48 +613,70 @@ const AdminMessagingPage = () => {
 
       {/* Main content */}
       <div className="max-w-7xl mx-auto">
-        <div className="flex h-[calc(100vh-56px)] sm:h-[calc(100vh-64px)]">
+        <div className="flex h-[calc(100vh-64px)]">
           {/* Conversations list */}
           <div className={cn(
-            'w-full md:w-80 lg:w-96 border-r border-border flex flex-col bg-card/50',
+            'w-full md:w-[340px] lg:w-[380px] border-r border-border/50 flex flex-col bg-card/30',
             selectedConversation && 'hidden md:flex'
           )}>
-            {/* Search */}
-            <div className="p-3 sm:p-4 border-b border-border bg-card">
+            {/* Search & filters */}
+            <div className="p-4 border-b border-border/50 space-y-3">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <input
                   type="text"
-                  placeholder="Rechercher un restaurant..."
+                  placeholder="Rechercher..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 bg-muted/50 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-transparent"
+                  className="w-full pl-10 pr-4 py-2.5 bg-muted/50 border border-border/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all placeholder:text-muted-foreground/60"
                 />
+              </div>
+
+              {/* Filter tabs */}
+              <div className="flex gap-2">
+                {[
+                  { id: 'all', label: 'Tous' },
+                  { id: 'open', label: 'Ouverts' },
+                  { id: 'unread', label: 'Non lus' },
+                ].map((filter) => (
+                  <button
+                    key={filter.id}
+                    onClick={() => setActiveFilter(filter.id)}
+                    className={cn(
+                      'px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
+                      activeFilter === filter.id
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-muted/50 text-muted-foreground hover:bg-muted'
+                    )}
+                  >
+                    {filter.label}
+                  </button>
+                ))}
               </div>
             </div>
 
             {/* Conversations */}
-            <div className="flex-1 overflow-y-auto">
+            <div className="flex-1 overflow-y-auto scrollbar-thin">
               {loading ? (
                 <div className="flex flex-col items-center justify-center h-48">
                   <div className="relative">
-                    <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                      <MessageCircle className="w-6 h-6 text-primary" />
+                    <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center">
+                      <MessageCircle className="w-7 h-7 text-primary" />
                     </div>
-                    <div className="absolute inset-0 rounded-full border-4 border-primary/20 border-t-primary animate-spin" />
+                    <div className="absolute inset-0 rounded-xl border-2 border-primary/30 border-t-primary animate-spin" />
                   </div>
-                  <p className="mt-3 text-sm text-muted-foreground">Chargement...</p>
+                  <p className="mt-4 text-sm text-muted-foreground">Chargement...</p>
                 </div>
               ) : filteredConversations.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-64 text-center p-4">
-                  <div className="w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center mb-4">
-                    <MessageCircle className="w-8 h-8 text-muted-foreground/50" />
+                <div className="flex flex-col items-center justify-center h-64 text-center p-6">
+                  <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center mb-4">
+                    <Inbox className="w-8 h-8 text-muted-foreground/50" />
                   </div>
-                  <p className="text-muted-foreground text-sm font-medium">
+                  <p className="text-muted-foreground font-medium">
                     {searchTerm ? 'Aucun résultat' : 'Aucune conversation'}
                   </p>
-                  <p className="text-muted-foreground/70 text-xs mt-1">
-                    {searchTerm ? 'Essayez un autre terme' : 'Les messages des restaurants apparaîtront ici'}
+                  <p className="text-muted-foreground/70 text-sm mt-1">
+                    {searchTerm ? 'Essayez un autre terme' : 'Les messages apparaîtront ici'}
                   </p>
                 </div>
               ) : (
@@ -515,65 +695,78 @@ const AdminMessagingPage = () => {
 
           {/* Chat area */}
           <div className={cn(
-            'flex-1 flex flex-col bg-muted/20',
+            'flex-1 flex flex-col',
             !selectedConversation && 'hidden md:flex'
           )}>
             {selectedConversation ? (
               <>
                 {/* Chat header */}
-                <div className="px-4 py-3 bg-card border-b border-border flex items-center justify-between">
+                <div className="px-4 py-3 bg-card/80 backdrop-blur-xl border-b border-border/50 flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <button
                       onClick={() => setSelectedConversation(null)}
-                      className="p-2 rounded-xl hover:bg-muted/50 transition-colors md:hidden"
+                      className="p-2 -ml-2 rounded-xl hover:bg-muted/50 transition-colors md:hidden"
                     >
                       <ArrowLeft className="w-5 h-5" />
                     </button>
 
-                    {/* Avatar with online status */}
+                    {/* Avatar */}
                     <div className="relative">
-                      <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-primary to-orange-400 rounded-full flex items-center justify-center text-white font-bold">
-                        {selectedConversation.restaurant?.name?.charAt(0) || '?'}
-                      </div>
-                      <span
-                        className={cn(
-                          'absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-card transition-colors',
-                          selectedRestaurantOnline ? 'bg-emerald-500' : 'bg-gray-400'
-                        )}
-                      />
+                      {selectedConversation.restaurant?.logoUrl ? (
+                        <img
+                          src={selectedConversation.restaurant.logoUrl}
+                          alt={selectedConversation.restaurant?.name}
+                          className="w-11 h-11 rounded-xl object-cover shadow-lg shadow-primary/20"
+                        />
+                      ) : (
+                        <div className="w-11 h-11 bg-gradient-to-br from-primary via-orange-500 to-amber-400 rounded-xl flex items-center justify-center text-white font-bold shadow-lg shadow-primary/20">
+                          {selectedConversation.restaurant?.name?.charAt(0)?.toUpperCase() || '?'}
+                        </div>
+                      )}
+                      <span className={cn(
+                        'absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-[2.5px] border-card transition-all',
+                        selectedRestaurantOnline ? 'bg-emerald-500 shadow-lg shadow-emerald-500/50' : 'bg-zinc-400'
+                      )} />
                     </div>
 
                     <div>
-                      <p className="font-semibold text-sm sm:text-base">
+                      <p className="font-semibold text-[15px]">
                         {selectedConversation.restaurant?.name}
                       </p>
-                      <p className="text-xs text-muted-foreground">
+                      <div className="flex items-center gap-2">
                         {isTyping ? (
-                          <span className="text-primary">En train d'écrire...</span>
-                        ) : selectedRestaurantOnline ? (
-                          <span className="text-emerald-500">En ligne</span>
+                          <div className="flex items-center gap-1.5 text-primary">
+                            <span className="text-xs font-medium">écrit</span>
+                            <TypingIndicator />
+                          </div>
                         ) : (
-                          <span>{selectedConversation.restaurant?.email}</span>
+                          <span className={cn(
+                            'text-xs font-medium',
+                            selectedRestaurantOnline ? 'text-emerald-500' : 'text-muted-foreground'
+                          )}>
+                            {selectedRestaurantOnline ? 'En ligne' : selectedConversation.restaurant?.email}
+                          </span>
                         )}
-                      </p>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 sm:gap-2">
+                  {/* Actions */}
+                  <div className="flex items-center gap-2">
                     {selectedConversation.status === 'OPEN' ? (
                       <button
                         onClick={() => handleStatusChange('CLOSED')}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/10 text-red-500 rounded-lg text-xs sm:text-sm hover:bg-red-500/20 transition-colors"
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-500/10 text-zinc-400 rounded-lg text-xs font-medium hover:bg-zinc-500/20 transition-colors"
                       >
-                        <XCircle className="w-4 h-4" />
+                        <XCircle className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">Fermer</span>
                       </button>
                     ) : (
                       <button
                         onClick={() => handleStatusChange('OPEN')}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 text-emerald-500 rounded-lg text-xs sm:text-sm hover:bg-emerald-500/20 transition-colors"
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 text-emerald-500 rounded-lg text-xs font-medium hover:bg-emerald-500/20 transition-colors"
                       >
-                        <CheckCircle className="w-4 h-4" />
+                        <CheckCircle className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">Réouvrir</span>
                       </button>
                     )}
@@ -588,10 +781,16 @@ const AdminMessagingPage = () => {
                 </div>
 
                 {/* Messages */}
-                <div className="flex-1 overflow-y-auto px-3 sm:px-4 py-4 space-y-1">
+                <div
+                  className="flex-1 overflow-y-auto px-4 py-4 scrollbar-thin"
+                  style={{
+                    backgroundImage: `radial-gradient(circle at 1px 1px, var(--color-border) 1px, transparent 0)`,
+                    backgroundSize: '24px 24px',
+                  }}
+                >
                   {messages.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-full text-center">
-                      <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+                      <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
                         <MessageCircle className="w-8 h-8 text-primary" />
                       </div>
                       <p className="text-muted-foreground font-medium">Aucun message</p>
@@ -604,100 +803,49 @@ const AdminMessagingPage = () => {
                       {groupedMessages.map((item, index) => {
                         if (item.type === 'date') {
                           return (
-                            <div key={`date-${index}`} className="flex justify-center my-4">
-                              <span className="px-3 py-1 bg-muted rounded-full text-xs text-muted-foreground">
+                            <div key={`date-${index}`} className="flex justify-center my-5">
+                              <span className="px-4 py-1.5 bg-card/80 backdrop-blur-sm border border-border/50 rounded-full text-[11px] font-medium text-muted-foreground shadow-sm">
                                 {formatDateSeparator(item.date)}
                               </span>
                             </div>
                           );
                         }
 
-                        const message = item;
-                        const isFromAdmin = message.isFromAdmin;
-                        const imageSrc = getImageSrc(message);
-
                         return (
-                          <div
-                            key={message.id}
-                            className={cn(
-                              'flex mb-1',
-                              isFromAdmin ? 'justify-end' : 'justify-start'
-                            )}
-                          >
-                            <div
-                              className={cn(
-                                'max-w-[85%] sm:max-w-[70%] rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5',
-                                isFromAdmin
-                                  ? 'bg-primary text-primary-foreground rounded-br-md'
-                                  : 'bg-card border border-border rounded-bl-md'
-                              )}
-                            >
-                              {!isFromAdmin && (
-                                <p className="text-[10px] sm:text-xs font-medium text-primary mb-1">
-                                  {selectedConversation.restaurant?.name}
-                                </p>
-                              )}
-
-                              {imageSrc && (
-                                <img
-                                  src={imageSrc}
-                                  alt="Image"
-                                  className="max-w-[200px] sm:max-w-[250px] max-h-[200px] object-contain rounded-lg mb-2 cursor-pointer hover:opacity-90 transition-opacity"
-                                  onClick={() => window.open(imageSrc, '_blank')}
-                                />
-                              )}
-
-                              {message.content && (
-                                <p className="text-sm whitespace-pre-wrap break-words">
-                                  {message.content}
-                                </p>
-                              )}
-
-                              <div className={cn(
-                                'flex items-center gap-1 mt-1',
-                                isFromAdmin ? 'justify-end' : 'justify-start'
-                              )}>
-                                <span
-                                  className={cn(
-                                    'text-[10px]',
-                                    isFromAdmin ? 'text-primary-foreground/70' : 'text-muted-foreground'
-                                  )}
-                                >
-                                  {formatTime(message.createdAt)}
-                                </span>
-                                {isFromAdmin && (
-                                  <CheckCheck className={cn(
-                                    'w-3.5 h-3.5',
-                                    message.read ? 'text-red-400' : 'text-primary-foreground/50'
-                                  )} />
-                                )}
-                              </div>
-                            </div>
-                          </div>
+                          <MessageBubble
+                            key={item.id}
+                            message={item}
+                            isFromAdmin={item.isFromAdmin}
+                            restaurantName={selectedConversation.restaurant?.name}
+                            restaurantLogo={selectedConversation.restaurant?.logoUrl}
+                            formatTime={formatTime}
+                            getImageSrc={getImageSrc}
+                            onImageClick={setLightboxImage}
+                          />
                         );
                       })}
 
                       {/* Typing indicator */}
                       {isTyping && (
-                        <div className="flex justify-start mb-1">
-                          <div className="bg-card border border-border rounded-2xl rounded-bl-md px-4 py-3">
-                            <p className="text-[10px] font-medium text-primary mb-1">
-                              {selectedConversation.restaurant?.name}
-                            </p>
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                className="w-2 h-2 bg-muted-foreground/60 rounded-full animate-bounce"
-                                style={{ animationDelay: '0ms', animationDuration: '0.6s' }}
-                              />
-                              <span
-                                className="w-2 h-2 bg-muted-foreground/60 rounded-full animate-bounce"
-                                style={{ animationDelay: '150ms', animationDuration: '0.6s' }}
-                              />
-                              <span
-                                className="w-2 h-2 bg-muted-foreground/60 rounded-full animate-bounce"
-                                style={{ animationDelay: '300ms', animationDuration: '0.6s' }}
-                              />
+                        <div className="flex justify-start mb-3">
+                          <div className="bg-card border border-border/50 rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm">
+                            <div className="flex items-center gap-1.5 mb-1">
+                              {selectedConversation.restaurant?.logoUrl ? (
+                                <img
+                                  src={selectedConversation.restaurant.logoUrl}
+                                  alt={selectedConversation.restaurant?.name}
+                                  className="w-4 h-4 rounded-full object-cover"
+                                />
+                              ) : (
+                                <div className="w-4 h-4 rounded-full bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center">
+                                  <Store className="w-2.5 h-2.5 text-white" />
+                                </div>
+                              )}
+                              <span className="text-[11px] font-semibold text-primary">
+                                {selectedConversation.restaurant?.name}
+                              </span>
                             </div>
+                            <TypingIndicator />
                           </div>
                         </div>
                       )}
@@ -713,20 +861,20 @@ const AdminMessagingPage = () => {
                       <img
                         src={imagePreview}
                         alt="Preview"
-                        className="max-h-32 rounded-xl border border-border"
+                        className="max-h-28 rounded-xl border border-border shadow-lg"
                       />
                       <button
                         onClick={removeImage}
                         className="absolute -top-2 -right-2 w-6 h-6 bg-destructive text-white rounded-full flex items-center justify-center hover:bg-destructive/90 transition-colors shadow-lg"
                       >
-                        <X className="w-4 h-4" />
+                        <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
                 )}
 
                 {/* Input */}
-                <div className="px-3 sm:px-4 py-3 bg-card border-t border-border">
+                <div className="px-4 py-3 bg-card/80 backdrop-blur-xl border-t border-border/50">
                   <form onSubmit={handleSendMessage} className="flex items-end gap-2">
                     <input
                       type="file"
@@ -739,37 +887,53 @@ const AdminMessagingPage = () => {
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
                       disabled={sending}
-                      className="shrink-0 p-2.5 hover:bg-muted/50 rounded-full transition-colors disabled:opacity-50 text-muted-foreground hover:text-foreground"
+                      className="shrink-0 p-2.5 rounded-xl hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
                     >
-                      <Paperclip className="w-5 h-5" />
+                      <ImageIcon className="w-5 h-5" />
                     </button>
-                    <textarea
-                      value={newMessage}
-                      onChange={(e) => {
-                        setNewMessage(e.target.value);
-                        e.target.style.height = 'auto';
-                        e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px';
-                      }}
-                      placeholder="Écrivez votre réponse..."
-                      disabled={sending}
-                      rows={1}
-                      className={cn(
-                        "flex-1 px-4 py-2.5 bg-muted/50 border border-border rounded-2xl text-sm resize-none",
-                        "focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-transparent",
-                        "disabled:opacity-50 max-h-[120px] overflow-y-auto",
-                        "placeholder:text-muted-foreground"
-                      )}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
-                          e.preventDefault();
-                          handleSendMessage(e);
-                        }
-                      }}
-                    />
+                    <div className="flex-1">
+                      <textarea
+                        ref={textareaRef}
+                        value={newMessage}
+                        onChange={(e) => {
+                          setNewMessage(e.target.value);
+                          e.target.style.height = 'auto';
+                          e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px';
+
+                          // Emit typing event
+                          if (socketRef.current?.connected && selectedConversationRef.current) {
+                            socketRef.current.emit('typing', {
+                              conversationId: selectedConversationRef.current.id,
+                              restaurantId: selectedConversationRef.current.restaurantId,
+                            });
+                          }
+                        }}
+                        placeholder="Votre réponse..."
+                        disabled={sending}
+                        rows={1}
+                        className={cn(
+                          "w-full px-4 py-3 bg-muted/50 border border-border/50 rounded-2xl text-sm resize-none",
+                          "focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50",
+                          "disabled:opacity-50 max-h-[120px] overflow-y-auto",
+                          "placeholder:text-muted-foreground/60 transition-all"
+                        )}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !e.shiftKey) {
+                            e.preventDefault();
+                            handleSendMessage(e);
+                          }
+                        }}
+                      />
+                    </div>
                     <button
                       type="submit"
                       disabled={(!newMessage.trim() && !selectedImage) || sending}
-                      className="shrink-0 p-2.5 bg-primary text-primary-foreground rounded-full hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className={cn(
+                        "shrink-0 p-3 rounded-xl transition-all duration-200",
+                        "bg-gradient-to-br from-primary to-primary/90 text-primary-foreground",
+                        "hover:shadow-lg hover:shadow-primary/30 hover:scale-105",
+                        "disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:shadow-none"
+                      )}
                     >
                       {sending ? (
                         <Loader2 className="w-5 h-5 animate-spin" />
@@ -781,11 +945,16 @@ const AdminMessagingPage = () => {
                 </div>
               </>
             ) : (
-              <div className="flex flex-col items-center justify-center h-full text-center p-4">
-                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary/20 to-orange-400/20 flex items-center justify-center mb-6">
-                  <MessageCircle className="w-10 h-10 text-primary" />
+              <div className="flex flex-col items-center justify-center h-full text-center p-6">
+                <div className="relative mb-6">
+                  <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-primary/20 via-orange-400/20 to-amber-400/20 flex items-center justify-center">
+                    <MessageCircle className="w-12 h-12 text-primary" />
+                  </div>
+                  <div className="absolute -bottom-2 -right-2 w-10 h-10 rounded-xl bg-card border border-border flex items-center justify-center">
+                    <Users className="w-5 h-5 text-muted-foreground" />
+                  </div>
                 </div>
-                <h3 className="text-xl font-semibold mb-2">Centre de messagerie</h3>
+                <h3 className="font-display font-semibold text-xl mb-2">Centre de messagerie</h3>
                 <p className="text-muted-foreground text-sm max-w-sm mb-6">
                   Sélectionnez une conversation pour répondre aux messages des restaurants.
                 </p>
@@ -804,6 +973,9 @@ const AdminMessagingPage = () => {
           </div>
         </div>
       </div>
+
+      {/* Image lightbox */}
+      <ImageLightbox src={lightboxImage} onClose={() => setLightboxImage(null)} />
     </div>
   );
 };

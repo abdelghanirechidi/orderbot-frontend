@@ -10,8 +10,11 @@ const ALLOWED_SETTINGS_FIELDS = [
   'notificationsEnabled',
   'openingHours',
   'deliveryFee',
+  'deliveryRadius',
   'minimumOrder',
   'preparationTime',
+  'estimatedDeliveryTime',
+  'estimatedPickupTime',
   'currency',
   'timezone',
 ];

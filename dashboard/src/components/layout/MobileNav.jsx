@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import useOrdersStore from '../../stores/ordersStore';
 import useMessagingStore from '../../stores/messagingStore';
+import useAuthStore from '../../stores/authStore';
 import { cn } from '../../utils/cn';
 
 // Format badge count - max "9+"
@@ -28,8 +29,10 @@ const navigation = [
 
 const MobileNav = () => {
   const location = useLocation();
+  const { user } = useAuthStore();
   const newOrdersCount = useOrdersStore((state) => state.getNewOrdersCount());
   const { unreadCount: unreadMessagesCount, fetchUnreadCount } = useMessagingStore();
+  const showEmailAlert = user && !user.emailVerified;
 
   // Fetch unread messages count on mount
   useEffect(() => {
@@ -46,6 +49,7 @@ const MobileNav = () => {
           const Icon = item.icon;
           const showOrdersBadge = item.href === '/app/dashboard' && newOrdersCount > 0;
           const showMessagesBadge = item.href === '/app/messaging' && unreadMessagesCount > 0;
+          const showSettingsAlert = item.href === '/app/settings' && showEmailAlert;
           const rawBadgeCount = showOrdersBadge ? newOrdersCount : showMessagesBadge ? unreadMessagesCount : 0;
           const badgeText = formatBadgeCount(rawBadgeCount);
 
@@ -69,6 +73,9 @@ const MobileNav = () => {
                   )}>
                     {badgeText}
                   </span>
+                )}
+                {showSettingsAlert && !badgeText && (
+                  <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-amber-500 rounded-full" />
                 )}
               </div>
               <span className="mt-1">{item.name}</span>

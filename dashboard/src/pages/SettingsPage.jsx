@@ -130,7 +130,29 @@ const SettingsPage = () => {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState('');
 
+  // Email verification visibility (auto-collapse after 3 minutes)
+  const [emailSectionExpanded, setEmailSectionExpanded] = useState(() => {
+    const dismissedAt = sessionStorage.getItem('email_verification_dismissed');
+    if (dismissedAt) {
+      const elapsed = Date.now() - parseInt(dismissedAt, 10);
+      // Keep collapsed for 30 minutes after dismissal
+      return elapsed > 30 * 60 * 1000;
+    }
+    return true;
+  });
+
   const currentPlanCode = getPlanCode();
+
+  // Default opening hours structure
+  const defaultOpeningHours = {
+    lundi: { open: '11:00', close: '22:00', closed: false },
+    mardi: { open: '11:00', close: '22:00', closed: false },
+    mercredi: { open: '11:00', close: '22:00', closed: false },
+    jeudi: { open: '11:00', close: '22:00', closed: false },
+    vendredi: { open: '11:00', close: '23:00', closed: false },
+    samedi: { open: '11:00', close: '23:00', closed: false },
+    dimanche: { open: '12:00', close: '22:00', closed: true },
+  };
 
   const [formData, setFormData] = useState({
     restaurant: {
@@ -144,6 +166,7 @@ const SettingsPage = () => {
       phoneNumberId: '',
       businessAccountId: '',
     },
+    openingHours: defaultOpeningHours,
     deliveryEnabled: true,
     deliveryRadius: 5,
     deliveryFee: 2.5,
@@ -162,6 +185,27 @@ const SettingsPage = () => {
       setTimeout(() => setPaymentStatus(null), 5000);
     }
   }, []);
+
+  // Auto-collapse email verification after 3 minutes if not verified
+  useEffect(() => {
+    if (user && !user.emailVerified && emailSectionExpanded) {
+      const timer = setTimeout(() => {
+        setEmailSectionExpanded(false);
+        sessionStorage.setItem('email_verification_dismissed', Date.now().toString());
+      }, 3 * 60 * 1000); // 3 minutes
+      return () => clearTimeout(timer);
+    }
+  }, [user, emailSectionExpanded]);
+
+  const handleDismissEmailSection = () => {
+    setEmailSectionExpanded(false);
+    sessionStorage.setItem('email_verification_dismissed', Date.now().toString());
+  };
+
+  const handleExpandEmailSection = () => {
+    setEmailSectionExpanded(true);
+    sessionStorage.removeItem('email_verification_dismissed');
+  };
 
   const handleUpgrade = async (planCode) => {
     if (planCode === currentPlanCode) return;
@@ -211,6 +255,7 @@ const SettingsPage = () => {
           phoneNumberId: settings.whatsapp?.phoneNumberId || '',
           businessAccountId: settings.whatsapp?.businessAccountId || '',
         },
+        openingHours: settings.settings?.openingHours || defaultOpeningHours,
         deliveryEnabled: settings.settings?.deliveryEnabled ?? true,
         deliveryRadius: parseFloat(settings.settings?.deliveryRadius) || 5,
         deliveryFee: parseFloat(settings.settings?.deliveryFee) || 2.5,
@@ -267,6 +312,33 @@ const SettingsPage = () => {
     setFormData({
       ...formData,
       [name]: !formData[name],
+    });
+  };
+
+  // Opening hours handlers
+  const handleOpeningHoursChange = (day, field, value) => {
+    setFormData({
+      ...formData,
+      openingHours: {
+        ...formData.openingHours,
+        [day]: {
+          ...formData.openingHours[day],
+          [field]: value,
+        },
+      },
+    });
+  };
+
+  const handleDayClosed = (day, closed) => {
+    setFormData({
+      ...formData,
+      openingHours: {
+        ...formData.openingHours,
+        [day]: {
+          ...formData.openingHours[day],
+          closed,
+        },
+      },
     });
   };
 
@@ -350,6 +422,7 @@ const SettingsPage = () => {
       const dataToSend = {
         restaurant: formData.restaurant,
         settings: {
+          openingHours: formData.openingHours,
           deliveryEnabled: formData.deliveryEnabled,
           deliveryRadius: formData.deliveryRadius,
           deliveryFee: formData.deliveryFee,
@@ -464,6 +537,104 @@ const SettingsPage = () => {
                     placeholder="contact@restaurant.fr"
                   />
                 </div>
+              </div>
+            </SettingSection>
+
+            {/* Opening Hours */}
+            <SettingSection
+              icon={Clock}
+              title="Horaires d'ouverture"
+              description="Définissez vos horaires pour chaque jour de la semaine"
+            >
+              <div className="space-y-3">
+                {['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'].map((day) => {
+                  const dayData = formData.openingHours?.[day] || { open: '11:00', close: '22:00', closed: false };
+                  const dayNames = {
+                    lundi: 'Lundi',
+                    mardi: 'Mardi',
+                    mercredi: 'Mercredi',
+                    jeudi: 'Jeudi',
+                    vendredi: 'Vendredi',
+                    samedi: 'Samedi',
+                    dimanche: 'Dimanche',
+                  };
+
+                  return (
+                    <div
+                      key={day}
+                      className={cn(
+                        'flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl transition-all',
+                        dayData.closed ? 'bg-muted/30' : 'bg-muted/50'
+                      )}
+                    >
+                      {/* Day name and toggle */}
+                      <div className="flex items-center justify-between sm:w-32 shrink-0">
+                        <span className={cn(
+                          'font-medium',
+                          dayData.closed && 'text-muted-foreground'
+                        )}>
+                          {dayNames[day]}
+                        </span>
+                        <Switch
+                          checked={!dayData.closed}
+                          onCheckedChange={(checked) => handleDayClosed(day, !checked)}
+                          className="sm:hidden"
+                        />
+                      </div>
+
+                      {/* Hours inputs */}
+                      <div className={cn(
+                        'flex items-center gap-2 flex-1',
+                        dayData.closed && 'opacity-40 pointer-events-none'
+                      )}>
+                        <div className="flex-1">
+                          <Input
+                            type="time"
+                            value={dayData.open}
+                            onChange={(e) => handleOpeningHoursChange(day, 'open', e.target.value)}
+                            className="h-10 text-center"
+                            disabled={dayData.closed}
+                          />
+                        </div>
+                        <span className="text-muted-foreground text-sm">à</span>
+                        <div className="flex-1">
+                          <Input
+                            type="time"
+                            value={dayData.close}
+                            onChange={(e) => handleOpeningHoursChange(day, 'close', e.target.value)}
+                            className="h-10 text-center"
+                            disabled={dayData.closed}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Desktop toggle */}
+                      <div className="hidden sm:flex items-center gap-2 shrink-0">
+                        <Switch
+                          checked={!dayData.closed}
+                          onCheckedChange={(checked) => handleDayClosed(day, !checked)}
+                        />
+                        <span className={cn(
+                          'text-sm w-16',
+                          dayData.closed ? 'text-red-500' : 'text-emerald-500'
+                        )}>
+                          {dayData.closed ? 'Fermé' : 'Ouvert'}
+                        </span>
+                      </div>
+
+                      {/* Mobile closed indicator */}
+                      {dayData.closed && (
+                        <span className="sm:hidden text-sm text-red-500 font-medium">
+                          Fermé
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+
+                <p className="text-xs text-muted-foreground mt-4">
+                  Ces horaires seront affichés sur votre menu TV/borne et utilisés pour les commandes WhatsApp.
+                </p>
               </div>
             </SettingSection>
 
@@ -792,7 +963,7 @@ const SettingsPage = () => {
               title="Langue"
               description="Choisissez la langue de l'interface"
             >
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+              <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3">
                 {languages.map((lang) => (
                   <button
                     key={lang.code}
@@ -800,16 +971,16 @@ const SettingsPage = () => {
                     onClick={() => handleLanguageChange(lang.code)}
                     disabled={languageLoading}
                     className={cn(
-                      'flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all',
+                      'flex flex-col items-center gap-1 sm:gap-2 p-2.5 sm:p-4 rounded-xl border-2 transition-all',
                       selectedLanguage === lang.code
                         ? 'border-primary bg-primary/10'
                         : 'border-muted hover:border-muted-foreground/50 bg-muted/30'
                     )}
                   >
-                    <span className="text-2xl">{lang.flag}</span>
-                    <span className="text-sm font-medium">{lang.name}</span>
+                    <span className="text-xl sm:text-2xl">{lang.flag}</span>
+                    <span className="text-[10px] sm:text-sm font-medium truncate w-full text-center">{lang.name}</span>
                     {selectedLanguage === lang.code && (
-                      <Check className="w-4 h-4 text-primary" />
+                      <Check className="w-3 h-3 sm:w-4 sm:h-4 text-primary" />
                     )}
                   </button>
                 ))}
@@ -829,7 +1000,7 @@ const SettingsPage = () => {
             >
               <div className="space-y-4">
                 {/* Plan cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
                   {PLANS.map((plan) => {
                     const Icon = plan.icon;
                     const isCurrent = currentPlanCode === plan.code;
@@ -839,7 +1010,7 @@ const SettingsPage = () => {
                       <div
                         key={plan.code}
                         className={cn(
-                          'relative p-4 rounded-xl border-2 transition-all',
+                          'relative p-3 sm:p-4 rounded-xl border-2 transition-all',
                           isCurrent ? plan.color : 'border-muted bg-muted/30'
                         )}
                       >
@@ -853,19 +1024,22 @@ const SettingsPage = () => {
                             Actuel
                           </span>
                         )}
-                        <div className="flex items-center gap-2 mb-2">
-                          <Icon className={cn('w-5 h-5', isCurrent ? 'text-primary' : 'text-muted-foreground')} />
-                          <span className="font-semibold">{plan.name}</span>
+                        <div className="flex items-center justify-between sm:justify-start gap-2 mb-1 sm:mb-2">
+                          <div className="flex items-center gap-2">
+                            <Icon className={cn('w-4 h-4 sm:w-5 sm:h-5', isCurrent ? 'text-primary' : 'text-muted-foreground')} />
+                            <span className="font-semibold text-sm sm:text-base">{plan.name}</span>
+                          </div>
+                          <p className="text-lg sm:text-2xl font-bold sm:hidden">{plan.price}€<span className="text-[10px] text-muted-foreground font-normal">/mois</span></p>
                         </div>
-                        <p className="text-2xl font-bold">{plan.price}€<span className="text-xs text-muted-foreground font-normal">/mois</span></p>
-                        <p className="text-xs text-muted-foreground mt-1">{plan.description}</p>
+                        <p className="hidden sm:block text-2xl font-bold">{plan.price}€<span className="text-xs text-muted-foreground font-normal">/mois</span></p>
+                        <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1">{plan.description}</p>
 
                         {!isCurrent && (
                           <Button
                             type="button"
                             size="sm"
                             variant={plan.code === 'PRO' ? 'default' : 'outline'}
-                            className="w-full mt-3"
+                            className="w-full mt-2 sm:mt-3 h-8 sm:h-9 text-xs sm:text-sm"
                             onClick={() => handleUpgrade(plan.code)}
                             disabled={isLoading}
                           >
@@ -879,8 +1053,8 @@ const SettingsPage = () => {
                           </Button>
                         )}
                         {isCurrent && (
-                          <div className="mt-3 flex items-center justify-center gap-1 text-xs text-green-600 dark:text-green-400">
-                            <Check className="w-4 h-4" />
+                          <div className="mt-2 sm:mt-3 flex items-center justify-center gap-1 text-[10px] sm:text-xs text-green-600 dark:text-green-400">
+                            <Check className="w-3 h-3 sm:w-4 sm:h-4" />
                             Plan actif
                           </div>
                         )}
@@ -907,111 +1081,134 @@ const SettingsPage = () => {
               </div>
             </SettingSection>
 
-            {/* Email verification */}
-            <SettingSection
-              icon={ShieldCheck}
-              title="Vérification du compte"
-              description="Vérifiez votre adresse email pour sécuriser votre compte"
-            >
-              <div className="space-y-4">
-                {/* Email status */}
-                <div className={cn(
-                  'flex items-center justify-between p-4 rounded-xl',
-                  user?.emailVerified ? 'bg-emerald-500/10' : 'bg-amber-500/10'
-                )}>
-                  <div className="flex items-center gap-3">
-                    {user?.emailVerified ? (
-                      <BadgeCheck className="w-5 h-5 text-emerald-500" />
-                    ) : (
-                      <AlertTriangle className="w-5 h-5 text-amber-500" />
-                    )}
-                    <div>
-                      <p className="font-medium flex items-center gap-2">
-                        {user?.email}
-                        {user?.emailVerified && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs rounded-full">
-                            <BadgeCheck className="w-3 h-3" />
-                            Vérifié
-                          </span>
-                        )}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {user?.emailVerified
-                          ? 'Votre adresse email est vérifiée'
-                          : 'Votre adresse email n\'est pas vérifiée'}
-                      </p>
-                    </div>
+            {/* Email verification - Collapsible when not verified */}
+            {user?.emailVerified ? (
+              <SettingSection
+                icon={ShieldCheck}
+                title="Vérification du compte"
+                description="Votre compte est sécurisé"
+              >
+                <div className="flex items-center gap-3 p-4 rounded-xl bg-emerald-500/10">
+                  <BadgeCheck className="w-5 h-5 text-emerald-500" />
+                  <div>
+                    <p className="font-medium flex items-center gap-2">
+                      {user?.email}
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs rounded-full">
+                        <BadgeCheck className="w-3 h-3" />
+                        Vérifié
+                      </span>
+                    </p>
+                    <p className="text-sm text-muted-foreground">Votre adresse email est vérifiée</p>
                   </div>
                 </div>
+              </SettingSection>
+            ) : emailSectionExpanded ? (
+              <SettingSection
+                icon={ShieldCheck}
+                title="Vérification du compte"
+                description="Vérifiez votre adresse email pour sécuriser votre compte"
+              >
+                <div className="space-y-4">
+                  {/* Dismiss button */}
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={handleDismissEmailSection}
+                      className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      Masquer pour l'instant
+                    </button>
+                  </div>
 
-                {/* Verification flow */}
-                {!user?.emailVerified && (
-                  <>
-                    {emailVerificationStep === 'idle' && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={handleSendVerificationEmail}
-                        className="w-full"
-                      >
-                        <Mail className="w-4 h-4 mr-2" />
-                        Envoyer un code de vérification
-                      </Button>
-                    )}
+                  {/* Email status */}
+                  <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-500/10">
+                    <AlertTriangle className="w-5 h-5 text-amber-500" />
+                    <div>
+                      <p className="font-medium">{user?.email}</p>
+                      <p className="text-sm text-muted-foreground">Votre adresse email n'est pas vérifiée</p>
+                    </div>
+                  </div>
 
-                    {emailVerificationStep === 'sending' && (
-                      <div className="flex items-center justify-center gap-2 p-4 text-muted-foreground">
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                        <span>Envoi du code en cours...</span>
-                      </div>
-                    )}
+                  {/* Verification flow */}
+                  {emailVerificationStep === 'idle' && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleSendVerificationEmail}
+                      className="w-full"
+                    >
+                      <Mail className="w-4 h-4 mr-2" />
+                      Envoyer un code de vérification
+                    </Button>
+                  )}
 
-                    {(emailVerificationStep === 'code_sent' || emailVerificationStep === 'verifying') && (
-                      <div className="space-y-3">
-                        <p className="text-sm text-muted-foreground">
-                          Un code à 6 chiffres a été envoyé à votre adresse email. Vérifiez vos spams si vous ne le trouvez pas.
-                        </p>
-                        <div className="flex gap-2">
-                          <Input
-                            type="text"
-                            placeholder="123456"
-                            value={verificationCode}
-                            onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                            className="flex-1 text-center text-lg tracking-widest h-12"
-                            maxLength={6}
-                          />
-                          <Button
-                            type="button"
-                            onClick={handleVerifyEmail}
-                            disabled={emailVerificationStep === 'verifying' || verificationCode.length !== 6}
-                            className="h-12"
-                          >
-                            {emailVerificationStep === 'verifying' ? (
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                            ) : (
-                              'Vérifier'
-                            )}
-                          </Button>
-                        </div>
+                  {emailVerificationStep === 'sending' && (
+                    <div className="flex items-center justify-center gap-2 p-4 text-muted-foreground">
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      <span>Envoi du code en cours...</span>
+                    </div>
+                  )}
+
+                  {(emailVerificationStep === 'code_sent' || emailVerificationStep === 'verifying') && (
+                    <div className="space-y-3">
+                      <p className="text-sm text-muted-foreground">
+                        Un code à 6 chiffres a été envoyé à votre adresse email. Vérifiez vos spams si vous ne le trouvez pas.
+                      </p>
+                      <div className="flex gap-2">
+                        <Input
+                          type="text"
+                          placeholder="123456"
+                          value={verificationCode}
+                          onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                          className="flex-1 text-center text-lg tracking-widest h-12"
+                          maxLength={6}
+                        />
                         <Button
                           type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={handleSendVerificationEmail}
-                          className="w-full text-muted-foreground"
+                          onClick={handleVerifyEmail}
+                          disabled={emailVerificationStep === 'verifying' || verificationCode.length !== 6}
+                          className="h-12"
                         >
-                          Renvoyer le code
+                          {emailVerificationStep === 'verifying' ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            'Vérifier'
+                          )}
                         </Button>
                       </div>
-                    )}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleSendVerificationEmail}
+                        className="w-full text-muted-foreground"
+                      >
+                        Renvoyer le code
+                      </Button>
+                    </div>
+                  )}
 
-                    {verificationError && (
-                      <p className="text-sm text-red-500">{verificationError}</p>
-                    )}
-                  </>
-                )}
-              </div>
-            </SettingSection>
+                  {verificationError && (
+                    <p className="text-sm text-red-500">{verificationError}</p>
+                  )}
+                </div>
+              </SettingSection>
+            ) : (
+              /* Collapsed state - small reminder */
+              <button
+                type="button"
+                onClick={handleExpandEmailSection}
+                className="w-full p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between hover:bg-amber-500/15 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <AlertTriangle className="w-4 h-4 text-amber-500" />
+                  <span className="text-sm text-amber-600 dark:text-amber-400">
+                    Email non vérifié
+                  </span>
+                </div>
+                <span className="text-xs text-muted-foreground">Cliquez pour vérifier</span>
+              </button>
+            )}
 
             {/* Danger Zone - Delete Account */}
             <SettingSection

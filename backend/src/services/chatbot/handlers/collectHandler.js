@@ -1,11 +1,46 @@
 const { sessionHelpers } = require('../../../config/redis');
+const { sendButtonMessage } = require('../../../config/whatsapp');
 const { STATES, DELIVERY_TYPES } = require('../states');
 
 const handleDeliveryType = async (session, message, context) => {
-  const { sendMessage } = context;
-  const text = message.toLowerCase().trim();
+  const { sendMessage, interactiveData } = context;
+  let text = message.toLowerCase().trim();
   const { restaurant } = context;
   const settings = restaurant?.settings || {};
+
+  // Handle interactive button reply (from WhatsApp Button Message)
+  let selectedType = null;
+  if (interactiveData?.type === 'button_reply') {
+    const buttonId = interactiveData.button_reply?.id || '';
+    if (buttonId === 'delivery') {
+      selectedType = 'DELIVERY';
+    } else if (buttonId === 'pickup') {
+      selectedType = 'PICKUP';
+    } else if (buttonId === 'dine_in') {
+      selectedType = 'DINE_IN';
+    }
+  }
+
+  // Process button selection immediately
+  if (selectedType) {
+    session.orderData.deliveryType = selectedType;
+    session.state = STATES.COLLECTING_NAME;
+    await sessionHelpers.saveSession(session);
+
+    const messages = {
+      DELIVERY: '🚗 Parfait, livraison à domicile !',
+      PICKUP: '🏃 Super, à emporter !',
+      DINE_IN: '🍽️ Parfait, sur place !',
+    };
+
+    await sendMessage(
+      session.phone,
+      `${messages[selectedType]}\n\n` +
+      '👤 *VOS INFORMATIONS*\n\n' +
+      'Quel est votre nom ? 📝'
+    );
+    return;
+  }
 
   // Check delivery/pickup/dine-in options from restaurant settings
   const deliveryEnabled = settings.deliveryEnabled !== false;
@@ -33,10 +68,10 @@ const handleDeliveryType = async (session, message, context) => {
   const numberMatch = text.match(/^(\d)$/);
   if (numberMatch) {
     const selectedNumber = parseInt(numberMatch[1]);
-    const selectedType = optionMap[selectedNumber];
+    const selectedTypeFromNumber = optionMap[selectedNumber];
 
-    if (selectedType) {
-      session.orderData.deliveryType = selectedType;
+    if (selectedTypeFromNumber) {
+      session.orderData.deliveryType = selectedTypeFromNumber;
       session.state = STATES.COLLECTING_NAME;
       await sessionHelpers.saveSession(session);
 
@@ -48,7 +83,7 @@ const handleDeliveryType = async (session, message, context) => {
 
       await sendMessage(
         session.phone,
-        `${messages[selectedType]}\n\n` +
+        `${messages[selectedTypeFromNumber]}\n\n` +
         '👤 *VOS INFORMATIONS*\n\n' +
         'Quel est votre nom ? 📝'
       );
@@ -149,14 +184,16 @@ const handleName = async (session, message, context) => {
     session.state = STATES.COLLECTING_PAYMENT;
     await sessionHelpers.saveSession(session);
 
-    await sendMessage(
+    const { waPhoneNumberId, waAccessToken } = context;
+    await sendButtonMessage(
       session.phone,
-      `Merci ${name} ! 😊\n\n` +
-      '💳 *MODE DE PAIEMENT*\n\n' +
-      'Comment souhaitez-vous payer ?\n\n' +
-      '1️⃣ 💵 Espèces\n' +
-      '2️⃣ 💳 Carte bancaire\n\n' +
-      '👉 Répondez "1" ou "2"'
+      `Merci ${name} ! 😊\n\n💳 *MODE DE PAIEMENT*\n\nComment souhaitez-vous payer ?`,
+      [
+        { id: 'payment_cash', title: '💵 Espèces' },
+        { id: 'payment_card', title: '💳 Carte' },
+      ],
+      waPhoneNumberId,
+      waAccessToken
     );
   }
 };
@@ -179,14 +216,16 @@ const handleAddress = async (session, message, context) => {
   session.state = STATES.COLLECTING_PAYMENT;
   await sessionHelpers.saveSession(session);
 
-  await sendMessage(
+  const { waPhoneNumberId, waAccessToken } = context;
+  await sendButtonMessage(
     session.phone,
-    '📍 Adresse enregistrée !\n\n' +
-    '💳 *MODE DE PAIEMENT*\n\n' +
-    'Comment souhaitez-vous payer ?\n\n' +
-    '1️⃣ 💵 Espèces\n' +
-    '2️⃣ 💳 Carte bancaire\n\n' +
-    '👉 Répondez "1" ou "2"'
+    '📍 Adresse enregistrée !\n\n💳 *MODE DE PAIEMENT*\n\nComment souhaitez-vous payer ?',
+    [
+      { id: 'payment_cash', title: '💵 Espèces' },
+      { id: 'payment_card', title: '💳 Carte' },
+    ],
+    waPhoneNumberId,
+    waAccessToken
   );
 };
 
