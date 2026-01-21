@@ -239,17 +239,21 @@ const PORT = process.env.PORT || 3000;
 const syncDatabaseSchema = () => {
   return new Promise((resolve) => {
     if (process.env.NODE_ENV === 'production') {
-      logger.info('Syncing database schema...');
-      exec('npx prisma db push --accept-data-loss', (error, stdout, stderr) => {
+      logger.info('🔄 Syncing database schema with Prisma db push...');
+      exec('npx prisma db push --accept-data-loss --skip-generate', (error, stdout, stderr) => {
         if (error) {
-          logger.warn('Database schema sync warning:', stderr || error.message);
-          // Don't fail startup, schema might already be in sync
+          logger.error('❌ Database schema sync failed!');
+          logger.error('Error:', stderr || error.message);
+          if (stdout) logger.error('Output:', stdout);
+          // Don't fail startup, but log the error clearly
         } else {
-          logger.info('Database schema synced successfully');
+          logger.info('✅ Database schema synced successfully!');
+          if (stdout) logger.info('Prisma output:', stdout);
         }
         resolve();
       });
     } else {
+      logger.info('⏩ Skipping schema sync (not in production)');
       resolve();
     }
   });
