@@ -312,7 +312,7 @@ model OrderItemOption {
 // Restaurant settings
 model RestaurantSettings {
   id                    String   @id @default(uuid())
-  openingHours          String?  @map("opening_hours")
+  openingHours          Json?    @map("opening_hours")
   deliveryEnabled       Boolean  @default(true) @map("delivery_enabled")
   deliveryRadius        Float    @default(5) @map("delivery_radius")
   deliveryFee           Float    @default(2.50) @map("delivery_fee")
