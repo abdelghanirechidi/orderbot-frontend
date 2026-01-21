@@ -30,6 +30,8 @@ import {
   Hash,
   User,
   ShoppingBag,
+  Image,
+  RefreshCw,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { Button } from '../components/ui/button';
@@ -43,6 +45,7 @@ import useAuthStore from '../stores/authStore';
 import * as settingsApi from '../api/settings';
 import * as stripeApi from '../api/stripe';
 import * as userApi from '../api/user';
+import * as catalogApi from '../api/catalog';
 import { languages, changeLanguage } from '../i18n';
 import { cn } from '../utils/cn';
 
@@ -118,6 +121,11 @@ const SettingsPage = () => {
   const [selectedLanguage, setSelectedLanguage] = useState(currentLangCode);
   const [languageLoading, setLanguageLoading] = useState(false);
 
+  // WhatsApp Catalog states
+  const [catalogStatus, setCatalogStatus] = useState(null);
+  const [catalogSyncLoading, setCatalogSyncLoading] = useState(false);
+  const [catalogSyncResult, setCatalogSyncResult] = useState(null);
+
   // Email verification state
   const [emailVerificationStep, setEmailVerificationStep] = useState('idle'); // idle, sending, code_sent, verifying
   const [verificationCode, setVerificationCode] = useState('');
@@ -143,17 +151,6 @@ const SettingsPage = () => {
 
   const currentPlanCode = getPlanCode();
 
-  // Default opening hours structure
-  const defaultOpeningHours = {
-    lundi: { open: '11:00', close: '22:00', closed: false },
-    mardi: { open: '11:00', close: '22:00', closed: false },
-    mercredi: { open: '11:00', close: '22:00', closed: false },
-    jeudi: { open: '11:00', close: '22:00', closed: false },
-    vendredi: { open: '11:00', close: '23:00', closed: false },
-    samedi: { open: '11:00', close: '23:00', closed: false },
-    dimanche: { open: '12:00', close: '22:00', closed: true },
-  };
-
   const [formData, setFormData] = useState({
     restaurant: {
       name: '',
@@ -166,7 +163,6 @@ const SettingsPage = () => {
       phoneNumberId: '',
       businessAccountId: '',
     },
-    openingHours: defaultOpeningHours,
     deliveryEnabled: true,
     deliveryRadius: 5,
     deliveryFee: 2.5,
@@ -241,6 +237,41 @@ const SettingsPage = () => {
     }
   };
 
+  // Fetch WhatsApp catalog status
+  const fetchCatalogStatus = async () => {
+    try {
+      const status = await catalogApi.getStatus();
+      setCatalogStatus(status);
+    } catch (error) {
+      console.error('Failed to fetch catalog status:', error);
+    }
+  };
+
+  // Sync WhatsApp catalog
+  const handleSyncCatalog = async () => {
+    setCatalogSyncLoading(true);
+    setCatalogSyncResult(null);
+    try {
+      const result = await catalogApi.syncAll();
+      setCatalogSyncResult(result);
+      showNotification('Catalogue synchronisé avec succès !', 'success');
+      // Refresh status
+      await fetchCatalogStatus();
+    } catch (error) {
+      console.error('Failed to sync catalog:', error);
+      showNotification(error.response?.data?.message || 'Erreur lors de la synchronisation', 'error');
+    } finally {
+      setCatalogSyncLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    // Fetch catalog status when component mounts (only for PRO/ULTRA users)
+    if (isPlanAtLeast('PRO')) {
+      fetchCatalogStatus();
+    }
+  }, []);
+
   useEffect(() => {
     if (settings) {
       setFormData({
@@ -255,7 +286,6 @@ const SettingsPage = () => {
           phoneNumberId: settings.whatsapp?.phoneNumberId || '',
           businessAccountId: settings.whatsapp?.businessAccountId || '',
         },
-        openingHours: settings.settings?.openingHours || defaultOpeningHours,
         deliveryEnabled: settings.settings?.deliveryEnabled ?? true,
         deliveryRadius: parseFloat(settings.settings?.deliveryRadius) || 5,
         deliveryFee: parseFloat(settings.settings?.deliveryFee) || 2.5,
@@ -312,33 +342,6 @@ const SettingsPage = () => {
     setFormData({
       ...formData,
       [name]: !formData[name],
-    });
-  };
-
-  // Opening hours handlers
-  const handleOpeningHoursChange = (day, field, value) => {
-    setFormData({
-      ...formData,
-      openingHours: {
-        ...formData.openingHours,
-        [day]: {
-          ...formData.openingHours[day],
-          [field]: value,
-        },
-      },
-    });
-  };
-
-  const handleDayClosed = (day, closed) => {
-    setFormData({
-      ...formData,
-      openingHours: {
-        ...formData.openingHours,
-        [day]: {
-          ...formData.openingHours[day],
-          closed,
-        },
-      },
     });
   };
 
@@ -422,7 +425,6 @@ const SettingsPage = () => {
       const dataToSend = {
         restaurant: formData.restaurant,
         settings: {
-          openingHours: formData.openingHours,
           deliveryEnabled: formData.deliveryEnabled,
           deliveryRadius: formData.deliveryRadius,
           deliveryFee: formData.deliveryFee,
@@ -537,104 +539,6 @@ const SettingsPage = () => {
                     placeholder="contact@restaurant.fr"
                   />
                 </div>
-              </div>
-            </SettingSection>
-
-            {/* Opening Hours */}
-            <SettingSection
-              icon={Clock}
-              title="Horaires d'ouverture"
-              description="Définissez vos horaires pour chaque jour de la semaine"
-            >
-              <div className="space-y-3">
-                {['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'].map((day) => {
-                  const dayData = formData.openingHours?.[day] || { open: '11:00', close: '22:00', closed: false };
-                  const dayNames = {
-                    lundi: 'Lundi',
-                    mardi: 'Mardi',
-                    mercredi: 'Mercredi',
-                    jeudi: 'Jeudi',
-                    vendredi: 'Vendredi',
-                    samedi: 'Samedi',
-                    dimanche: 'Dimanche',
-                  };
-
-                  return (
-                    <div
-                      key={day}
-                      className={cn(
-                        'flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl transition-all',
-                        dayData.closed ? 'bg-muted/30' : 'bg-muted/50'
-                      )}
-                    >
-                      {/* Day name and toggle */}
-                      <div className="flex items-center justify-between sm:w-32 shrink-0">
-                        <span className={cn(
-                          'font-medium',
-                          dayData.closed && 'text-muted-foreground'
-                        )}>
-                          {dayNames[day]}
-                        </span>
-                        <Switch
-                          checked={!dayData.closed}
-                          onCheckedChange={(checked) => handleDayClosed(day, !checked)}
-                          className="sm:hidden"
-                        />
-                      </div>
-
-                      {/* Hours inputs */}
-                      <div className={cn(
-                        'flex items-center gap-2 flex-1',
-                        dayData.closed && 'opacity-40 pointer-events-none'
-                      )}>
-                        <div className="flex-1">
-                          <Input
-                            type="time"
-                            value={dayData.open}
-                            onChange={(e) => handleOpeningHoursChange(day, 'open', e.target.value)}
-                            className="h-10 text-center"
-                            disabled={dayData.closed}
-                          />
-                        </div>
-                        <span className="text-muted-foreground text-sm">à</span>
-                        <div className="flex-1">
-                          <Input
-                            type="time"
-                            value={dayData.close}
-                            onChange={(e) => handleOpeningHoursChange(day, 'close', e.target.value)}
-                            className="h-10 text-center"
-                            disabled={dayData.closed}
-                          />
-                        </div>
-                      </div>
-
-                      {/* Desktop toggle */}
-                      <div className="hidden sm:flex items-center gap-2 shrink-0">
-                        <Switch
-                          checked={!dayData.closed}
-                          onCheckedChange={(checked) => handleDayClosed(day, !checked)}
-                        />
-                        <span className={cn(
-                          'text-sm w-16',
-                          dayData.closed ? 'text-red-500' : 'text-emerald-500'
-                        )}>
-                          {dayData.closed ? 'Fermé' : 'Ouvert'}
-                        </span>
-                      </div>
-
-                      {/* Mobile closed indicator */}
-                      {dayData.closed && (
-                        <span className="sm:hidden text-sm text-red-500 font-medium">
-                          Fermé
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-
-                <p className="text-xs text-muted-foreground mt-4">
-                  Ces horaires seront affichés sur votre menu TV/borne et utilisés pour les commandes WhatsApp.
-                </p>
               </div>
             </SettingSection>
 
@@ -886,6 +790,134 @@ const SettingsPage = () => {
                       )}
                       Passer au plan Pro - 89€/mois
                     </Button>
+                  </div>
+                </div>
+              </SettingSection>
+            )}
+
+            {/* WhatsApp Product Catalog - PRO/ULTRA only */}
+            {isPlanAtLeast('PRO') && (
+              <SettingSection
+                icon={Image}
+                title="Catalogue WhatsApp Produits"
+                description="Synchronisez votre menu avec des photos pour que vos clients puissent voir les images des plats sur WhatsApp"
+              >
+                <div className="space-y-4">
+                  {/* Info banner */}
+                  <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20">
+                    <div className="flex items-start gap-3">
+                      <Image className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-sm font-medium text-blue-600 dark:text-blue-400 mb-1">
+                          Menu avec photos sur WhatsApp
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Vos clients verront les photos de vos plats directement dans WhatsApp lorsqu'ils passent commande.
+                          Cliquez sur "Synchroniser" pour envoyer votre menu avec images vers WhatsApp.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Catalog status */}
+                  {catalogStatus && (
+                    <div className={cn(
+                      'flex items-center gap-3 p-4 rounded-xl',
+                      catalogStatus.hasCatalog
+                        ? 'bg-emerald-500/10'
+                        : 'bg-muted/50'
+                    )}>
+                      <div className={cn(
+                        'w-3 h-3 rounded-full',
+                        catalogStatus.hasCatalog
+                          ? 'bg-emerald-500 animate-pulse'
+                          : 'bg-muted-foreground'
+                      )} />
+                      <span className={cn(
+                        'text-sm font-medium',
+                        catalogStatus.hasCatalog
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-muted-foreground'
+                      )}>
+                        {catalogStatus.hasCatalog
+                          ? 'Catalogue WhatsApp synchronisé'
+                          : 'Catalogue non synchronisé'}
+                      </span>
+                      {catalogStatus.catalogId && (
+                        <span className="text-xs text-muted-foreground font-mono ml-auto">
+                          ID: {catalogStatus.catalogId.substring(0, 12)}...
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Sync result */}
+                  {catalogSyncResult && (
+                    <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                      <div className="flex items-start gap-3">
+                        <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+                        <div>
+                          <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400 mb-1">
+                            Synchronisation réussie
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {catalogSyncResult.syncedCount}/{catalogSyncResult.totalItems} articles synchronisés
+                          </p>
+                          {catalogSyncResult.errors && catalogSyncResult.errors.length > 0 && (
+                            <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
+                              {catalogSyncResult.errors.length} erreurs détectées (vérifiez que vos images sont accessibles en ligne)
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Sync button */}
+                  <div>
+                    <Button
+                      type="button"
+                      onClick={handleSyncCatalog}
+                      disabled={catalogSyncLoading || !formData.whatsapp?.phoneNumberId}
+                      className="w-full"
+                    >
+                      {catalogSyncLoading ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Synchronisation en cours...
+                        </>
+                      ) : (
+                        <>
+                          <RefreshCw className="w-4 h-4 mr-2" />
+                          Synchroniser le menu avec photos
+                        </>
+                      )}
+                    </Button>
+                    {!formData.whatsapp?.phoneNumberId && (
+                      <p className="text-xs text-amber-600 dark:text-amber-400 mt-2 text-center">
+                        Configurez d'abord WhatsApp Business API pour synchroniser
+                      </p>
+                    )}
+                    <p className="text-xs text-muted-foreground mt-2 text-center">
+                      Synchronise tous vos articles de menu avec leurs photos vers WhatsApp
+                    </p>
+                  </div>
+
+                  {/* Info note about automatic image conversion */}
+                  <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20">
+                    <div className="flex items-start gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-sm font-medium text-blue-600 dark:text-blue-400 mb-1">
+                          Conversion automatique des images
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Vos images base64 sont automatiquement converties et hébergées pour WhatsApp.
+                          Les images avec URLs HTTP/HTTPS sont utilisées directement.
+                          Toutes vos photos seront visibles par vos clients dans le catalogue WhatsApp !
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </SettingSection>
