@@ -4,12 +4,15 @@ const { AppError } = require('../middleware/errorHandler');
 // Allowed fields for settings update (whitelist)
 const ALLOWED_SETTINGS_FIELDS = [
   'deliveryEnabled',
+  'deliveryRadius',
+  'deliveryFee',
+  'minimumOrder',
+  'estimatedDeliveryTime',
   'pickupEnabled',
+  'estimatedPickupTime',
   'dineInEnabled',
   'autoAcceptOrders',
   'notificationsEnabled',
-  'deliveryFee',
-  'minimumOrder',
   'preparationTime',
   'currency',
   'timezone',
