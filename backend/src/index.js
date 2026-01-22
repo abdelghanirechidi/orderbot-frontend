@@ -1,5 +1,5 @@
 require('dotenv').config();
-// Force Railway rebuild - v2
+
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -25,8 +25,8 @@ const adminRoutes = require('./routes/admin');
 const stripeRoutes = require('./routes/stripe');
 const userRoutes = require('./routes/user');
 const messagingRoutes = require('./routes/messaging');
-const stockRoutes = require('./routes/stock');
 const catalogRoutes = require('./routes/catalog');
+const stockRoutes = require('./routes/stock');
 
 const app = express();
 const server = http.createServer(app);
@@ -138,8 +138,9 @@ app.use('/api/stripe/webhook', express.raw({ type: 'application/json' }));
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 
-// Serve static images for WhatsApp Product Catalog
-app.use('/images/menu', express.static(require('path').join(__dirname, '../public/menu-images')));
+// Serve uploaded files
+const path = require('path');
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // Request logging
 app.use((req, res, next) => {
@@ -161,8 +162,8 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/stripe', stripeRoutes);
 app.use('/api/user', userRoutes);
 app.use('/api/messaging', messagingRoutes);
-app.use('/api/stock', stockRoutes);
 app.use('/api/catalog', catalogRoutes);
+app.use('/api/stock', stockRoutes);
 
 // 404 handler
 app.use((req, res) => {
@@ -195,7 +196,27 @@ io.on('connection', (socket) => {
     if (user?.role === 'superadmin') {
       socket.join('admin_room');
       logger.info(`Admin joined admin_room: ${socket.id}`);
+      // Notify all restaurants that admin is online
+      io.emit('admin_online_status', { isOnline: true });
     }
+  });
+
+  // User comes online - notify admin
+  socket.on('user_online', (data) => {
+    if (data.restaurantId) {
+      io.to('admin_room').emit('user_online', {
+        restaurantId: data.restaurantId,
+        isOnline: true,
+      });
+    }
+  });
+
+  // Check if admin is online
+  socket.on('check_admin_status', () => {
+    // Check if any admin is in the admin_room
+    const adminRoom = io.sockets.adapter.rooms.get('admin_room');
+    const isAdminOnline = adminRoom && adminRoom.size > 0;
+    socket.emit('admin_online_status', { isOnline: isAdminOnline });
   });
 
   // Handle real-time messaging
@@ -212,6 +233,25 @@ io.on('connection', (socket) => {
 
   socket.on('disconnect', () => {
     logger.info(`Socket disconnected: ${socket.id}`);
+
+    // If admin disconnects, check if any admin is still online
+    if (user?.role === 'superadmin') {
+      setTimeout(() => {
+        const adminRoom = io.sockets.adapter.rooms.get('admin_room');
+        const isAdminOnline = adminRoom && adminRoom.size > 0;
+        if (!isAdminOnline) {
+          io.emit('admin_online_status', { isOnline: false });
+        }
+      }, 100); // Small delay to let the socket fully disconnect
+    }
+
+    // Notify admin when user disconnects
+    if (user?.restaurantId) {
+      io.to('admin_room').emit('user_online', {
+        restaurantId: user.restaurantId,
+        isOnline: false,
+      });
+    }
   });
 });
 

@@ -1,8 +1,24 @@
 const express = require('express');
 const router = express.Router();
+const multer = require('multer');
 const prisma = require('../config/database');
 const emailService = require('../services/emailService');
 const { authenticateToken } = require('../middleware/auth');
+
+// Configure multer for avatar uploads (memory storage for base64)
+const avatarStorage = multer.memoryStorage();
+const avatarUpload = multer({
+  storage: avatarStorage,
+  limits: { fileSize: 2 * 1024 * 1024 }, // 2MB limit
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = /jpeg|jpg|png|gif|webp/;
+    const mimetype = allowedTypes.test(file.mimetype);
+    if (mimetype) {
+      return cb(null, true);
+    }
+    cb(new Error('Seules les images sont autorisées'));
+  }
+});
 
 // Envoyer un code de vérification email
 router.post('/send-verification-email', authenticateToken, async (req, res, next) => {
@@ -99,6 +115,56 @@ router.get('/profile', authenticateToken, async (req, res, next) => {
     res.json({
       status: 'success',
       user,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Upload avatar
+router.post('/avatar', authenticateToken, avatarUpload.single('avatar'), async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        status: 'error',
+        error: 'Image requise',
+      });
+    }
+
+    // Convert to base64 data URL
+    const base64 = req.file.buffer.toString('base64');
+    const avatarUrl = `data:${req.file.mimetype};base64,${base64}`;
+
+    // Update user avatar
+    const user = await prisma.user.update({
+      where: { id: req.user.id },
+      data: { avatarUrl },
+      select: {
+        id: true,
+        avatarUrl: true,
+      },
+    });
+
+    res.json({
+      status: 'success',
+      avatarUrl: user.avatarUrl,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Delete avatar
+router.delete('/avatar', authenticateToken, async (req, res, next) => {
+  try {
+    await prisma.user.update({
+      where: { id: req.user.id },
+      data: { avatarUrl: null },
+    });
+
+    res.json({
+      status: 'success',
+      message: 'Avatar supprimé',
     });
   } catch (error) {
     next(error);
