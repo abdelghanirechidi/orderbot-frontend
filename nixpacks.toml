@@ -8,7 +8,7 @@ nixPkgs = ["nodejs_18", "openssl"]
 cmds = ["npm ci"]
 
 [phases.build]
-cmds = ["npx prisma generate", "npx prisma db push --accept-data-loss || echo 'DB push skipped - will run on first deploy'"]
+cmds = ["npx prisma generate"]
 
 [start]
 cmd = "node src/index.js"
