@@ -61,15 +61,17 @@ const cleanupOldConversations = async () => {
       },
     });
 
-    // Delete associated image files
+    // Delete associated image files (only for file paths, not base64)
     for (const imageUrl of imagesToDelete) {
-      try {
-        const filePath = path.join(__dirname, '../../', imageUrl);
-        if (fs.existsSync(filePath)) {
-          fs.unlinkSync(filePath);
+      if (imageUrl.startsWith('/uploads/')) {
+        try {
+          const filePath = path.join(__dirname, '../../', imageUrl);
+          if (fs.existsSync(filePath)) {
+            fs.unlinkSync(filePath);
+          }
+        } catch (err) {
+          logger.warn(`Failed to delete image file: ${imageUrl}`, err);
         }
-      } catch (err) {
-        logger.warn(`Failed to delete image file: ${imageUrl}`, err);
       }
     }
 

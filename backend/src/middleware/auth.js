@@ -26,9 +26,6 @@ const authenticateToken = async (req, res, next) => {
         role: true,
         isActive: true,
         restaurantId: true,
-        avatarData: true,
-        emailVerified: true,
-        language: true,
         restaurant: {
           select: {
             id: true,

@@ -53,7 +53,6 @@ const getMe = async (req, res, next) => {
         restaurantId: user.restaurantId,
         emailVerified: user.emailVerified || false,
         language: user.language || 'fr',
-        avatarData: user.avatarData || null,
       },
       restaurant,
       subscription: {

@@ -81,11 +81,11 @@ router.get('/conversation', authenticateToken, async (req, res) => {
 });
 
 // Send message from restaurant (with optional image)
-router.post('/send', authenticateToken, upload.single('image'), async (req, res) => {
+router.post('/send', authenticateToken, async (req, res) => {
   try {
-    const { content } = req.body;
+    const { content, imageData } = req.body;
     const restaurantId = req.user.restaurantId;
-    const imageUrl = req.file ? `/uploads/messages/${req.file.filename}` : null;
+    const imageUrl = imageData || null;
 
     if (!content?.trim() && !imageUrl) {
       return res.status(400).json({ error: 'Message ou image requis' });

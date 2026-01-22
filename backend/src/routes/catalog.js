@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const { authenticateToken } = require('../middleware/auth');
-const catalogService = require('../services/whatsappCatalogService');
 const prisma = require('../config/database');
 const logger = require('../utils/logger');
 
@@ -16,18 +15,14 @@ router.get('/status', async (req, res) => {
   try {
     const restaurant = await prisma.restaurant.findUnique({
       where: { id: req.user.restaurantId },
-      include: { settings: true },
     });
 
     if (!restaurant) {
       return res.status(404).json({ error: 'Restaurant not found' });
     }
 
-    const catalogId = restaurant.settings?.whatsappCatalogId;
-
     res.json({
-      hasCatalog: !!catalogId,
-      catalogId: catalogId || null,
+      hasCatalog: !!(restaurant.whatsappPhoneNumberId && restaurant.whatsappBusinessAccountId),
       phoneNumberId: restaurant.whatsappPhoneNumberId || null,
       businessAccountId: restaurant.whatsappBusinessAccountId || null,
     });
@@ -39,7 +34,7 @@ router.get('/status', async (req, res) => {
 
 /**
  * POST /api/catalog/sync
- * Sync all menu items to WhatsApp catalog
+ * Sync all menu items to WhatsApp catalog (placeholder)
  */
 router.post('/sync', async (req, res) => {
   try {
@@ -58,17 +53,12 @@ router.post('/sync', async (req, res) => {
       });
     }
 
-    // Sync all menu items
-    const result = await catalogService.syncAllMenuItems(
-      req.user.restaurantId,
-      restaurant.whatsappPhoneNumberId,
-      restaurant.whatsappBusinessAccountId
-    );
-
+    // Placeholder - catalog sync not implemented yet
     res.json({
       success: true,
-      message: `Synced ${result.syncedCount}/${result.totalItems} menu items`,
-      ...result,
+      message: 'Catalog sync feature coming soon',
+      totalItems: 0,
+      syncedCount: 0,
     });
   } catch (error) {
     logger.error('Error syncing catalog:', error);
@@ -81,92 +71,24 @@ router.post('/sync', async (req, res) => {
 
 /**
  * POST /api/catalog/sync/:itemId
- * Sync a single menu item to WhatsApp catalog
+ * Sync a single menu item (placeholder)
  */
 router.post('/sync/:itemId', async (req, res) => {
-  try {
-    const { itemId } = req.params;
-
-    const restaurant = await prisma.restaurant.findUnique({
-      where: { id: req.user.restaurantId },
-      include: { settings: true },
-    });
-
-    if (!restaurant) {
-      return res.status(404).json({ error: 'Restaurant not found' });
-    }
-
-    const catalogId = restaurant.settings?.whatsappCatalogId;
-    if (!catalogId) {
-      return res.status(400).json({
-        error: 'No catalog configured',
-        message: 'Please sync all items first to create a catalog',
-      });
-    }
-
-    // Get menu item
-    const menuItem = await prisma.menuItem.findFirst({
-      where: {
-        id: itemId,
-        restaurantId: req.user.restaurantId,
-      },
-    });
-
-    if (!menuItem) {
-      return res.status(404).json({ error: 'Menu item not found' });
-    }
-
-    // Sync single item
-    await catalogService.syncMenuItem(
-      catalogId,
-      menuItem,
-      restaurant.whatsappPhoneNumberId
-    );
-
-    res.json({
-      success: true,
-      message: `Synced ${menuItem.name} to catalog`,
-    });
-  } catch (error) {
-    logger.error('Error syncing menu item:', error);
-    res.status(500).json({
-      error: 'Failed to sync menu item',
-      message: error.message,
-    });
-  }
+  res.json({
+    success: true,
+    message: 'Single item sync feature coming soon',
+  });
 });
 
 /**
  * DELETE /api/catalog/product/:itemId
- * Delete a product from WhatsApp catalog
+ * Delete a product from catalog (placeholder)
  */
 router.delete('/product/:itemId', async (req, res) => {
-  try {
-    const { itemId } = req.params;
-
-    const restaurant = await prisma.restaurant.findUnique({
-      where: { id: req.user.restaurantId },
-      include: { settings: true },
-    });
-
-    const catalogId = restaurant?.settings?.whatsappCatalogId;
-    if (!catalogId) {
-      return res.status(400).json({ error: 'No catalog configured' });
-    }
-
-    await catalogService.deleteProduct(catalogId, itemId);
-
-    res.json({
-      success: true,
-      message: 'Product deleted from catalog',
-    });
-  } catch (error) {
-    logger.error('Error deleting product:', error);
-    res.status(500).json({
-      error: 'Failed to delete product',
-      message: error.message,
-    });
-  }
+  res.json({
+    success: true,
+    message: 'Product deletion feature coming soon',
+  });
 });
 
 module.exports = router;

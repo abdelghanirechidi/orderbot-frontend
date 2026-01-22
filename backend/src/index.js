@@ -140,7 +140,7 @@ app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 
 // Serve uploaded files
 const path = require('path');
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+app.use('/uploads', express.static(path.join(__dirname, '../../uploads')));
 
 // Request logging
 app.use((req, res, next) => {

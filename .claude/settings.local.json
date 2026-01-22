@@ -50,7 +50,8 @@
       "Bash(git stash:*)",
       "Bash(git checkout:*)",
       "Bash(git rebase:*)",
-      "Bash(npm ls:*)"
+      "Bash(npm ls:*)",
+      "Bash(git merge:*)"
     ]
   },
   "enableAllProjectMcpServers": true,

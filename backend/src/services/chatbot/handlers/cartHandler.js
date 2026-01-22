@@ -1,22 +1,11 @@
 const { sessionHelpers } = require('../../../config/redis');
-const { sendButtonMessage } = require('../../../config/whatsapp');
 const { STATES, POSITIVE_RESPONSES, NEGATIVE_RESPONSES } = require('../states');
 
 const cartHandler = async (session, message, context) => {
-  const { sendMessage, interactiveData } = context;
-  let text = message.toLowerCase().trim();
+  const { sendMessage } = context;
+  const text = message.toLowerCase().trim();
   const { restaurant } = context;
   const settings = restaurant.settings || {};
-
-  // Handle interactive button reply (from WhatsApp Button Message)
-  if (interactiveData?.type === 'button_reply') {
-    const buttonId = interactiveData.button_reply?.id || '';
-    if (buttonId === 'confirm_yes') {
-      text = 'oui'; // Treat as positive response
-    } else if (buttonId === 'confirm_no') {
-      text = 'non'; // Treat as negative response
-    }
-  }
 
   // Check delivery/pickup/dine-in options from restaurant settings
   const deliveryEnabled = settings.deliveryEnabled !== false;
@@ -33,25 +22,30 @@ const cartHandler = async (session, message, context) => {
       session.state = STATES.COLLECTING_DELIVERY_TYPE;
       await sessionHelpers.saveSession(session);
 
-      const buttons = [];
+      let optionNumber = 1;
+      let optionsText = '📦 *MODE DE LIVRAISON*\n\n' +
+        'Super choix ! 🎉 Comment souhaitez-vous recevoir votre commande ?\n\n';
+      let optionNumbers = [];
+
       if (deliveryEnabled) {
-        buttons.push({ id: 'delivery', title: '🚗 Livraison' });
+        optionsText += `${optionNumber}️⃣ 🚗 Livraison a domicile\n`;
+        optionNumbers.push(optionNumber);
+        optionNumber++;
       }
       if (pickupEnabled) {
-        buttons.push({ id: 'pickup', title: '🏃 A emporter' });
+        optionsText += `${optionNumber}️⃣ 🏃 A emporter\n`;
+        optionNumbers.push(optionNumber);
+        optionNumber++;
       }
       if (dineInEnabled) {
-        buttons.push({ id: 'dine_in', title: '🍽️ Sur place' });
+        optionsText += `${optionNumber}️⃣ 🍽️ Sur place\n`;
+        optionNumbers.push(optionNumber);
+        optionNumber++;
       }
 
-      const { waPhoneNumberId, waAccessToken } = context;
-      await sendButtonMessage(
-        session.phone,
-        '📦 *MODE DE LIVRAISON*\n\nSuper choix ! 🎉 Comment souhaitez-vous recevoir votre commande ?',
-        buttons,
-        waPhoneNumberId,
-        waAccessToken
-      );
+      optionsText += `\n👉 Repondez "${optionNumbers.join('" ou "')}"`;
+
+      await sendMessage(session.phone, optionsText);
     } else if (deliveryEnabled) {
       // Only delivery available - auto-select and ask for name
       session.orderData.deliveryType = 'DELIVERY';

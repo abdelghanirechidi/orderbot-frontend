@@ -818,10 +818,10 @@ router.get('/conversations/:id', verifySuperAdmin, async (req, res) => {
 });
 
 // Send message from admin (with optional image)
-router.post('/conversations/:id/send', verifySuperAdmin, upload.single('image'), async (req, res) => {
+router.post('/conversations/:id/send', verifySuperAdmin, async (req, res) => {
   try {
-    const { content } = req.body;
-    const imageUrl = req.file ? `/uploads/messages/${req.file.filename}` : null;
+    const { content, imageData } = req.body;
+    const imageUrl = imageData || null;
 
     if (!content?.trim() && !imageUrl) {
       return res.status(400).json({ error: 'Message ou image requis' });
