@@ -224,8 +224,6 @@ router.get('/restaurants/:id', verifySuperAdmin, async (req, res) => {
         },
         settings: {
           select: {
-            whatsappPhoneNumberId: true,
-            whatsappBusinessAccountId: true,
             deliveryEnabled: true,
             pickupEnabled: true,
           },
@@ -263,8 +261,8 @@ router.get('/restaurants/:id', verifySuperAdmin, async (req, res) => {
       recentOrders,
       totalRevenue: revenue._sum.total || 0,
       whatsapp: {
-        phoneNumberId: restaurant.settings?.whatsappPhoneNumberId || '',
-        businessAccountId: restaurant.settings?.whatsappBusinessAccountId || '',
+        phoneNumberId: restaurant.whatsappPhoneNumberId || '',
+        businessAccountId: restaurant.whatsappBusinessAccountId || '',
       },
     });
   } catch (error) {
@@ -301,6 +299,100 @@ router.patch('/restaurants/:id/toggle', verifySuperAdmin, async (req, res) => {
   } catch (error) {
     console.error('Toggle restaurant error:', error);
     res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+// Delete restaurant and all associated data
+router.delete('/restaurants/:id', verifySuperAdmin, async (req, res) => {
+  try {
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: req.params.id },
+      include: {
+        users: true,
+        subscription: true,
+      },
+    });
+
+    if (!restaurant) {
+      return res.status(404).json({ error: 'Restaurant non trouvé' });
+    }
+
+    // Log before deletion
+    await logService.createLog({
+      level: logService.LOG_LEVELS.WARNING,
+      action: logService.LOG_ACTIONS.ADMIN_ACTION,
+      message: `Suppression du restaurant: ${restaurant.name} (${restaurant.id})`,
+      userId: req.admin.id,
+    });
+
+    // Delete in correct order due to foreign key constraints
+    // 1. Delete order items first
+    await prisma.orderItem.deleteMany({
+      where: {
+        order: {
+          restaurantId: req.params.id,
+        },
+      },
+    });
+
+    // 2. Delete orders
+    await prisma.order.deleteMany({
+      where: { restaurantId: req.params.id },
+    });
+
+    // 3. Delete menu items
+    await prisma.menuItem.deleteMany({
+      where: { restaurantId: req.params.id },
+    });
+
+    // 4. Delete categories
+    await prisma.category.deleteMany({
+      where: { restaurantId: req.params.id },
+    });
+
+    // 5. Delete customers
+    await prisma.customer.deleteMany({
+      where: { restaurantId: req.params.id },
+    });
+
+    // 6. Delete messages and conversations
+    await prisma.message.deleteMany({
+      where: {
+        conversation: {
+          restaurantId: req.params.id,
+        },
+      },
+    });
+    await prisma.conversation.deleteMany({
+      where: { restaurantId: req.params.id },
+    });
+
+    // 7. Delete settings
+    await prisma.restaurantSettings.deleteMany({
+      where: { restaurantId: req.params.id },
+    });
+
+    // 8. Delete subscription
+    if (restaurant.subscription) {
+      await prisma.subscription.delete({
+        where: { id: restaurant.subscription.id },
+      });
+    }
+
+    // 9. Delete users
+    await prisma.user.deleteMany({
+      where: { restaurantId: req.params.id },
+    });
+
+    // 10. Finally delete the restaurant
+    await prisma.restaurant.delete({
+      where: { id: req.params.id },
+    });
+
+    res.json({ message: `Restaurant "${restaurant.name}" supprimé avec succès` });
+  } catch (error) {
+    console.error('Delete restaurant error:', error);
+    res.status(500).json({ error: 'Erreur lors de la suppression du restaurant' });
   }
 });
 
@@ -829,15 +921,10 @@ router.patch('/restaurants/:id/whatsapp', verifySuperAdmin, async (req, res) => 
       return res.status(404).json({ error: 'Restaurant non trouve' });
     }
 
-    // Update the restaurant settings
-    const updatedSettings = await prisma.restaurantSettings.upsert({
-      where: { restaurantId: req.params.id },
-      update: {
-        whatsappPhoneNumberId: phoneNumberId || null,
-        whatsappBusinessAccountId: businessAccountId || null,
-      },
-      create: {
-        restaurantId: req.params.id,
+    // Update the restaurant (whatsapp fields are on Restaurant table, not Settings)
+    const updatedRestaurant = await prisma.restaurant.update({
+      where: { id: req.params.id },
+      data: {
         whatsappPhoneNumberId: phoneNumberId || null,
         whatsappBusinessAccountId: businessAccountId || null,
       },
@@ -853,8 +940,8 @@ router.patch('/restaurants/:id/whatsapp', verifySuperAdmin, async (req, res) => 
 
     res.json({
       message: 'Configuration WhatsApp mise à jour',
-      phoneNumberId: updatedSettings.whatsappPhoneNumberId,
-      businessAccountId: updatedSettings.whatsappBusinessAccountId,
+      phoneNumberId: updatedRestaurant.whatsappPhoneNumberId,
+      businessAccountId: updatedRestaurant.whatsappBusinessAccountId,
     });
   } catch (error) {
     console.error('Update WhatsApp config error:', error);
