@@ -98,60 +98,7 @@ const sendButtonMessage = async (to, body, buttons, phoneNumberId = null, access
   }
 };
 
-// Send product message (single product with image)
-const sendProductMessage = async (to, catalogId, productRetailerId, body = '', footer = '', phoneNumberId = null, accessToken = null) => {
-  try {
-    const api = createWhatsAppRequest(phoneNumberId, accessToken);
-    const response = await api.post('/messages', {
-      messaging_product: 'whatsapp',
-      recipient_type: 'individual',
-      to: to.replace(/\D/g, ''),
-      type: 'interactive',
-      interactive: {
-        type: 'product',
-        body: body ? { text: body } : undefined,
-        footer: footer ? { text: footer } : undefined,
-        action: {
-          catalog_id: catalogId,
-          product_retailer_id: productRetailerId,
-        },
-      },
-    });
-    return response.data;
-  } catch (error) {
-    console.error('WhatsApp send product error:', error.response?.data || error.message);
-    throw error;
-  }
-};
-
-// Send product list message (multiple products with images)
-const sendProductListMessage = async (to, catalogId, header, body, buttonText, sections, phoneNumberId = null, accessToken = null) => {
-  try {
-    const api = createWhatsAppRequest(phoneNumberId, accessToken);
-    const response = await api.post('/messages', {
-      messaging_product: 'whatsapp',
-      recipient_type: 'individual',
-      to: to.replace(/\D/g, ''),
-      type: 'interactive',
-      interactive: {
-        type: 'product_list',
-        header: { type: 'text', text: header },
-        body: { text: body },
-        action: {
-          catalog_id: catalogId,
-          button: buttonText,
-          sections: sections,
-        },
-      },
-    });
-    return response.data;
-  } catch (error) {
-    console.error('WhatsApp send product list error:', error.response?.data || error.message);
-    throw error;
-  }
-};
-
-// Send image message (for fallback if catalog not available)
+// Send image message (multi-tenant ready)
 const sendImageMessage = async (to, imageUrl, caption = '', phoneNumberId = null, accessToken = null) => {
   try {
     const api = createWhatsAppRequest(phoneNumberId, accessToken);
@@ -186,13 +133,157 @@ const markAsRead = async (messageId, phoneNumberId = null, accessToken = null) =
   }
 };
 
+// Send interactive image with buttons (product card style)
+const sendProductCard = async (to, imageUrl, title, description, price, buttons, phoneNumberId = null, accessToken = null) => {
+  try {
+    const api = createWhatsAppRequest(phoneNumberId, accessToken);
+
+    // WhatsApp doesn't support image + buttons directly
+    // So we send an image first, then buttons
+    // Or use interactive message with header image
+    const response = await api.post('/messages', {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: to.replace(/\D/g, ''),
+      type: 'interactive',
+      interactive: {
+        type: 'button',
+        header: {
+          type: 'image',
+          image: { link: imageUrl },
+        },
+        body: {
+          text: `*${title}*\n\n${description}\n\n💰 *${price.toFixed(2)}€*`,
+        },
+        action: {
+          buttons: buttons.slice(0, 3).map((btn, index) => ({
+            type: 'reply',
+            reply: {
+              id: btn.id || `btn_${index}`,
+              title: btn.title.substring(0, 20),
+            },
+          })),
+        },
+      },
+    });
+    return response.data;
+  } catch (error) {
+    console.error('WhatsApp send product card error:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+// Send catalog-style message with multiple products as a list
+const sendCatalogList = async (to, header, body, categories, phoneNumberId = null, accessToken = null) => {
+  try {
+    const api = createWhatsAppRequest(phoneNumberId, accessToken);
+
+    // Convert categories with items to sections format
+    const sections = categories.map(cat => ({
+      title: cat.name.substring(0, 24),
+      rows: cat.items.slice(0, 10).map(item => ({
+        id: `item_${item.id}`,
+        title: item.name.substring(0, 24),
+        description: `${item.price.toFixed(2)}€${item.description ? ' - ' + item.description.substring(0, 48) : ''}`,
+      })),
+    })).slice(0, 10); // Max 10 sections
+
+    const response = await api.post('/messages', {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: to.replace(/\D/g, ''),
+      type: 'interactive',
+      interactive: {
+        type: 'list',
+        header: { type: 'text', text: header },
+        body: { text: body },
+        footer: { text: 'Sélectionnez un article pour l\'ajouter' },
+        action: {
+          button: '🛒 Voir le Menu',
+          sections: sections,
+        },
+      },
+    });
+    return response.data;
+  } catch (error) {
+    console.error('WhatsApp send catalog list error:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+// Send a carousel-like experience (multiple images with captions)
+const sendMenuCarousel = async (to, items, phoneNumberId = null, accessToken = null) => {
+  const results = [];
+
+  // Send each item as an image with caption (max 5 to avoid spam)
+  for (const item of items.slice(0, 5)) {
+    if (item.imageUrl) {
+      try {
+        const result = await sendImageMessage(
+          to,
+          item.imageUrl,
+          `*${item.name}*\n${item.description || ''}\n\n💰 *${item.price.toFixed(2)}€*\n\n📝 Tapez "${item.number}" pour commander`,
+          phoneNumberId,
+          accessToken
+        );
+        results.push(result);
+        // Small delay to avoid rate limiting
+        await new Promise(resolve => setTimeout(resolve, 500));
+      } catch (error) {
+        console.error(`Failed to send image for ${item.name}:`, error.message);
+      }
+    }
+  }
+
+  return results;
+};
+
+// Send category selection buttons
+const sendCategoryButtons = async (to, categories, phoneNumberId = null, accessToken = null) => {
+  try {
+    const api = createWhatsAppRequest(phoneNumberId, accessToken);
+
+    // Use list message for categories (better UX than buttons for many categories)
+    const sections = [{
+      title: 'Catégories',
+      rows: categories.slice(0, 10).map(cat => ({
+        id: `cat_${cat.id}`,
+        title: cat.name.substring(0, 24),
+        description: cat.description?.substring(0, 72) || `${cat.itemCount || 0} articles`,
+      })),
+    }];
+
+    const response = await api.post('/messages', {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: to.replace(/\D/g, ''),
+      type: 'interactive',
+      interactive: {
+        type: 'list',
+        header: { type: 'text', text: '🍽️ Notre Menu' },
+        body: { text: 'Choisissez une catégorie pour voir nos produits.' },
+        action: {
+          button: '📋 Catégories',
+          sections: sections,
+        },
+      },
+    });
+    return response.data;
+  } catch (error) {
+    console.error('WhatsApp send category buttons error:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
 module.exports = {
   whatsappConfig,
   sendTextMessage,
   sendListMessage,
   sendButtonMessage,
-  sendProductMessage,
-  sendProductListMessage,
   sendImageMessage,
+  sendProductCard,
+  sendCatalogList,
+  sendMenuCarousel,
+  sendCategoryButtons,
   markAsRead,
 };

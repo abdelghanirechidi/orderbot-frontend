@@ -3,6 +3,7 @@ const { sendTextMessage, sendButtonMessage } = require('../../config/whatsapp');
 const prisma = require('../../config/database');
 const logger = require('../../utils/logger');
 const { STATES, GLOBAL_COMMANDS } = require('./states');
+const { isPhoneBlacklisted } = require('../../services/orderValidationService');
 
 // Import handlers
 const initialHandler = require('./handlers/initialHandler');
@@ -95,6 +96,16 @@ const handleMessage = async (from, text, context = {}) => {
     // Helper to send messages with correct credentials
     const sendMessage = (to, messageText) =>
       sendTextMessage(to, messageText, waPhoneNumberId, waAccessToken);
+
+    // Check if phone is blacklisted
+    const isBlacklisted = await isPhoneBlacklisted(from, restaurantId);
+    if (isBlacklisted) {
+      logger.info(`Blocked message from blacklisted number: ${from}`);
+      // Silently ignore messages from blacklisted numbers
+      // Optionally, you could send a message:
+      // await sendMessage(from, '❌ Votre numéro a été bloqué par ce restaurant.');
+      return;
+    }
 
     // Get or create session
     let session = await sessionHelpers.getSession(from, restaurantId);

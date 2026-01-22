@@ -151,17 +151,6 @@ const SettingsPage = () => {
 
   const currentPlanCode = getPlanCode();
 
-  // Default opening hours structure
-  const defaultOpeningHours = {
-    lundi: { open: '11:00', close: '22:00', closed: false },
-    mardi: { open: '11:00', close: '22:00', closed: false },
-    mercredi: { open: '11:00', close: '22:00', closed: false },
-    jeudi: { open: '11:00', close: '22:00', closed: false },
-    vendredi: { open: '11:00', close: '23:00', closed: false },
-    samedi: { open: '11:00', close: '23:00', closed: false },
-    dimanche: { open: '12:00', close: '22:00', closed: true },
-  };
-
   const [formData, setFormData] = useState({
     restaurant: {
       name: '',
@@ -169,12 +158,12 @@ const SettingsPage = () => {
       whatsappNumber: '',
       address: '',
       email: '',
+      logoUrl: '',
     },
     whatsapp: {
       phoneNumberId: '',
       businessAccountId: '',
     },
-    openingHours: defaultOpeningHours,
     deliveryEnabled: true,
     deliveryRadius: 5,
     deliveryFee: 2.5,
@@ -293,12 +282,12 @@ const SettingsPage = () => {
           whatsappNumber: settings.restaurant?.whatsappNumber || '',
           address: settings.restaurant?.address || '',
           email: settings.restaurant?.email || '',
+          logoUrl: settings.restaurant?.logoUrl || '',
         },
         whatsapp: {
           phoneNumberId: settings.whatsapp?.phoneNumberId || '',
           businessAccountId: settings.whatsapp?.businessAccountId || '',
         },
-        openingHours: settings.settings?.openingHours || defaultOpeningHours,
         deliveryEnabled: settings.settings?.deliveryEnabled ?? true,
         deliveryRadius: parseFloat(settings.settings?.deliveryRadius) || 5,
         deliveryFee: parseFloat(settings.settings?.deliveryFee) || 2.5,
@@ -355,33 +344,6 @@ const SettingsPage = () => {
     setFormData({
       ...formData,
       [name]: !formData[name],
-    });
-  };
-
-  // Opening hours handlers
-  const handleOpeningHoursChange = (day, field, value) => {
-    setFormData({
-      ...formData,
-      openingHours: {
-        ...formData.openingHours,
-        [day]: {
-          ...formData.openingHours[day],
-          [field]: value,
-        },
-      },
-    });
-  };
-
-  const handleDayClosed = (day, closed) => {
-    setFormData({
-      ...formData,
-      openingHours: {
-        ...formData.openingHours,
-        [day]: {
-          ...formData.openingHours[day],
-          closed,
-        },
-      },
     });
   };
 
@@ -465,7 +427,6 @@ const SettingsPage = () => {
       const dataToSend = {
         restaurant: formData.restaurant,
         settings: {
-          openingHours: formData.openingHours,
           deliveryEnabled: formData.deliveryEnabled,
           deliveryRadius: formData.deliveryRadius,
           deliveryFee: formData.deliveryFee,
@@ -515,6 +476,84 @@ const SettingsPage = () => {
               description="Les informations de base de votre établissement"
             >
               <div className="space-y-4">
+                {/* Logo upload */}
+                <div>
+                  <label className="flex items-center gap-2 text-sm font-medium mb-2">
+                    <Image className="w-4 h-4 text-muted-foreground" />
+                    Logo du restaurant
+                  </label>
+                  <div className="flex items-center gap-4">
+                    <div className="relative w-20 h-20 rounded-xl overflow-hidden bg-muted flex items-center justify-center border-2 border-dashed border-muted-foreground/30">
+                      {formData.restaurant.logoUrl ? (
+                        <img
+                          src={formData.restaurant.logoUrl}
+                          alt="Logo"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Store className="w-8 h-8 text-muted-foreground" />
+                      )}
+                    </div>
+                    <div className="flex-1">
+                      <input
+                        type="file"
+                        id="logo-upload"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            if (file.size > 2 * 1024 * 1024) {
+                              alert('L\'image ne doit pas dépasser 2MB');
+                              return;
+                            }
+                            const reader = new FileReader();
+                            reader.onload = (event) => {
+                              setFormData({
+                                ...formData,
+                                restaurant: {
+                                  ...formData.restaurant,
+                                  logoUrl: event.target.result,
+                                },
+                              });
+                            };
+                            reader.readAsDataURL(file);
+                          }
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => document.getElementById('logo-upload').click()}
+                      >
+                        <Image className="w-4 h-4 mr-2" />
+                        Changer le logo
+                      </Button>
+                      {formData.restaurant.logoUrl && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="ml-2 text-red-500 hover:text-red-600"
+                          onClick={() => setFormData({
+                            ...formData,
+                            restaurant: {
+                              ...formData.restaurant,
+                              logoUrl: '',
+                            },
+                          })}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
+                      <p className="text-xs text-muted-foreground mt-1">
+                        JPG, PNG ou GIF. Max 2MB.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
                 <div>
                   <label className="block text-sm font-medium mb-2">Nom du restaurant</label>
                   <Input
@@ -580,104 +619,6 @@ const SettingsPage = () => {
                     placeholder="contact@restaurant.fr"
                   />
                 </div>
-              </div>
-            </SettingSection>
-
-            {/* Opening Hours */}
-            <SettingSection
-              icon={Clock}
-              title="Horaires d'ouverture"
-              description="Définissez vos horaires pour chaque jour de la semaine"
-            >
-              <div className="space-y-3">
-                {['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'].map((day) => {
-                  const dayData = formData.openingHours?.[day] || { open: '11:00', close: '22:00', closed: false };
-                  const dayNames = {
-                    lundi: 'Lundi',
-                    mardi: 'Mardi',
-                    mercredi: 'Mercredi',
-                    jeudi: 'Jeudi',
-                    vendredi: 'Vendredi',
-                    samedi: 'Samedi',
-                    dimanche: 'Dimanche',
-                  };
-
-                  return (
-                    <div
-                      key={day}
-                      className={cn(
-                        'flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl transition-all',
-                        dayData.closed ? 'bg-muted/30' : 'bg-muted/50'
-                      )}
-                    >
-                      {/* Day name and toggle */}
-                      <div className="flex items-center justify-between sm:w-32 shrink-0">
-                        <span className={cn(
-                          'font-medium',
-                          dayData.closed && 'text-muted-foreground'
-                        )}>
-                          {dayNames[day]}
-                        </span>
-                        <Switch
-                          checked={!dayData.closed}
-                          onCheckedChange={(checked) => handleDayClosed(day, !checked)}
-                          className="sm:hidden"
-                        />
-                      </div>
-
-                      {/* Hours inputs */}
-                      <div className={cn(
-                        'flex items-center gap-2 flex-1',
-                        dayData.closed && 'opacity-40 pointer-events-none'
-                      )}>
-                        <div className="flex-1">
-                          <Input
-                            type="time"
-                            value={dayData.open}
-                            onChange={(e) => handleOpeningHoursChange(day, 'open', e.target.value)}
-                            className="h-10 text-center"
-                            disabled={dayData.closed}
-                          />
-                        </div>
-                        <span className="text-muted-foreground text-sm">à</span>
-                        <div className="flex-1">
-                          <Input
-                            type="time"
-                            value={dayData.close}
-                            onChange={(e) => handleOpeningHoursChange(day, 'close', e.target.value)}
-                            className="h-10 text-center"
-                            disabled={dayData.closed}
-                          />
-                        </div>
-                      </div>
-
-                      {/* Desktop toggle */}
-                      <div className="hidden sm:flex items-center gap-2 shrink-0">
-                        <Switch
-                          checked={!dayData.closed}
-                          onCheckedChange={(checked) => handleDayClosed(day, !checked)}
-                        />
-                        <span className={cn(
-                          'text-sm w-16',
-                          dayData.closed ? 'text-red-500' : 'text-emerald-500'
-                        )}>
-                          {dayData.closed ? 'Fermé' : 'Ouvert'}
-                        </span>
-                      </div>
-
-                      {/* Mobile closed indicator */}
-                      {dayData.closed && (
-                        <span className="sm:hidden text-sm text-red-500 font-medium">
-                          Fermé
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-
-                <p className="text-xs text-muted-foreground mt-4">
-                  Ces horaires seront affichés sur votre menu TV/borne et utilisés pour les commandes WhatsApp.
-                </p>
               </div>
             </SettingSection>
 

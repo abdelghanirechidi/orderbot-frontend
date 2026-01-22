@@ -1,24 +1,24 @@
-// Force rebuild v2 - openingHours serialization fix
 const prisma = require('../config/database');
 const { AppError } = require('../middleware/errorHandler');
 
 // Allowed fields for settings update (whitelist)
+// IMPORTANT: Only include fields that EXIST in Prisma schema (RestaurantSettings model)
 const ALLOWED_SETTINGS_FIELDS = [
   'deliveryEnabled',
-  'pickupEnabled',
-  'dineInEnabled',
-  'autoAcceptOrders',
-  'notificationsEnabled',
-  'openingHours',
-  'deliveryFee',
   'deliveryRadius',
+  'deliveryFee',
   'minimumOrder',
-  'preparationTime',
   'estimatedDeliveryTime',
+  'pickupEnabled',
   'estimatedPickupTime',
-  'currency',
-  'timezone',
-  'whatsappCatalogId',
+  'dineInEnabled',
+  'acceptedPayments',
+  'soundEnabled',
+  'emailReportEnabled',
+  'reportEmail',
+  'welcomeMessage',
+  'suspiciousOrderThreshold',
+  'maxItemQuantity',
 ];
 
 const getSettings = async (restaurantId) => {
@@ -60,26 +60,8 @@ const getSettings = async (restaurantId) => {
       phoneNumberId: restaurant.whatsappPhoneNumberId || '',
       businessAccountId: restaurant.whatsappBusinessAccountId || '',
     } : null,
-    settings: deserializeSettings(restaurant.settings),
+    settings: restaurant.settings || {},
   };
-};
-
-// Helper to deserialize settings (parse openingHours from JSON string)
-const deserializeSettings = (settings) => {
-  if (!settings) return {};
-
-  const result = { ...settings };
-
-  // Parse openingHours if it's a string
-  if (typeof result.openingHours === 'string') {
-    try {
-      result.openingHours = JSON.parse(result.openingHours);
-    } catch (e) {
-      result.openingHours = null;
-    }
-  }
-
-  return result;
 };
 
 const updateSettings = async (restaurantId, updates) => {
@@ -94,7 +76,9 @@ const updateSettings = async (restaurantId, updates) => {
       if (restaurantUpdates[field] !== undefined) {
         // Basic sanitization
         if (typeof restaurantUpdates[field] === 'string') {
-          sanitizedRestaurantUpdates[field] = restaurantUpdates[field].trim().slice(0, 500);
+          // Allow larger size for logoUrl (base64 images can be large)
+          const maxLength = field === 'logoUrl' ? 5000000 : 500; // 5MB for images
+          sanitizedRestaurantUpdates[field] = restaurantUpdates[field].trim().slice(0, maxLength);
         } else {
           sanitizedRestaurantUpdates[field] = restaurantUpdates[field];
         }
@@ -164,12 +148,7 @@ const updateSettings = async (restaurantId, updates) => {
 
     for (const field of ALLOWED_SETTINGS_FIELDS) {
       if (settingsUpdates[field] !== undefined) {
-        // Serialize openingHours to JSON string
-        if (field === 'openingHours' && typeof settingsUpdates[field] === 'object') {
-          sanitizedSettings[field] = JSON.stringify(settingsUpdates[field]);
-        } else {
-          sanitizedSettings[field] = settingsUpdates[field];
-        }
+        sanitizedSettings[field] = settingsUpdates[field];
       }
     }
 

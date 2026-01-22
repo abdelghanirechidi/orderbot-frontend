@@ -2,12 +2,7 @@ const express = require('express');
 const router = express.Router();
 const prisma = require('../config/database');
 const emailService = require('../services/emailService');
-const stripeService = require('../services/stripeService');
 const { authenticateToken } = require('../middleware/auth');
-const { compressBase64 } = require('../utils/imageCompressor');
-
-// Max avatar size: 2MB
-const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
 
 // Envoyer un code de vérification email
 router.post('/send-verification-email', authenticateToken, async (req, res, next) => {
@@ -87,7 +82,7 @@ router.get('/profile', authenticateToken, async (req, res, next) => {
         firstName: true,
         lastName: true,
         phone: true,
-        avatarData: true,
+        avatarUrl: true,
         role: true,
         emailVerified: true,
         language: true,
@@ -104,102 +99,6 @@ router.get('/profile', authenticateToken, async (req, res, next) => {
     res.json({
       status: 'success',
       user,
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
-// Mettre à jour le profil (firstName, lastName, phone)
-router.patch('/profile', authenticateToken, async (req, res, next) => {
-  try {
-    const { firstName, lastName, phone } = req.body;
-
-    const updateData = {};
-    if (firstName !== undefined) updateData.firstName = firstName.trim() || null;
-    if (lastName !== undefined) updateData.lastName = lastName.trim() || null;
-    if (phone !== undefined) updateData.phone = phone.trim() || null;
-
-    if (Object.keys(updateData).length === 0) {
-      return res.status(400).json({
-        status: 'error',
-        error: 'Aucune donnée à mettre à jour',
-      });
-    }
-
-    const user = await prisma.user.update({
-      where: { id: req.user.id },
-      data: updateData,
-      select: {
-        id: true,
-        firstName: true,
-        lastName: true,
-        phone: true,
-      },
-    });
-
-    res.json({
-      status: 'success',
-      message: 'Profil mis à jour',
-      user,
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
-// Changer le mot de passe
-router.patch('/password', authenticateToken, async (req, res, next) => {
-  try {
-    const { currentPassword, newPassword } = req.body;
-
-    if (!currentPassword || !newPassword) {
-      return res.status(400).json({
-        status: 'error',
-        error: 'Mot de passe actuel et nouveau mot de passe requis',
-      });
-    }
-
-    if (newPassword.length < 8) {
-      return res.status(400).json({
-        status: 'error',
-        error: 'Le nouveau mot de passe doit contenir au moins 8 caractères',
-      });
-    }
-
-    // Récupérer l'utilisateur avec le mot de passe
-    const user = await prisma.user.findUnique({
-      where: { id: req.user.id },
-    });
-
-    if (!user) {
-      return res.status(404).json({
-        status: 'error',
-        error: 'Utilisateur non trouvé',
-      });
-    }
-
-    // Vérifier le mot de passe actuel
-    const bcrypt = require('bcrypt');
-    const isValidPassword = await bcrypt.compare(currentPassword, user.password);
-
-    if (!isValidPassword) {
-      return res.status(401).json({
-        status: 'error',
-        error: 'Mot de passe actuel incorrect',
-      });
-    }
-
-    // Hasher et sauvegarder le nouveau mot de passe
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-    await prisma.user.update({
-      where: { id: req.user.id },
-      data: { password: hashedPassword },
-    });
-
-    res.json({
-      status: 'success',
-      message: 'Mot de passe mis à jour avec succès',
     });
   } catch (error) {
     next(error);
@@ -289,29 +188,6 @@ router.delete('/account', authenticateToken, async (req, res, next) => {
 
     const restaurantId = user.restaurantId;
 
-    // Annuler l'abonnement Stripe si existant
-    try {
-      const subscription = await prisma.subscription.findUnique({
-        where: { restaurantId },
-        include: { restaurant: true },
-      });
-
-      if (subscription?.stripeSubscriptionId && stripeService.stripe) {
-        // Annuler immédiatement l'abonnement Stripe (pas à la fin de la période)
-        await stripeService.stripe.subscriptions.cancel(subscription.stripeSubscriptionId);
-        console.log(`Abonnement Stripe annulé pour restaurant ${restaurantId}`);
-      }
-
-      // Supprimer le client Stripe si existant
-      if (subscription?.restaurant?.stripeCustomerId && stripeService.stripe) {
-        await stripeService.stripe.customers.del(subscription.restaurant.stripeCustomerId);
-        console.log(`Client Stripe supprimé pour restaurant ${restaurantId}`);
-      }
-    } catch (stripeError) {
-      console.error('Erreur lors de l\'annulation Stripe:', stripeError);
-      // On continue la suppression même si Stripe échoue
-    }
-
     // Supprimer toutes les données liées au restaurant
     // Note: Grâce aux onDelete: Cascade dans le schema, on peut simplement supprimer le restaurant
     // et toutes les données liées seront supprimées automatiquement
@@ -328,72 +204,164 @@ router.delete('/account', authenticateToken, async (req, res, next) => {
   }
 });
 
-// Upload avatar (base64)
-router.post('/avatar', authenticateToken, async (req, res, next) => {
+// ==================== BLACKLIST ====================
+
+// Get all blacklisted phone numbers for restaurant
+router.get('/blacklist', authenticateToken, async (req, res, next) => {
   try {
-    const { imageData } = req.body;
-
-    if (!imageData) {
-      return res.status(400).json({
-        status: 'error',
-        error: 'Aucune image fournie',
-      });
-    }
-
-    // Validate base64 image
-    const matches = imageData.match(/^data:image\/(jpeg|jpg|png|gif|webp);base64,(.+)$/);
-    if (!matches) {
-      return res.status(400).json({
-        status: 'error',
-        error: 'Format d\'image invalide. Utilisez JPEG, PNG, GIF ou WebP.',
-      });
-    }
-
-    // Check file size (base64 is ~33% larger than binary)
-    const base64Data = matches[2];
-    const estimatedSize = (base64Data.length * 3) / 4;
-    if (estimatedSize > MAX_AVATAR_SIZE) {
-      return res.status(400).json({
-        status: 'error',
-        error: 'Image trop lourde (max 2MB)',
-      });
-    }
-
-    // Compress the image before saving
-    const compressedImage = await compressBase64(imageData, {
-      maxWidth: 400,
-      maxHeight: 400,
-      quality: 75,
-      format: 'jpeg',
-    });
-
-    // Save compressed image to database
-    await prisma.user.update({
-      where: { id: req.user.id },
-      data: { avatarData: compressedImage },
+    const blacklist = await prisma.blacklistedPhone.findMany({
+      where: { restaurantId: req.user.restaurantId },
+      orderBy: { createdAt: 'desc' },
     });
 
     res.json({
       status: 'success',
-      message: 'Photo de profil mise à jour',
-      avatarData: compressedImage,
+      blacklist,
     });
   } catch (error) {
     next(error);
   }
 });
 
-// Delete avatar
-router.delete('/avatar', authenticateToken, async (req, res, next) => {
+// Add phone to blacklist
+router.post('/blacklist', authenticateToken, async (req, res, next) => {
   try {
-    await prisma.user.update({
-      where: { id: req.user.id },
-      data: { avatarData: null },
+    const { phone, reason } = req.body;
+
+    if (!phone) {
+      return res.status(400).json({
+        status: 'error',
+        error: 'Numéro de téléphone requis',
+      });
+    }
+
+    // Normalize phone number (remove spaces, dashes, etc.)
+    const normalizedPhone = phone.replace(/[\s\-\(\)\.]/g, '');
+
+    // Check if already blacklisted
+    const existing = await prisma.blacklistedPhone.findUnique({
+      where: {
+        phone_restaurantId: {
+          phone: normalizedPhone,
+          restaurantId: req.user.restaurantId,
+        },
+      },
+    });
+
+    if (existing) {
+      return res.status(400).json({
+        status: 'error',
+        error: 'Ce numéro est déjà dans la liste noire',
+      });
+    }
+
+    const blacklisted = await prisma.blacklistedPhone.create({
+      data: {
+        phone: normalizedPhone,
+        reason: reason?.trim() || null,
+        blockedBy: req.user.id,
+        restaurantId: req.user.restaurantId,
+      },
     });
 
     res.json({
       status: 'success',
-      message: 'Photo de profil supprimée',
+      message: 'Numéro ajouté à la liste noire',
+      blacklisted,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Remove phone from blacklist
+router.delete('/blacklist/:id', authenticateToken, async (req, res, next) => {
+  try {
+    const blacklisted = await prisma.blacklistedPhone.findFirst({
+      where: {
+        id: req.params.id,
+        restaurantId: req.user.restaurantId,
+      },
+    });
+
+    if (!blacklisted) {
+      return res.status(404).json({
+        status: 'error',
+        error: 'Entrée non trouvée',
+      });
+    }
+
+    await prisma.blacklistedPhone.delete({
+      where: { id: req.params.id },
+    });
+
+    res.json({
+      status: 'success',
+      message: 'Numéro retiré de la liste noire',
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Blacklist customer from order (quick action)
+router.post('/blacklist/from-order/:orderId', authenticateToken, async (req, res, next) => {
+  try {
+    const { reason } = req.body;
+
+    const order = await prisma.order.findFirst({
+      where: {
+        id: req.params.orderId,
+        restaurantId: req.user.restaurantId,
+      },
+    });
+
+    if (!order) {
+      return res.status(404).json({
+        status: 'error',
+        error: 'Commande non trouvée',
+      });
+    }
+
+    if (!order.customerPhone) {
+      return res.status(400).json({
+        status: 'error',
+        error: 'Cette commande n\'a pas de numéro de téléphone associé',
+      });
+    }
+
+    const normalizedPhone = order.customerPhone.replace(/[\s\-\(\)\.]/g, '');
+
+    // Check if already blacklisted
+    const existing = await prisma.blacklistedPhone.findUnique({
+      where: {
+        phone_restaurantId: {
+          phone: normalizedPhone,
+          restaurantId: req.user.restaurantId,
+        },
+      },
+    });
+
+    if (existing) {
+      return res.status(400).json({
+        status: 'error',
+        error: 'Ce numéro est déjà dans la liste noire',
+      });
+    }
+
+    const blacklisted = await prisma.blacklistedPhone.create({
+      data: {
+        phone: normalizedPhone,
+        reason: reason?.trim() || `Bloqué depuis commande #${order.orderNumber}`,
+        blockedBy: req.user.id,
+        restaurantId: req.user.restaurantId,
+      },
+    });
+
+    res.json({
+      status: 'success',
+      message: 'Client ajouté à la liste noire',
+      blacklisted,
     });
   } catch (error) {
     next(error);

@@ -4,19 +4,35 @@ const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
 const logService = require('../services/logService');
-const { compressChatImage } = require('../utils/imageCompressor');
 
 const prisma = new PrismaClient();
 
-// Configure multer for memory storage (we'll compress before saving)
+// Configure multer for admin message images
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const uploadDir = path.join(__dirname, '../../uploads/messages');
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, 'admin-' + uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
 const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit (will be compressed)
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     const allowedTypes = /jpeg|jpg|png|gif|webp/;
+    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
     const mimetype = allowedTypes.test(file.mimetype);
-    if (mimetype) {
+    if (extname && mimetype) {
       return cb(null, true);
     }
     cb(new Error('Seules les images sont autorisées'));
@@ -244,7 +260,6 @@ router.get('/restaurants/:id', verifySuperAdmin, async (req, res) => {
       ...restaurant,
       recentOrders,
       totalRevenue: revenue._sum.total || 0,
-      // WhatsApp config is stored on Restaurant model directly
       whatsapp: {
         phoneNumberId: restaurant.whatsappPhoneNumberId || '',
         businessAccountId: restaurant.whatsappBusinessAccountId || '',
@@ -284,6 +299,100 @@ router.patch('/restaurants/:id/toggle', verifySuperAdmin, async (req, res) => {
   } catch (error) {
     console.error('Toggle restaurant error:', error);
     res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+// Delete restaurant and all associated data
+router.delete('/restaurants/:id', verifySuperAdmin, async (req, res) => {
+  try {
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: req.params.id },
+      include: {
+        users: true,
+        subscription: true,
+      },
+    });
+
+    if (!restaurant) {
+      return res.status(404).json({ error: 'Restaurant non trouvé' });
+    }
+
+    // Log before deletion
+    await logService.createLog({
+      level: logService.LOG_LEVELS.WARNING,
+      action: logService.LOG_ACTIONS.ADMIN_ACTION,
+      message: `Suppression du restaurant: ${restaurant.name} (${restaurant.id})`,
+      userId: req.admin.id,
+    });
+
+    // Delete in correct order due to foreign key constraints
+    // 1. Delete order items first
+    await prisma.orderItem.deleteMany({
+      where: {
+        order: {
+          restaurantId: req.params.id,
+        },
+      },
+    });
+
+    // 2. Delete orders
+    await prisma.order.deleteMany({
+      where: { restaurantId: req.params.id },
+    });
+
+    // 3. Delete menu items
+    await prisma.menuItem.deleteMany({
+      where: { restaurantId: req.params.id },
+    });
+
+    // 4. Delete categories
+    await prisma.category.deleteMany({
+      where: { restaurantId: req.params.id },
+    });
+
+    // 5. Delete customers
+    await prisma.customer.deleteMany({
+      where: { restaurantId: req.params.id },
+    });
+
+    // 6. Delete messages and conversations
+    await prisma.message.deleteMany({
+      where: {
+        conversation: {
+          restaurantId: req.params.id,
+        },
+      },
+    });
+    await prisma.conversation.deleteMany({
+      where: { restaurantId: req.params.id },
+    });
+
+    // 7. Delete settings
+    await prisma.restaurantSettings.deleteMany({
+      where: { restaurantId: req.params.id },
+    });
+
+    // 8. Delete subscription
+    if (restaurant.subscription) {
+      await prisma.subscription.delete({
+        where: { id: restaurant.subscription.id },
+      });
+    }
+
+    // 9. Delete users
+    await prisma.user.deleteMany({
+      where: { restaurantId: req.params.id },
+    });
+
+    // 10. Finally delete the restaurant
+    await prisma.restaurant.delete({
+      where: { id: req.params.id },
+    });
+
+    res.json({ message: `Restaurant "${restaurant.name}" supprimé avec succès` });
+  } catch (error) {
+    console.error('Delete restaurant error:', error);
+    res.status(500).json({ error: 'Erreur lors de la suppression du restaurant' });
   }
 });
 
@@ -336,38 +445,6 @@ router.get('/users', verifySuperAdmin, async (req, res) => {
     res.json(users);
   } catch (error) {
     console.error('Get users error:', error);
-    res.status(500).json({ error: 'Erreur serveur' });
-  }
-});
-
-// Delete a restaurant and all its data
-router.delete('/restaurants/:id', verifySuperAdmin, async (req, res) => {
-  try {
-    const restaurant = await prisma.restaurant.findUnique({
-      where: { id: req.params.id },
-      include: { users: true },
-    });
-
-    if (!restaurant) {
-      return res.status(404).json({ error: 'Restaurant non trouve' });
-    }
-
-    // Supprimer le restaurant (cascade supprime tout le reste)
-    await prisma.restaurant.delete({
-      where: { id: req.params.id },
-    });
-
-    await logService.createLog({
-      level: logService.LOG_LEVELS.WARNING,
-      action: logService.LOG_ACTIONS.ADMIN_ACTION,
-      message: `Restaurant supprime par admin: ${restaurant.name}`,
-      userId: req.admin.id,
-      details: JSON.stringify({ restaurantId: restaurant.id, restaurantName: restaurant.name }),
-    });
-
-    res.json({ message: 'Restaurant et toutes ses donnees supprimes avec succes' });
-  } catch (error) {
-    console.error('Delete restaurant error:', error);
     res.status(500).json({ error: 'Erreur serveur' });
   }
 });
@@ -712,14 +789,9 @@ router.get('/conversations/:id', verifySuperAdmin, async (req, res) => {
 router.post('/conversations/:id/send', verifySuperAdmin, upload.single('image'), async (req, res) => {
   try {
     const { content } = req.body;
+    const imageUrl = req.file ? `/uploads/messages/${req.file.filename}` : null;
 
-    // Compress and convert image to base64 if present
-    let imageData = null;
-    if (req.file) {
-      imageData = await compressChatImage(req.file.buffer, req.file.mimetype);
-    }
-
-    if (!content?.trim() && !imageData) {
+    if (!content?.trim() && !imageUrl) {
       return res.status(400).json({ error: 'Message ou image requis' });
     }
 
@@ -735,7 +807,7 @@ router.post('/conversations/:id/send', verifySuperAdmin, upload.single('image'),
       data: {
         conversationId: conversation.id,
         content: content?.trim() || '',
-        imageData,
+        imageUrl,
         isFromAdmin: true,
         senderId: req.admin.id,
       },
@@ -790,59 +862,12 @@ router.patch('/conversations/:id/status', verifySuperAdmin, async (req, res) => 
       return res.status(400).json({ error: 'Statut invalide' });
     }
 
-    // When closing, we actually archive the conversation so the client gets a fresh one next time
-    const finalStatus = status === 'CLOSED' ? 'ARCHIVED' : status;
-
     const conversation = await prisma.conversation.update({
       where: { id: req.params.id },
-      data: { status: finalStatus },
-      include: { restaurant: true },
+      data: { status },
     });
 
-    // Create a system message when closing the ticket
-    let closingMessage = null;
-    if (status === 'CLOSED') {
-      closingMessage = await prisma.message.create({
-        data: {
-          conversationId: conversation.id,
-          content: '✅ Merci, le ticket est résolu. Pour réouvrir le ticket, veuillez envoyer un nouveau message.',
-          isFromAdmin: true,
-          senderId: req.admin.id,
-        },
-      });
-
-      // Update lastMessageAt
-      await prisma.conversation.update({
-        where: { id: conversation.id },
-        data: { lastMessageAt: new Date() },
-      });
-    }
-
-    // Emit socket event to notify the restaurant user
-    const io = req.app.get('io');
-    if (io) {
-      // Send the closing message to the restaurant
-      if (closingMessage) {
-        io.to(`restaurant_${conversation.restaurantId}`).emit('new_admin_message', {
-          conversationId: conversation.id,
-          message: closingMessage,
-        });
-      }
-
-      // Emit conversation_closed event with reset flag
-      if (status === 'CLOSED' || status === 'ARCHIVED') {
-        io.to(`restaurant_${conversation.restaurantId}`).emit('conversation_closed', {
-          conversationId: conversation.id,
-          status: finalStatus,
-          shouldReset: status === 'CLOSED', // Tell frontend to reset/reload conversation
-          message: status === 'CLOSED'
-            ? 'Ticket résolu - Nouvelle conversation disponible'
-            : 'Conversation archivée',
-        });
-      }
-    }
-
-    res.json({ ...conversation, closingMessage, shouldReset: status === 'CLOSED' });
+    res.json(conversation);
   } catch (error) {
     console.error('Update conversation status error:', error);
     res.status(500).json({ error: 'Erreur serveur' });
@@ -858,43 +883,18 @@ router.patch('/restaurants/:id/whatsapp', verifySuperAdmin, async (req, res) => 
 
     const restaurant = await prisma.restaurant.findUnique({
       where: { id: req.params.id },
-      include: {
-        subscription: {
-          include: { plan: true },
-        },
-      },
     });
 
     if (!restaurant) {
       return res.status(404).json({ error: 'Restaurant non trouve' });
     }
 
-    // Verify PRO or ULTRA plan
-    const planCode = restaurant.subscription?.plan?.code;
-    if (planCode !== 'PRO' && planCode !== 'ULTRA') {
-      return res.status(403).json({ error: 'Plan PRO ou ULTRA requis pour la configuration WhatsApp' });
-    }
-
-    // Check if phoneNumberId is already used by another restaurant
-    if (phoneNumberId) {
-      const existingRestaurant = await prisma.restaurant.findFirst({
-        where: {
-          whatsappPhoneNumberId: phoneNumberId,
-          NOT: { id: req.params.id },
-        },
-      });
-
-      if (existingRestaurant) {
-        return res.status(400).json({ error: 'Ce Phone Number ID est déjà utilisé par un autre restaurant' });
-      }
-    }
-
-    // Update the restaurant directly (WhatsApp fields are on Restaurant model)
+    // Update the restaurant (whatsapp fields are on Restaurant table, not Settings)
     const updatedRestaurant = await prisma.restaurant.update({
       where: { id: req.params.id },
       data: {
-        whatsappPhoneNumberId: phoneNumberId?.trim() || null,
-        whatsappBusinessAccountId: businessAccountId?.trim() || null,
+        whatsappPhoneNumberId: phoneNumberId || null,
+        whatsappBusinessAccountId: businessAccountId || null,
       },
     });
 

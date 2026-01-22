@@ -1,6 +1,7 @@
 const prisma = require('../config/database');
 const { AppError } = require('../middleware/errorHandler');
 const { sendTextMessage } = require('../config/whatsapp');
+const { checkOrderSuspicious } = require('./orderValidationService');
 
 // Valid status transitions (bidirectionnel pour le drag & drop)
 const STATUS_TRANSITIONS = {
@@ -192,6 +193,9 @@ const createOrder = async (sessionData, socketService) => {
   const orderNumber = await generateOrderNumber();
   const customerCode = await generateCustomerCode(restaurantId);
 
+  // Check if order is suspicious
+  const suspiciousCheck = await checkOrderSuspicious(cart, restaurantId);
+
   // Create order
   const order = await prisma.order.create({
     data: {
@@ -208,6 +212,8 @@ const createOrder = async (sessionData, socketService) => {
       deliveryFee,
       total,
       notes: orderData.notes,
+      isSuspicious: suspiciousCheck.isSuspicious,
+      suspiciousReason: suspiciousCheck.isSuspicious ? suspiciousCheck.reasons.join('; ') : null,
       items: {
         create: cart.map((item) => {
           // Build notes from customization if present
