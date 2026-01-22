@@ -509,13 +509,14 @@ const SettingsPage = () => {
                             }
                             const reader = new FileReader();
                             reader.onload = (event) => {
-                              setFormData({
-                                ...formData,
+                              // Use functional update to avoid stale closure
+                              setFormData(prev => ({
+                                ...prev,
                                 restaurant: {
-                                  ...formData.restaurant,
+                                  ...prev.restaurant,
                                   logoUrl: event.target.result,
                                 },
-                              });
+                              }));
                             };
                             reader.readAsDataURL(file);
                           }
@@ -536,13 +537,13 @@ const SettingsPage = () => {
                           variant="ghost"
                           size="sm"
                           className="ml-2 text-red-500 hover:text-red-600"
-                          onClick={() => setFormData({
-                            ...formData,
+                          onClick={() => setFormData(prev => ({
+                            ...prev,
                             restaurant: {
-                              ...formData.restaurant,
+                              ...prev.restaurant,
                               logoUrl: '',
                             },
-                          })}
+                          }))}
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>
