@@ -121,19 +121,141 @@ router.get('/profile', authenticateToken, async (req, res, next) => {
   }
 });
 
-// Upload avatar
-router.post('/avatar', authenticateToken, avatarUpload.single('avatar'), async (req, res, next) => {
+// Mettre à jour le profil (firstName, lastName, phone)
+router.patch('/profile', authenticateToken, async (req, res, next) => {
   try {
-    if (!req.file) {
+    const { firstName, lastName, phone } = req.body;
+
+    // Only allow updating these specific fields
+    const updateData = {};
+    if (firstName !== undefined) updateData.firstName = firstName?.trim() || null;
+    if (lastName !== undefined) updateData.lastName = lastName?.trim() || null;
+    if (phone !== undefined) updateData.phone = phone?.trim() || null;
+
+    if (Object.keys(updateData).length === 0) {
+      return res.status(400).json({
+        status: 'error',
+        error: 'Aucune donnée à mettre à jour',
+      });
+    }
+
+    const user = await prisma.user.update({
+      where: { id: req.user.id },
+      data: updateData,
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+        phone: true,
+        avatarUrl: true,
+        role: true,
+        emailVerified: true,
+      },
+    });
+
+    res.json({
+      status: 'success',
+      message: 'Profil mis à jour',
+      user,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Changer le mot de passe
+router.patch('/password', authenticateToken, async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({
+        status: 'error',
+        error: 'Mot de passe actuel et nouveau mot de passe requis',
+      });
+    }
+
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        status: 'error',
+        error: 'Le nouveau mot de passe doit contenir au moins 8 caractères',
+      });
+    }
+
+    // Get user with password
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id },
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        status: 'error',
+        error: 'Utilisateur non trouvé',
+      });
+    }
+
+    // Verify current password
+    const bcrypt = require('bcrypt');
+    const isValidPassword = await bcrypt.compare(currentPassword, user.password);
+
+    if (!isValidPassword) {
+      return res.status(401).json({
+        status: 'error',
+        error: 'Mot de passe actuel incorrect',
+      });
+    }
+
+    // Hash new password
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    // Update password
+    await prisma.user.update({
+      where: { id: req.user.id },
+      data: { password: hashedPassword },
+    });
+
+    res.json({
+      status: 'success',
+      message: 'Mot de passe modifié avec succès',
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Upload avatar - accepts both JSON with base64 and multipart/form-data
+router.post('/avatar', authenticateToken, async (req, res, next) => {
+  try {
+    let avatarUrl;
+
+    // Check if it's a JSON request with base64 imageData
+    if (req.body.imageData) {
+      // Validate base64 image
+      const base64Regex = /^data:image\/(jpeg|jpg|png|gif|webp);base64,/;
+      if (!base64Regex.test(req.body.imageData)) {
+        return res.status(400).json({
+          status: 'error',
+          error: 'Format d\'image invalide. Utilisez JPEG, PNG, GIF ou WebP.',
+        });
+      }
+
+      // Check size (roughly 2MB limit)
+      const base64Size = req.body.imageData.length * 0.75; // base64 is ~33% larger
+      if (base64Size > 2 * 1024 * 1024) {
+        return res.status(400).json({
+          status: 'error',
+          error: 'Image trop lourde (max 2MB)',
+        });
+      }
+
+      avatarUrl = req.body.imageData;
+    } else {
       return res.status(400).json({
         status: 'error',
         error: 'Image requise',
       });
     }
-
-    // Convert to base64 data URL
-    const base64 = req.file.buffer.toString('base64');
-    const avatarUrl = `data:${req.file.mimetype};base64,${base64}`;
 
     // Update user avatar
     const user = await prisma.user.update({
@@ -148,6 +270,7 @@ router.post('/avatar', authenticateToken, avatarUpload.single('avatar'), async (
     res.json({
       status: 'success',
       avatarUrl: user.avatarUrl,
+      avatarData: user.avatarUrl, // Return as avatarData for frontend compatibility
     });
   } catch (error) {
     next(error);

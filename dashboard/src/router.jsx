@@ -17,6 +17,7 @@ const DocumentationPage = lazy(() => import('./pages/DocumentationPage'));
 const MessagingPage = lazy(() => import('./pages/MessagingPage'));
 const MenuTVDisplay = lazy(() => import('./pages/MenuTVDisplay'));
 const StockPage = lazy(() => import('./pages/StockPage'));
+const CookModePage = lazy(() => import('./pages/CookModePage'));
 
 // Admin pages
 const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'));
@@ -119,6 +120,18 @@ const router = createBrowserRouter([
       <ProtectedRoute>
         <Suspense fallback={<PageLoader />}>
           <MenuTVDisplay />
+        </Suspense>
+      </ProtectedRoute>
+    ),
+  },
+
+  // Cook Mode (fullscreen, no layout)
+  {
+    path: '/cook-mode',
+    element: (
+      <ProtectedRoute>
+        <Suspense fallback={<PageLoader />}>
+          <CookModePage />
         </Suspense>
       </ProtectedRoute>
     ),

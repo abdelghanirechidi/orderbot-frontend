@@ -83,7 +83,8 @@ router.get('/conversation', authenticateToken, async (req, res) => {
 // Send message from restaurant (with optional image)
 router.post('/send', authenticateToken, async (req, res) => {
   try {
-    const { content, imageData } = req.body;
+    console.log('Request body:', req.body); // Debug log
+    const { content, imageData } = req.body || {};
     const restaurantId = req.user.restaurantId;
     const imageUrl = imageData || null;
 
