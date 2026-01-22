@@ -910,9 +910,36 @@ router.patch('/restaurants/:id/whatsapp', verifySuperAdmin, async (req, res) => 
 
 // ==================== SETUP ====================
 
+// Password complexity validation
+const validatePasswordComplexity = (password) => {
+  if (password.length < 12) {
+    return 'Le mot de passe doit contenir au moins 12 caractères';
+  }
+  if (!/[A-Z]/.test(password)) {
+    return 'Le mot de passe doit contenir au moins une majuscule';
+  }
+  if (!/[a-z]/.test(password)) {
+    return 'Le mot de passe doit contenir au moins une minuscule';
+  }
+  if (!/[0-9]/.test(password)) {
+    return 'Le mot de passe doit contenir au moins un chiffre';
+  }
+  if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
+    return 'Le mot de passe doit contenir au moins un caractère spécial';
+  }
+  return null;
+};
+
 // Create initial super admin (only if none exists)
+// Protected by setup token from environment variable
 router.post('/setup', async (req, res) => {
   try {
+    // Verify setup token if defined in environment
+    const setupToken = process.env.ADMIN_SETUP_TOKEN;
+    if (setupToken && req.body.setupToken !== setupToken) {
+      return res.status(403).json({ error: 'Token de configuration invalide' });
+    }
+
     const existingAdmin = await prisma.superAdmin.findFirst();
     if (existingAdmin) {
       return res.status(400).json({ error: 'Un admin existe deja' });
@@ -921,6 +948,12 @@ router.post('/setup', async (req, res) => {
     const { username, password, name } = req.body;
     if (!username || !password || !name) {
       return res.status(400).json({ error: 'Identifiant, mot de passe et nom requis' });
+    }
+
+    // Validate password complexity
+    const passwordError = validatePasswordComplexity(password);
+    if (passwordError) {
+      return res.status(400).json({ error: passwordError });
     }
 
     const hashedPassword = await bcrypt.hash(password, 12);

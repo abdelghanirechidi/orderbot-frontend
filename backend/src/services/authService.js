@@ -5,10 +5,32 @@ const { generateToken } = require('../middleware/auth');
 const { AppError } = require('../middleware/errorHandler');
 const stripeService = require('./stripeService');
 
+// Password complexity validation
+const passwordComplexity = (value, helpers) => {
+  if (value.length < 8) {
+    return helpers.error('password.min');
+  }
+  if (!/[A-Z]/.test(value)) {
+    return helpers.error('password.uppercase');
+  }
+  if (!/[a-z]/.test(value)) {
+    return helpers.error('password.lowercase');
+  }
+  if (!/[0-9]/.test(value)) {
+    return helpers.error('password.number');
+  }
+  return value;
+};
+
 // Validation schemas
 const registerSchema = Joi.object({
   email: Joi.string().email().required(),
-  password: Joi.string().min(8).required(),
+  password: Joi.string().min(8).custom(passwordComplexity).required().messages({
+    'password.min': 'Le mot de passe doit contenir au moins 8 caractères',
+    'password.uppercase': 'Le mot de passe doit contenir au moins une majuscule',
+    'password.lowercase': 'Le mot de passe doit contenir au moins une minuscule',
+    'password.number': 'Le mot de passe doit contenir au moins un chiffre',
+  }),
   firstName: Joi.string().min(2).max(50),
   lastName: Joi.string().min(2).max(50),
   restaurantName: Joi.string().min(2).max(100).required(),

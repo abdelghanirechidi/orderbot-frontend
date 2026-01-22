@@ -131,6 +131,16 @@ app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
 app.use('/api/admin/login', authLimiter);
 
+// Very strict rate limiting for sensitive admin operations
+const sensitiveOpsLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 5, // Only 5 attempts per hour
+  message: { error: 'Trop de tentatives. Veuillez réessayer dans 1 heure.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+app.use('/api/admin/setup', sensitiveOpsLimiter);
+
 // Stripe webhook needs raw body BEFORE json parsing
 app.use('/api/stripe/webhook', express.raw({ type: 'application/json' }));
 
