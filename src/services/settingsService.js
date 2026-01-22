@@ -2,18 +2,21 @@ const prisma = require('../config/database');
 const { AppError } = require('../middleware/errorHandler');
 
 // Allowed fields for settings update (whitelist)
+// IMPORTANT: Only include fields that EXIST in Prisma schema (RestaurantSettings model)
 const ALLOWED_SETTINGS_FIELDS = [
   'deliveryEnabled',
-  'pickupEnabled',
-  'dineInEnabled',
-  'autoAcceptOrders',
-  'notificationsEnabled',
-  'openingHours',
+  'deliveryRadius',
   'deliveryFee',
   'minimumOrder',
-  'preparationTime',
-  'currency',
-  'timezone',
+  'estimatedDeliveryTime',
+  'pickupEnabled',
+  'estimatedPickupTime',
+  'dineInEnabled',
+  'acceptedPayments',
+  'soundEnabled',
+  'emailReportEnabled',
+  'reportEmail',
+  'welcomeMessage',
 ];
 
 const getSettings = async (restaurantId) => {

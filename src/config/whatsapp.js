@@ -98,6 +98,27 @@ const sendButtonMessage = async (to, body, buttons, phoneNumberId = null, access
   }
 };
 
+// Send image message (multi-tenant ready)
+const sendImageMessage = async (to, imageUrl, caption = '', phoneNumberId = null, accessToken = null) => {
+  try {
+    const api = createWhatsAppRequest(phoneNumberId, accessToken);
+    const response = await api.post('/messages', {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: to.replace(/\D/g, ''),
+      type: 'image',
+      image: {
+        link: imageUrl,
+        caption: caption,
+      },
+    });
+    return response.data;
+  } catch (error) {
+    console.error('WhatsApp send image error:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
 // Mark message as read (multi-tenant ready)
 const markAsRead = async (messageId, phoneNumberId = null, accessToken = null) => {
   try {
@@ -117,5 +138,6 @@ module.exports = {
   sendTextMessage,
   sendListMessage,
   sendButtonMessage,
+  sendImageMessage,
   markAsRead,
 };
