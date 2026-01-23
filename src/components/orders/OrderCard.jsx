@@ -116,6 +116,8 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
   const showAction = nextStatus && order.status !== 'DELIVERED' && order.status !== 'CANCELLED';
   const canUndo = !!previousStatus && typeof onUndoStatus === 'function';
   const isNew = order.status === 'NEW';
+  const isReady = order.status === 'READY';
+  const isPreparing = order.status === 'PREPARING';
   const isDelivery = order.deliveryType === 'DELIVERY';
 
   // Block final validation (DELIVERED) if not paid
@@ -123,11 +125,31 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
 
   return (
     <Card className={cn(
-      'overflow-hidden group transition-all duration-200 h-full flex flex-col',
+      'overflow-hidden group transition-all duration-200 h-full flex flex-col relative',
       'bg-card border-border',
       isNew && 'ring-2 ring-primary/30 shadow-lg shadow-primary/10',
+      isReady && 'ring-2 ring-emerald-500/50 shadow-lg shadow-emerald-500/20',
+      isPreparing && 'ring-2 ring-blue-500/30',
       isChanging && 'opacity-70 pointer-events-none'
     )}>
+      {/* Ready Badge - Prominent indicator */}
+      {isReady && (
+        <div className="absolute -top-1 -right-1 z-10">
+          <div className="flex items-center gap-1 px-2.5 py-1 bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs font-black rounded-full shadow-lg shadow-emerald-500/40 animate-pulse">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            PRÊT
+          </div>
+        </div>
+      )}
+      {/* Preparing indicator */}
+      {isPreparing && (
+        <div className="absolute -top-1 -right-1 z-10">
+          <div className="flex items-center gap-1 px-2.5 py-1 bg-gradient-to-r from-blue-500 to-indigo-500 text-white text-xs font-bold rounded-full shadow-lg shadow-blue-500/30">
+            <ChefHat className="w-3.5 h-3.5" />
+            En cours
+          </div>
+        </div>
+      )}
       <CardContent className="p-3 sm:p-4 flex flex-col flex-1">
         {/* Header - Compact layout */}
         <div className="flex items-center justify-between gap-2 mb-2">

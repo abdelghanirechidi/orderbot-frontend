@@ -13,7 +13,9 @@ import {
   Check,
   AlertCircle,
   User,
-  MessageSquare
+  MessageSquare,
+  Undo2,
+  GripVertical
 } from 'lucide-react';
 import { getOrders, updateOrderStatus } from '../api/orders';
 import useOrdersStore from '../stores/ordersStore';
@@ -65,6 +67,13 @@ const STATUS_CONFIG = {
   },
 };
 
+// Status mapping for drag targets
+const COLUMN_STATUSES = {
+  'column-new': 'NEW',
+  'column-preparing': 'PREPARING',
+  'column-ready': 'READY',
+};
+
 // Delivery type icons and labels
 const DELIVERY_CONFIG = {
   DELIVERY: { icon: Truck, label: 'Livraison', color: 'text-blue-400' },
@@ -79,7 +88,7 @@ const formatTimeElapsed = (createdAt) => {
   const diffMs = now - created;
   const diffMins = Math.floor(diffMs / 60000);
 
-  if (diffMins < 1) return 'À l\'instant';
+  if (diffMins < 1) return "À l'instant";
   if (diffMins < 60) return `${diffMins} min`;
 
   const hours = Math.floor(diffMins / 60);
@@ -95,15 +104,92 @@ const getUrgency = (createdAt) => {
   return 'normal';
 };
 
-// Order Card Component
-const OrderCard = ({ order, onStatusChange, isUpdating }) => {
+// Order Card Component with drag support
+const OrderCard = ({ order, onStatusChange, isUpdating, onDragStart, onDragEnd, isDragging }) => {
   const statusConfig = STATUS_CONFIG[order.status] || STATUS_CONFIG.NEW;
   const deliveryConfig = DELIVERY_CONFIG[order.deliveryType] || DELIVERY_CONFIG.PICKUP;
   const DeliveryIcon = deliveryConfig.icon;
   const NextIcon = statusConfig.nextIcon;
   const urgency = getUrgency(order.createdAt);
+  const cardRef = useRef(null);
 
-  // Extract customer code (last 3 digits of phone or order number)
+  // Touch drag handling
+  const touchStartPos = useRef({ x: 0, y: 0 });
+  const isDraggingTouch = useRef(false);
+
+  const handleTouchStart = (e) => {
+    const touch = e.touches[0];
+    touchStartPos.current = { x: touch.clientX, y: touch.clientY };
+    isDraggingTouch.current = false;
+  };
+
+  const handleTouchMove = (e) => {
+    if (!isDraggingTouch.current) {
+      const touch = e.touches[0];
+      const deltaX = Math.abs(touch.clientX - touchStartPos.current.x);
+      const deltaY = Math.abs(touch.clientY - touchStartPos.current.y);
+
+      // Start drag if moved more than 10px
+      if (deltaX > 10 || deltaY > 10) {
+        isDraggingTouch.current = true;
+        onDragStart(order.id, order.status);
+
+        if (cardRef.current) {
+          cardRef.current.style.opacity = '0.5';
+          cardRef.current.style.transform = 'scale(0.95)';
+        }
+      }
+    }
+  };
+
+  const handleTouchEnd = (e) => {
+    if (isDraggingTouch.current) {
+      const touch = e.changedTouches[0];
+      const dropTarget = document.elementFromPoint(touch.clientX, touch.clientY);
+
+      // Find the column we dropped on
+      const column = dropTarget?.closest('[data-column-id]');
+      if (column) {
+        const columnId = column.getAttribute('data-column-id');
+        const newStatus = COLUMN_STATUSES[columnId];
+        if (newStatus && newStatus !== order.status) {
+          onStatusChange(order.id, newStatus);
+        }
+      }
+
+      if (cardRef.current) {
+        cardRef.current.style.opacity = '1';
+        cardRef.current.style.transform = 'scale(1)';
+      }
+
+      onDragEnd();
+    }
+    isDraggingTouch.current = false;
+  };
+
+  // HTML5 Drag handling
+  const handleDragStart = (e) => {
+    e.dataTransfer.setData('orderId', order.id);
+    e.dataTransfer.setData('orderStatus', order.status);
+    e.dataTransfer.effectAllowed = 'move';
+    onDragStart(order.id, order.status);
+
+    // Add visual feedback
+    setTimeout(() => {
+      if (cardRef.current) {
+        cardRef.current.style.opacity = '0.5';
+      }
+    }, 0);
+  };
+
+  const handleDragEnd = () => {
+    if (cardRef.current) {
+      cardRef.current.style.opacity = '1';
+    }
+    onDragEnd();
+  };
+
+  // Extract customer code
   const customerCode = order.customerCode ||
     order.orderNumber?.slice(-3) ||
     order.customerPhone?.slice(-3) ||
@@ -111,14 +197,28 @@ const OrderCard = ({ order, onStatusChange, isUpdating }) => {
 
   return (
     <div
+      ref={cardRef}
+      draggable
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
       className={`
         relative rounded-2xl border-2 ${statusConfig.borderColor}
         bg-zinc-900/80 backdrop-blur-sm overflow-hidden
         transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl
         ${urgency === 'critical' ? 'animate-pulse-subtle ring-2 ring-red-500/50' : ''}
         ${urgency === 'warning' ? 'ring-2 ring-amber-500/30' : ''}
+        ${isDragging ? 'opacity-50 scale-95' : ''}
+        cursor-grab active:cursor-grabbing touch-none
       `}
     >
+      {/* Drag Handle Indicator */}
+      <div className="absolute top-2 left-2 text-zinc-600">
+        <GripVertical size={16} />
+      </div>
+
       {/* Header */}
       <div className={`${statusConfig.color} px-4 py-3 flex items-center justify-between`}>
         <div className="flex items-center gap-3">
@@ -199,7 +299,10 @@ const OrderCard = ({ order, onStatusChange, isUpdating }) => {
       {/* Action Button */}
       {statusConfig.nextStatus && (
         <button
-          onClick={() => onStatusChange(order.id, statusConfig.nextStatus)}
+          onClick={(e) => {
+            e.stopPropagation();
+            onStatusChange(order.id, statusConfig.nextStatus);
+          }}
           disabled={isUpdating}
           className={`
             w-full py-4 ${statusConfig.color}
@@ -224,12 +327,45 @@ const OrderCard = ({ order, onStatusChange, isUpdating }) => {
   );
 };
 
-// Column Component
-const OrderColumn = ({ title, status, orders, config, onStatusChange, updatingOrders }) => {
+// Column Component with drop support
+const OrderColumn = ({ title, columnId, orders, config, onStatusChange, updatingOrders, onDragStart, onDragEnd, draggingOrderId, draggingOrderStatus }) => {
   const count = orders.length;
+  const [isDragOver, setIsDragOver] = useState(false);
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (!isDragOver) setIsDragOver(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragOver(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDragOver(false);
+
+    const orderId = e.dataTransfer.getData('orderId');
+    const orderStatus = e.dataTransfer.getData('orderStatus');
+    const targetStatus = COLUMN_STATUSES[columnId];
+
+    if (orderId && targetStatus && orderStatus !== targetStatus) {
+      onStatusChange(orderId, targetStatus);
+    }
+  };
+
+  // Check if this column can receive the dragged order
+  const canReceive = draggingOrderId && draggingOrderStatus !== COLUMN_STATUSES[columnId];
 
   return (
-    <div className="flex flex-col h-full min-w-[280px] md:min-w-0 flex-1">
+    <div
+      className="flex flex-col h-full min-w-[280px] md:min-w-0 flex-1"
+      data-column-id={columnId}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
       {/* Column Header */}
       <div className={`
         flex items-center justify-between px-4 py-3 rounded-t-2xl
@@ -247,9 +383,23 @@ const OrderColumn = ({ title, status, orders, config, onStatusChange, updatingOr
         </div>
       </div>
 
-      {/* Orders List */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-3 bg-zinc-950/50 rounded-b-2xl">
-        {orders.length === 0 ? (
+      {/* Orders List / Drop Zone */}
+      <div className={`
+        flex-1 overflow-y-auto p-3 space-y-3 bg-zinc-950/50 rounded-b-2xl
+        transition-all duration-200
+        ${isDragOver && canReceive ? 'ring-2 ring-white/50 bg-zinc-900/80' : ''}
+      `}>
+        {/* Drop indicator when dragging */}
+        {isDragOver && canReceive && (
+          <div className={`
+            border-2 border-dashed ${config.borderColor} rounded-2xl
+            p-8 text-center ${config.textColor} animate-pulse
+          `}>
+            <p className="font-semibold">Déposer ici</p>
+          </div>
+        )}
+
+        {orders.length === 0 && !isDragOver ? (
           <div className="flex flex-col items-center justify-center h-full text-zinc-600 py-12">
             <ChefHat size={48} strokeWidth={1.5} className="mb-3 opacity-50" />
             <p className="text-sm">Aucune commande</p>
@@ -261,6 +411,9 @@ const OrderColumn = ({ title, status, orders, config, onStatusChange, updatingOr
               order={order}
               onStatusChange={onStatusChange}
               isUpdating={updatingOrders.has(order.id)}
+              onDragStart={onDragStart}
+              onDragEnd={onDragEnd}
+              isDragging={draggingOrderId === order.id}
             />
           ))
         )}
@@ -276,6 +429,8 @@ const CookModePage = () => {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [updatingOrders, setUpdatingOrders] = useState(new Set());
   const [isLoading, setIsLoading] = useState(true);
+  const [lastAction, setLastAction] = useState(null); // { orderId, previousStatus, orderNumber }
+  const [draggingOrder, setDraggingOrder] = useState({ id: null, status: null });
   const audioRef = useRef(null);
   const socketRef = useRef(null);
 
@@ -340,13 +495,27 @@ const CookModePage = () => {
     fetchOrders();
   }, [fetchOrders]);
 
-  // Handle status change
+  // Handle status change with undo tracking
   const handleStatusChange = async (orderId, newStatus) => {
+    // Find the order to get its current status
+    const order = orders.find(o => o.id === orderId);
+    if (!order) return;
+
+    const previousStatus = order.status;
+
     setUpdatingOrders((prev) => new Set(prev).add(orderId));
 
     try {
       await updateOrderStatus(orderId, newStatus);
       updateOrderInStore(orderId, { status: newStatus });
+
+      // Track this action for undo
+      setLastAction({
+        orderId,
+        previousStatus,
+        orderNumber: order.orderNumber,
+        newStatus
+      });
     } catch (error) {
       console.error('Failed to update order status:', error);
     } finally {
@@ -356,6 +525,38 @@ const CookModePage = () => {
         return next;
       });
     }
+  };
+
+  // Undo last action
+  const handleUndo = async () => {
+    if (!lastAction) return;
+
+    const { orderId, previousStatus } = lastAction;
+
+    setUpdatingOrders((prev) => new Set(prev).add(orderId));
+
+    try {
+      await updateOrderStatus(orderId, previousStatus);
+      updateOrderInStore(orderId, { status: previousStatus });
+      setLastAction(null);
+    } catch (error) {
+      console.error('Failed to undo:', error);
+    } finally {
+      setUpdatingOrders((prev) => {
+        const next = new Set(prev);
+        next.delete(orderId);
+        return next;
+      });
+    }
+  };
+
+  // Drag handlers
+  const handleDragStart = (orderId, orderStatus) => {
+    setDraggingOrder({ id: orderId, status: orderStatus });
+  };
+
+  const handleDragEnd = () => {
+    setDraggingOrder({ id: null, status: null });
   };
 
   // Filter orders by status
@@ -395,24 +596,46 @@ const CookModePage = () => {
             </div>
           </div>
 
-          {/* Center: Clock - Hidden on mobile, shown on tablet+ */}
-          <div className="text-center hidden md:block">
-            <div className="text-2xl lg:text-4xl font-black tracking-tight text-white tabular-nums">
-              {currentTime.toLocaleTimeString('fr-FR', {
-                hour: '2-digit',
-                minute: '2-digit'
-              })}
-            </div>
-            <div className="text-zinc-500 text-xs lg:text-sm">
-              {currentTime.toLocaleDateString('fr-FR', {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long'
-              })}
+          {/* Center: Clock + Undo */}
+          <div className="flex items-center gap-4">
+            {/* Undo Button - appears when there's a last action */}
+            {lastAction && (
+              <button
+                onClick={handleUndo}
+                disabled={updatingOrders.has(lastAction.orderId)}
+                className="
+                  flex items-center gap-2 px-4 py-2 rounded-xl
+                  bg-red-500/20 text-red-400 hover:bg-red-500/30
+                  border border-red-500/30 font-semibold
+                  transition-all duration-200 animate-in fade-in
+                  disabled:opacity-50
+                "
+              >
+                <Undo2 size={18} />
+                <span className="hidden sm:inline">Annuler</span>
+                <span className="text-xs opacity-75">#{lastAction.orderNumber}</span>
+              </button>
+            )}
+
+            {/* Clock - Hidden on mobile */}
+            <div className="text-center hidden md:block">
+              <div className="text-2xl lg:text-4xl font-black tracking-tight text-white tabular-nums">
+                {currentTime.toLocaleTimeString('fr-FR', {
+                  hour: '2-digit',
+                  minute: '2-digit'
+                })}
+              </div>
+              <div className="text-zinc-500 text-xs lg:text-sm">
+                {currentTime.toLocaleDateString('fr-FR', {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long'
+                })}
+              </div>
             </div>
           </div>
 
-          {/* Mobile Clock - Small version */}
+          {/* Mobile Clock */}
           <div className="md:hidden text-center">
             <div className="text-xl font-bold text-white tabular-nums">
               {currentTime.toLocaleTimeString('fr-FR', {
@@ -463,32 +686,43 @@ const CookModePage = () => {
             <div className="w-16 h-16 border-4 border-amber-500/30 border-t-amber-500 rounded-full animate-spin" />
           </div>
         ) : (
-          /* Mobile: horizontal scroll, Tablet: 2 cols, Desktop: 3 cols */
           <div className="h-full overflow-x-auto md:overflow-x-visible">
             <div className="flex md:grid md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4 h-full min-w-[900px] md:min-w-0">
               <OrderColumn
                 title="Nouvelles"
-                status="NEW"
+                                columnId="column-new"
                 orders={newOrders}
                 config={STATUS_CONFIG.NEW}
                 onStatusChange={handleStatusChange}
                 updatingOrders={updatingOrders}
+                onDragStart={handleDragStart}
+                onDragEnd={handleDragEnd}
+                draggingOrderId={draggingOrder.id}
+                draggingOrderStatus={draggingOrder.status}
               />
               <OrderColumn
                 title="En préparation"
-                status="PREPARING"
+                                columnId="column-preparing"
                 orders={preparingOrders}
                 config={STATUS_CONFIG.PREPARING}
                 onStatusChange={handleStatusChange}
                 updatingOrders={updatingOrders}
+                onDragStart={handleDragStart}
+                onDragEnd={handleDragEnd}
+                draggingOrderId={draggingOrder.id}
+                draggingOrderStatus={draggingOrder.status}
               />
               <OrderColumn
                 title="Prêtes"
-                status="READY"
+                                columnId="column-ready"
                 orders={readyOrders}
                 config={STATUS_CONFIG.READY}
                 onStatusChange={handleStatusChange}
                 updatingOrders={updatingOrders}
+                onDragStart={handleDragStart}
+                onDragEnd={handleDragEnd}
+                draggingOrderId={draggingOrder.id}
+                draggingOrderStatus={draggingOrder.status}
               />
             </div>
           </div>
