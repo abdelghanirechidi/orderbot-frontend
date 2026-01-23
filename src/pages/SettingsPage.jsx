@@ -158,6 +158,7 @@ const SettingsPage = () => {
       whatsappNumber: '',
       address: '',
       email: '',
+      logoUrl: '',
     },
     whatsapp: {
       phoneNumberId: '',
@@ -281,6 +282,7 @@ const SettingsPage = () => {
           whatsappNumber: settings.restaurant?.whatsappNumber || '',
           address: settings.restaurant?.address || '',
           email: settings.restaurant?.email || '',
+          logoUrl: settings.restaurant?.logoUrl || '',
         },
         whatsapp: {
           phoneNumberId: settings.whatsapp?.phoneNumberId || '',
@@ -474,6 +476,85 @@ const SettingsPage = () => {
               description="Les informations de base de votre établissement"
             >
               <div className="space-y-4">
+                {/* Logo upload */}
+                <div>
+                  <label className="flex items-center gap-2 text-sm font-medium mb-2">
+                    <Image className="w-4 h-4 text-muted-foreground" />
+                    Logo du restaurant
+                  </label>
+                  <div className="flex items-center gap-4">
+                    <div className="relative w-20 h-20 rounded-xl overflow-hidden bg-muted flex items-center justify-center border-2 border-dashed border-muted-foreground/30">
+                      {formData.restaurant.logoUrl ? (
+                        <img
+                          src={formData.restaurant.logoUrl}
+                          alt="Logo"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Store className="w-8 h-8 text-muted-foreground" />
+                      )}
+                    </div>
+                    <div className="flex-1">
+                      <input
+                        type="file"
+                        id="logo-upload"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            if (file.size > 2 * 1024 * 1024) {
+                              alert('L\'image ne doit pas dépasser 2MB');
+                              return;
+                            }
+                            const reader = new FileReader();
+                            reader.onload = (event) => {
+                              // Use functional update to avoid stale closure
+                              setFormData(prev => ({
+                                ...prev,
+                                restaurant: {
+                                  ...prev.restaurant,
+                                  logoUrl: event.target.result,
+                                },
+                              }));
+                            };
+                            reader.readAsDataURL(file);
+                          }
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => document.getElementById('logo-upload').click()}
+                      >
+                        <Image className="w-4 h-4 mr-2" />
+                        Changer le logo
+                      </Button>
+                      {formData.restaurant.logoUrl && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="ml-2 text-red-500 hover:text-red-600"
+                          onClick={() => setFormData(prev => ({
+                            ...prev,
+                            restaurant: {
+                              ...prev.restaurant,
+                              logoUrl: '',
+                            },
+                          }))}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
+                      <p className="text-xs text-muted-foreground mt-1">
+                        JPG, PNG ou GIF. Max 2MB.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
                 <div>
                   <label className="block text-sm font-medium mb-2">Nom du restaurant</label>
                   <Input

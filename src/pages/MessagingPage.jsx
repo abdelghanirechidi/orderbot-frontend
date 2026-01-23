@@ -359,13 +359,16 @@ const MessagingPage = () => {
   };
 
   const getImageSrc = (message) => {
-    if (message.imageData) return message.imageData;
     if (message.imageUrl) {
-      if (message.imageUrl.startsWith('http') || message.imageUrl.startsWith('data:')) {
+      if (message.imageUrl.startsWith('data:')) {
+        return message.imageUrl;
+      }
+      if (message.imageUrl.startsWith('http')) {
         return message.imageUrl;
       }
       return `${WS_URL}${message.imageUrl}`;
     }
+    if (message.imageData) return message.imageData;
     return null;
   };
 

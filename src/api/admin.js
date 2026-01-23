@@ -134,20 +134,28 @@ export const getConversation = async (id) => {
 
 export const sendAdminMessage = async (conversationId, content, imageFile = null) => {
   if (imageFile) {
-    const formData = new FormData();
-    formData.append('content', content || '');
-    formData.append('image', imageFile);
-
-    const response = await adminApi.post(`/conversations/${conversationId}/send`, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
+    // Convert image to base64
+    const base64 = await fileToBase64(imageFile);
+    
+    const response = await adminApi.post(`/conversations/${conversationId}/send`, {
+      content: content || '',
+      imageData: base64,
     });
     return response.data;
   }
 
   const response = await adminApi.post(`/conversations/${conversationId}/send`, { content });
   return response.data;
+};
+
+// Helper function to convert file to base64
+const fileToBase64 = (file) => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = error => reject(error);
+  });
 };
 
 export const getUnreadMessagesCount = async () => {

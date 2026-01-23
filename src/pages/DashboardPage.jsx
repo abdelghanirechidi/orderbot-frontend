@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { RefreshCw, LayoutGrid, Columns3, Plus, Archive } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { RefreshCw, LayoutGrid, Columns3, Plus, Archive, ChefHat } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import OrderFilters from '../components/orders/OrderFilters';
 import OrderList from '../components/orders/OrderList';
@@ -13,6 +14,7 @@ import * as ordersApi from '../api/orders';
 import { cn } from '../utils/cn';
 
 const DashboardPage = () => {
+  const navigate = useNavigate();
   const {
     orders,
     summary,
@@ -146,6 +148,17 @@ const DashboardPage = () => {
           </h2>
         </div>
         <div className="flex items-center gap-2">
+          {/* Cook Mode button */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate('/cook-mode')}
+            className="h-8 sm:h-9 text-xs sm:text-sm bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white border-0"
+          >
+            <ChefHat className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <span className="hidden sm:inline ml-2">Mode Cuisinier</span>
+          </Button>
+
           {/* View mode toggle */}
           <div className="flex items-center bg-muted rounded-lg p-1">
             <button
