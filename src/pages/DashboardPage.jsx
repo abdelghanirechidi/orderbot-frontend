@@ -1,6 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { RefreshCw, LayoutGrid, Columns3, Plus, Archive, ChefHat } from 'lucide-react';
+import {
+  RefreshCw,
+  LayoutGrid,
+  Columns3,
+  Plus,
+  Archive,
+  ChefHat,
+  Zap,
+  Package,
+  Truck,
+  Activity,
+} from 'lucide-react';
 import { Button } from '../components/ui/button';
 import OrderFilters from '../components/orders/OrderFilters';
 import OrderList from '../components/orders/OrderList';
@@ -13,13 +24,54 @@ import useOrdersStore from '../stores/ordersStore';
 import * as ordersApi from '../api/orders';
 import { cn } from '../utils/cn';
 
+// Status card component for the command bar
+const StatusCard = ({ icon: Icon, label, count, color, isActive, onClick, pulse }) => (
+  <button
+    onClick={onClick}
+    className={cn(
+      'relative flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300',
+      'border backdrop-blur-sm',
+      isActive
+        ? `${color} border-transparent shadow-lg`
+        : 'bg-card/50 border-border/50 hover:bg-card/80 hover:border-border',
+      'group'
+    )}
+  >
+    {pulse && count > 0 && (
+      <span className="absolute -top-1 -right-1 flex h-4 w-4">
+        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+        <span className="relative inline-flex rounded-full h-4 w-4 bg-amber-500" />
+      </span>
+    )}
+    <div className={cn(
+      'p-2 rounded-xl transition-colors',
+      isActive ? 'bg-white/20' : 'bg-muted group-hover:bg-muted/80'
+    )}>
+      <Icon className={cn('w-5 h-5', isActive ? 'text-white' : 'text-muted-foreground')} />
+    </div>
+    <div className="text-left">
+      <p className={cn(
+        'text-2xl font-black tracking-tight leading-none',
+        isActive ? 'text-white' : 'text-foreground'
+      )}>
+        {count}
+      </p>
+      <p className={cn(
+        'text-xs font-medium mt-0.5',
+        isActive ? 'text-white/80' : 'text-muted-foreground'
+      )}>
+        {label}
+      </p>
+    </div>
+  </button>
+);
+
 const DashboardPage = () => {
   const navigate = useNavigate();
   const {
     orders,
     summary,
     isLoading,
-    filters,
     setOrders,
     setSummary,
     setPagination,
@@ -34,9 +86,30 @@ const DashboardPage = () => {
   const [cancelModal, setCancelModal] = useState({ open: false, orderId: null });
   const [addOrderModal, setAddOrderModal] = useState(false);
   const [createdOrder, setCreatedOrder] = useState(null);
-  const [viewMode, setViewMode] = useState('list'); // 'list', 'queue', or 'archives'
+  const [viewMode, setViewMode] = useState('list');
+  const [statusFilter, setStatusFilter] = useState(null);
 
-  // Fetch orders on mount
+  // Calculate status counts
+  const statusCounts = useMemo(() => {
+    const counts = {
+      NEW: 0,
+      PREPARING: 0,
+      READY: 0,
+      DELIVERING: 0,
+      DELIVERED: 0,
+      total: 0,
+    };
+    orders.forEach(o => {
+      if (o.status === 'NEW' || o.status === 'ACCEPTED') counts.NEW++;
+      else if (o.status === 'PREPARING') counts.PREPARING++;
+      else if (o.status === 'READY') counts.READY++;
+      else if (o.status === 'DELIVERING') counts.DELIVERING++;
+      else if (o.status === 'DELIVERED' && !o.isPaid) counts.DELIVERED++;
+      if (!['DELIVERED', 'CANCELLED'].includes(o.status) || !o.isPaid) counts.total++;
+    });
+    return counts;
+  }, [orders]);
+
   useEffect(() => {
     fetchOrders();
   }, []);
@@ -99,7 +172,7 @@ const DashboardPage = () => {
       const newOrder = await ordersApi.createOrder(orderData);
       addOrder(newOrder);
       setAddOrderModal(false);
-      setCreatedOrder(newOrder); // Show success modal with customer code
+      setCreatedOrder(newOrder);
     } catch (error) {
       console.error('Failed to create order:', error);
       throw error;
@@ -108,15 +181,13 @@ const DashboardPage = () => {
 
   const handlePaymentChange = async (orderId, isPaid) => {
     try {
-      const updatedOrder = await ordersApi.updatePaymentStatus(orderId, isPaid);
-      // Update in store
+      await ordersApi.updatePaymentStatus(orderId, isPaid);
       const orderIndex = orders.findIndex(o => o.id === orderId);
       if (orderIndex !== -1) {
         const newOrders = [...orders];
         newOrders[orderIndex] = { ...newOrders[orderIndex], isPaid };
         setOrders(newOrders);
       }
-      // Update selected order if it's the same
       if (selectedOrder?.id === orderId) {
         setSelectedOrder({ ...selectedOrder, isPaid });
       }
@@ -129,85 +200,178 @@ const DashboardPage = () => {
     setFilters({ page });
   };
 
-  // Get paginated orders
+  const handleStatusFilterClick = (status) => {
+    setStatusFilter(statusFilter === status ? null : status);
+  };
+
+  // Get filtered and paginated orders
   const paginatedData = getPaginatedOrders();
-  const newCount = summary.new || 0;
+
+  // Apply status filter
+  const filteredOrders = useMemo(() => {
+    let filtered = paginatedData.orders.filter(o =>
+      !((['DELIVERED', 'CANCELLED'].includes(o.status)) && o.isPaid === true)
+    );
+
+    if (statusFilter) {
+      if (statusFilter === 'NEW') {
+        filtered = filtered.filter(o => o.status === 'NEW' || o.status === 'ACCEPTED');
+      } else {
+        filtered = filtered.filter(o => o.status === statusFilter);
+      }
+    }
+
+    return filtered;
+  }, [paginatedData.orders, statusFilter]);
 
   return (
     <div className="pb-32 sm:pb-24 lg:pb-6 relative min-h-[calc(100vh-4rem)]">
-      {/* Header - responsive */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 sm:mb-6">
-        <div>
-          <h2 className="text-sm sm:text-lg font-medium text-muted-foreground">
-            {newCount > 0 && (
-              <span className="text-primary font-bold">
-                {newCount} nouvelle{newCount > 1 ? 's' : ''} commande{newCount > 1 ? 's' : ''}
-              </span>
-            )}
-            {newCount === 0 && 'Aucune nouvelle commande'}
-          </h2>
-        </div>
-        <div className="flex items-center gap-2">
-          {/* Cook Mode button */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => navigate('/cook-mode')}
-            className="h-8 sm:h-9 text-xs sm:text-sm bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white border-0"
-          >
-            <ChefHat className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            <span className="hidden sm:inline ml-2">Mode Cuisinier</span>
-          </Button>
+      {/* Command Bar - Status Overview */}
+      <div className="mb-6 p-4 rounded-3xl bg-gradient-to-br from-slate-900/5 to-slate-800/5 dark:from-slate-800/50 dark:to-slate-900/50 border border-border/50 backdrop-blur-sm">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-4">
+          {/* Status Cards */}
+          <div className="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+            <StatusCard
+              icon={Zap}
+              label="Nouvelles"
+              count={statusCounts.NEW}
+              color="bg-gradient-to-br from-amber-500 to-orange-600"
+              isActive={statusFilter === 'NEW'}
+              onClick={() => handleStatusFilterClick('NEW')}
+              pulse={statusCounts.NEW > 0}
+            />
+            <StatusCard
+              icon={ChefHat}
+              label="En cours"
+              count={statusCounts.PREPARING}
+              color="bg-gradient-to-br from-blue-500 to-indigo-600"
+              isActive={statusFilter === 'PREPARING'}
+              onClick={() => handleStatusFilterClick('PREPARING')}
+            />
+            <StatusCard
+              icon={Package}
+              label="Prêtes"
+              count={statusCounts.READY}
+              color="bg-gradient-to-br from-emerald-500 to-teal-600"
+              isActive={statusFilter === 'READY'}
+              onClick={() => handleStatusFilterClick('READY')}
+            />
+            <StatusCard
+              icon={Truck}
+              label="Livraison"
+              count={statusCounts.DELIVERING}
+              color="bg-gradient-to-br from-purple-500 to-pink-600"
+              isActive={statusFilter === 'DELIVERING'}
+              onClick={() => handleStatusFilterClick('DELIVERING')}
+            />
+          </div>
 
-          {/* View mode toggle */}
-          <div className="flex items-center bg-muted rounded-lg p-1">
+          {/* Divider */}
+          <div className="hidden lg:block w-px h-16 bg-border/50" />
+
+          {/* Quick Actions */}
+          <div className="flex items-center gap-2 lg:gap-3">
+            {/* Cook Mode - Prominent */}
+            <Button
+              onClick={() => navigate('/cook-mode')}
+              className={cn(
+                'h-12 px-5 rounded-2xl font-bold text-white shadow-lg',
+                'bg-gradient-to-r from-amber-500 via-orange-500 to-red-500',
+                'hover:from-amber-600 hover:via-orange-600 hover:to-red-600',
+                'hover:shadow-xl hover:shadow-orange-500/25',
+                'transition-all duration-300 hover:scale-105 active:scale-95'
+              )}
+            >
+              <ChefHat className="w-5 h-5 mr-2" />
+              <span className="hidden sm:inline">Mode Cuisine</span>
+              <span className="sm:hidden">Cuisine</span>
+            </Button>
+
+            {/* Refresh */}
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={fetchOrders}
+              disabled={isLoading}
+              className="h-12 w-12 rounded-2xl border-border/50"
+            >
+              <RefreshCw className={cn('w-5 h-5', isLoading && 'animate-spin')} />
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* View Controls */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        {/* Left: Title & Active Filter */}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Activity className="w-5 h-5 text-primary" />
+            <h2 className="text-lg font-bold">
+              {statusFilter ? (
+                <>
+                  {statusFilter === 'NEW' && 'Nouvelles commandes'}
+                  {statusFilter === 'PREPARING' && 'En préparation'}
+                  {statusFilter === 'READY' && 'Prêtes à servir'}
+                  {statusFilter === 'DELIVERING' && 'En livraison'}
+                </>
+              ) : (
+                <>
+                  {statusCounts.total} commande{statusCounts.total > 1 ? 's' : ''} active{statusCounts.total > 1 ? 's' : ''}
+                </>
+              )}
+            </h2>
+          </div>
+          {statusFilter && (
+            <button
+              onClick={() => setStatusFilter(null)}
+              className="text-xs text-muted-foreground hover:text-foreground underline"
+            >
+              Voir tout
+            </button>
+          )}
+        </div>
+
+        {/* Right: View Mode Toggle */}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center p-1 rounded-xl bg-muted/50 border border-border/50">
             <button
               onClick={() => setViewMode('list')}
               className={cn(
-                'flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-md text-xs sm:text-sm font-medium transition-all',
+                'flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all',
                 viewMode === 'list'
                   ? 'bg-background text-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <LayoutGrid className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span className="hidden xs:inline">Liste</span>
+              <LayoutGrid className="w-4 h-4" />
+              <span className="hidden sm:inline">Liste</span>
             </button>
             <button
               onClick={() => setViewMode('queue')}
               className={cn(
-                'flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-md text-xs sm:text-sm font-medium transition-all',
+                'flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all',
                 viewMode === 'queue'
                   ? 'bg-background text-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <Columns3 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span className="hidden xs:inline">File</span>
+              <Columns3 className="w-4 h-4" />
+              <span className="hidden sm:inline">Kanban</span>
             </button>
             <button
               onClick={() => setViewMode('archives')}
               className={cn(
-                'flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-md text-xs sm:text-sm font-medium transition-all',
+                'flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all',
                 viewMode === 'archives'
                   ? 'bg-background text-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <Archive className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span className="hidden xs:inline">Archives</span>
+              <Archive className="w-4 h-4" />
+              <span className="hidden sm:inline">Archives</span>
             </button>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={fetchOrders}
-            disabled={isLoading}
-            className="h-8 sm:h-9 text-xs sm:text-sm"
-          >
-            <RefreshCw className={cn('w-3.5 h-3.5 sm:w-4 sm:h-4', isLoading && 'animate-spin')} />
-            <span className="hidden sm:inline ml-2">Actualiser</span>
-          </Button>
         </div>
       </div>
 
@@ -217,10 +381,7 @@ const DashboardPage = () => {
       {/* Orders view */}
       {viewMode === 'list' ? (
         <OrderList
-          orders={paginatedData.orders.filter(o =>
-            // Exclude archived orders (delivered/cancelled AND paid)
-            !((['DELIVERED', 'CANCELLED'].includes(o.status)) && o.isPaid === true)
-          )}
+          orders={filteredOrders}
           loading={isLoading}
           onStatusChange={handleStatusChange}
           onViewDetails={setSelectedOrder}
@@ -229,14 +390,12 @@ const DashboardPage = () => {
       ) : viewMode === 'queue' ? (
         <OrderQueue
           orders={orders.filter(o =>
-            // Exclude archived orders (delivered/cancelled AND paid)
             !((['DELIVERED', 'CANCELLED'].includes(o.status)) && o.isPaid === true)
           )}
           onOrderClick={setSelectedOrder}
           onStatusChange={handleStatusChange}
         />
       ) : (
-        // Archives view - show DELIVERED and CANCELLED orders that are PAID
         <OrderList
           orders={orders.filter(o =>
             ['DELIVERED', 'CANCELLED'].includes(o.status) && o.isPaid === true
@@ -251,21 +410,20 @@ const DashboardPage = () => {
       {/* Floating pagination - glassmorphism style */}
       {viewMode === 'list' && paginatedData.totalPages > 1 && (
         <div className="fixed bottom-20 sm:bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 z-40">
-          <div className="flex items-center gap-1 px-4 py-2.5 rounded-2xl bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)]">
+          <div className="flex items-center gap-1 px-4 py-2.5 rounded-2xl bg-background/80 backdrop-blur-xl border border-border/50 shadow-2xl">
             <button
               onClick={() => handlePageChange(Math.max(1, paginatedData.currentPage - 1))}
               disabled={paginatedData.currentPage === 1}
               className={cn(
                 'w-9 h-9 flex items-center justify-center rounded-xl text-sm font-semibold transition-all',
                 paginatedData.currentPage === 1
-                  ? 'text-slate-400/50 cursor-not-allowed'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-white/50 dark:hover:bg-white/10 active:scale-95'
+                  ? 'text-muted-foreground/30 cursor-not-allowed'
+                  : 'text-foreground hover:bg-muted active:scale-95'
               )}
             >
               ‹
             </button>
 
-            {/* Page numbers */}
             {Array.from({ length: Math.min(5, paginatedData.totalPages) }, (_, i) => {
               let pageNum;
               if (paginatedData.totalPages <= 5) {
@@ -283,10 +441,10 @@ const DashboardPage = () => {
                   key={pageNum}
                   onClick={() => handlePageChange(pageNum)}
                   className={cn(
-                    'w-9 h-9 flex items-center justify-center rounded-xl text-sm font-semibold transition-all active:scale-95',
+                    'w-9 h-9 flex items-center justify-center rounded-xl text-sm font-bold transition-all active:scale-95',
                     pageNum === paginatedData.currentPage
-                      ? 'bg-orange-500 text-white shadow-lg shadow-orange-500/30'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-white/50 dark:hover:bg-white/10'
+                      ? 'bg-gradient-to-br from-orange-500 to-amber-600 text-white shadow-lg shadow-orange-500/30'
+                      : 'text-foreground hover:bg-muted'
                   )}
                 >
                   {pageNum}
@@ -300,8 +458,8 @@ const DashboardPage = () => {
               className={cn(
                 'w-9 h-9 flex items-center justify-center rounded-xl text-sm font-semibold transition-all',
                 paginatedData.currentPage === paginatedData.totalPages
-                  ? 'text-slate-400/50 cursor-not-allowed'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-white/50 dark:hover:bg-white/10 active:scale-95'
+                  ? 'text-muted-foreground/30 cursor-not-allowed'
+                  : 'text-foreground hover:bg-muted active:scale-95'
               )}
             >
               ›
@@ -310,24 +468,26 @@ const DashboardPage = () => {
         </div>
       )}
 
-      {/* Floating add button - above mobile nav */}
+      {/* Floating add button */}
       <button
         onClick={() => setAddOrderModal(true)}
         className={cn(
           'fixed bottom-20 sm:bottom-24 lg:bottom-6 right-4 sm:right-6 z-50',
           'flex items-center justify-center',
-          'w-12 h-12 sm:w-14 sm:h-14 rounded-full',
-          'bg-orange-500 hover:bg-orange-600 active:scale-95',
-          'text-white shadow-lg shadow-orange-500/30',
-          'transition-all duration-200',
-          'hover:shadow-xl hover:shadow-orange-500/40'
+          'w-14 h-14 sm:w-16 sm:h-16 rounded-2xl',
+          'bg-gradient-to-br from-orange-500 to-amber-600',
+          'hover:from-orange-600 hover:to-amber-700',
+          'text-white shadow-xl shadow-orange-500/30',
+          'transition-all duration-300',
+          'hover:shadow-2xl hover:shadow-orange-500/40 hover:scale-105',
+          'active:scale-95'
         )}
         title="Ajouter une commande manuelle"
       >
-        <Plus className="w-5 h-5 sm:w-6 sm:h-6" />
+        <Plus className="w-6 h-6 sm:w-7 sm:h-7" strokeWidth={2.5} />
       </button>
 
-      {/* Order details modal */}
+      {/* Modals */}
       <OrderDetails
         order={selectedOrder}
         open={!!selectedOrder}
@@ -337,21 +497,18 @@ const DashboardPage = () => {
         onPaymentChange={handlePaymentChange}
       />
 
-      {/* Cancel order modal */}
       <CancelOrderModal
         open={cancelModal.open}
         onClose={() => setCancelModal({ open: false, orderId: null })}
         onConfirm={handleCancelConfirm}
       />
 
-      {/* Add order modal */}
       <AddOrderModal
         open={addOrderModal}
         onClose={() => setAddOrderModal(false)}
         onSubmit={handleAddOrder}
       />
 
-      {/* Order created success modal */}
       <OrderCreatedModal
         open={!!createdOrder}
         onClose={() => setCreatedOrder(null)}
