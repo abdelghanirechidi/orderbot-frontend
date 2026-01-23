@@ -1,0 +1,122 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2026-01-11T12:00:00.000Z",
+  "description": "File de taches persistante pour Claude - permet de reprendre les taches non terminees entre les sessions",
+  "pendingTasks": [],
+  "completedTasks": [
+    {
+      "id": "task-001",
+      "priority": "high",
+      "category": "notifications",
+      "title": "Ameliorer le systeme de notifications",
+      "description": "Notifications globales + son de notification",
+      "status": "completed",
+      "completedAt": "2026-01-11T12:00:00.000Z",
+      "changes": [
+        "Cree notificationStore.js avec gestion du son et des notifications navigateur",
+        "Cree RealtimeProvider.jsx pour les notifications globales sur toutes les pages",
+        "Integre le provider dans ProtectedRoute.jsx"
+      ]
+    },
+    {
+      "id": "task-002",
+      "priority": "high",
+      "category": "ux-mobile",
+      "title": "Optimiser le responsive et UX mobile",
+      "description": "Popups, inputs, affichage optimise pour mobile/tablette",
+      "status": "completed",
+      "completedAt": "2026-01-11T12:00:00.000Z",
+      "changes": [
+        "Ameliore dialog.jsx avec bottom sheet sur mobile et modal centre sur desktop",
+        "Cree CancelOrderModal.jsx avec raisons rapides et textarea optimise mobile",
+        "Ajoute indicateur drag mobile sur les modals"
+      ]
+    },
+    {
+      "id": "task-003",
+      "priority": "high",
+      "category": "orders",
+      "title": "Ameliorer l'esthetique des commandes et actions",
+      "description": "Icones, possibilite d'annuler un etat, performance",
+      "status": "completed",
+      "completedAt": "2026-01-11T12:00:00.000Z",
+      "changes": [
+        "Refonte complete OrderCard.jsx avec icones colorees (ChefHat, Package, Truck)",
+        "Ajoute bouton Undo pour revenir au statut precedent",
+        "Ameliore les animations et feedback visuel"
+      ]
+    },
+    {
+      "id": "task-004",
+      "priority": "medium",
+      "category": "menu",
+      "title": "Ameliorer la page Menu",
+      "description": "Majuscule automatique, format telephone avec +",
+      "status": "completed",
+      "completedAt": "2026-01-11T12:00:00.000Z",
+      "changes": [
+        "Ajoute capitalize() dans formatters.js",
+        "Mise a jour formatPhone() pour ajouter le + et formater +33 X XX XX XX XX",
+        "Applique capitalisation sur MenuItemCard et AddItemModal"
+      ]
+    },
+    {
+      "id": "task-005",
+      "priority": "high",
+      "category": "statistics",
+      "title": "Refondre la page Statistiques",
+      "description": "Graphiques precis, top produits avec couleurs or/argent/bronze",
+      "status": "completed",
+      "completedAt": "2026-01-11T12:00:00.000Z",
+      "changes": [
+        "Refonte complete StatsPage.jsx avec AreaChart et BarChart ameliores",
+        "Ajoute TopItemCard avec medailles or/argent/bronze (gradients + shadows)",
+        "Selecteur de periode avec icones et style moderne"
+      ]
+    },
+    {
+      "id": "task-006",
+      "priority": "medium",
+      "category": "settings",
+      "title": "Ameliorer les Parametres et creer page Profil",
+      "description": "Design plus joli, profil utilisateur avec photo",
+      "status": "completed",
+      "completedAt": "2026-01-11T12:00:00.000Z",
+      "changes": [
+        "Refonte complete SettingsPage.jsx avec sections structurees et icones",
+        "Cree ProfilePage.jsx avec upload photo, changement mot de passe",
+        "Ajoute route /profile et lien depuis le Header"
+      ]
+    },
+    {
+      "id": "task-007",
+      "priority": "medium",
+      "category": "chatbot",
+      "title": "Ajouter des emojis aux messages du chatbot",
+      "description": "Rendre les messages plus chaleureux avec des emojis",
+      "status": "completed",
+      "completedAt": "2026-01-11T12:00:00.000Z",
+      "changes": [
+        "Mise a jour cartHandler.js avec emojis",
+        "Mise a jour collectHandler.js avec emojis et messages personnalises",
+        "Mise a jour orderingHandler.js avec formatage ameliore du panier",
+        "Mise a jour paymentHandler.js avec emojis"
+      ]
+    },
+    {
+      "id": "task-008",
+      "priority": "high",
+      "category": "architecture",
+      "title": "Mettre en place le systeme multi-tenant",
+      "description": "Architecture multi-tenant pour plusieurs restaurants",
+      "status": "completed",
+      "completedAt": "2026-01-11T12:00:00.000Z",
+      "changes": [
+        "Verifie que le schema Prisma supporte deja le multi-tenant",
+        "Confirme que tous les services filtrent par restaurantId",
+        "Confirme que le webhook identifie le restaurant par whatsappPhoneNumberId",
+        "Confirme que Socket.io utilise des rooms par restaurant"
+      ]
+    }
+  ]
+}

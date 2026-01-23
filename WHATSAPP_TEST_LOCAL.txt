@@ -1,0 +1,279 @@
+================================================================================
+              GUIDE DE TEST WHATSAPP BUSINESS API EN LOCAL
+                         SnackSapp / OrderBot
+================================================================================
+
+PROBLEMATIQUE
+-------------
+WhatsApp Business API envoie les messages entrants via un "webhook" - une URL que
+Meta appelle automatiquement. Le probleme : votre backend tourne sur localhost:3000,
+inaccessible depuis internet.
+
+SOLUTION : Utiliser NGROK pour creer un tunnel qui expose votre localhost au monde.
+
+
+================================================================================
+                           ETAPE 1 : INSTALLER NGROK
+================================================================================
+
+1. Telecharger ngrok : https://ngrok.com/download
+2. Extraire le fichier
+3. (Optionnel) Creer un compte gratuit sur ngrok.com pour un token permanent
+4. Configurer le token (si compte cree) :
+
+   ngrok config add-authtoken VOTRE_TOKEN_ICI
+
+
+================================================================================
+                    ETAPE 2 : LANCER VOTRE ENVIRONNEMENT LOCAL
+================================================================================
+
+Terminal 1 - Backend :
+----------------------
+cd C:\Users\4TK\Desktop\Projet\SnackSapp\backend
+npm run dev
+
+Resultat attendu : "Server running on port 3000"
+
+
+Terminal 2 - Frontend (Dashboard) :
+-----------------------------------
+cd C:\Users\4TK\Desktop\Projet\SnackSapp\dashboard
+npm run dev
+
+Resultat attendu : "Local: http://localhost:5173"
+
+
+Terminal 3 - Ngrok (IMPORTANT) :
+--------------------------------
+ngrok http 3000
+
+Resultat attendu : Vous verrez quelque chose comme :
+
+   Forwarding  https://abc123xyz.ngrok-free.app -> http://localhost:3000
+
+NOTEZ CETTE URL ! (ex: https://abc123xyz.ngrok-free.app)
+Elle change a chaque redemarrage de ngrok (sauf compte payant).
+
+
+================================================================================
+           ETAPE 3 : CONFIGURER LE WEBHOOK DANS META BUSINESS
+================================================================================
+
+1. Allez sur : https://developers.facebook.com/apps/
+2. Selectionnez votre application WhatsApp
+3. Dans le menu gauche : WhatsApp > Configuration
+4. Section "Webhook" :
+
+   - URL du callback : https://VOTRE-URL-NGROK.ngrok-free.app/api/whatsapp/webhook
+   - Token de verification : orderbot-webhook-verify-token
+     (celui defini dans votre .env : WHATSAPP_VERIFY_TOKEN)
+
+5. Cliquez "Verifier et enregistrer"
+
+   Si reussi : Le backend affichera "Webhook verified successfully"
+   Si echec  : Verifiez que ngrok et le backend tournent
+
+6. Abonnez-vous aux evenements (cochez) :
+   - messages
+   - message_deliveries (optionnel)
+   - message_reads (optionnel)
+
+
+================================================================================
+                 ETAPE 4 : AJOUTER UN NUMERO DE TEST
+================================================================================
+
+Dans la console Meta Business :
+
+1. WhatsApp > Configuration API
+2. Section "Numeros de telephone de test"
+3. Ajoutez votre numero personnel (avec indicatif, ex: +33612345678)
+4. Vous recevrez un code de verification par SMS - entrez-le
+
+IMPORTANT : En mode sandbox/test, vous ne pouvez envoyer des messages QU'AUX
+numeros enregistres comme "testeurs". Ajoutez tous les numeros de test.
+
+
+================================================================================
+                       ETAPE 5 : TESTER LA CONNEXION
+================================================================================
+
+TEST 1 - Verification du webhook (dans un navigateur) :
+--------------------------------------------------------
+Ouvrez :
+https://anthocarpous-hollis-bellicosely.ngrok-free.dev/api/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=orderbot-webhook-verify-token&hub.challenge=test123
+
+Resultat attendu : La page affiche "test123"
+
+
+TEST 2 - Envoyer un message WhatsApp :
+--------------------------------------
+1. Ouvrez WhatsApp sur votre telephone
+2. Envoyez "Bonjour" au numero WhatsApp Business configure
+   (Trouvez-le dans Meta Business > WhatsApp > Getting Started)
+3. Observez le Terminal 1 (backend) - vous devriez voir :
+
+   "Received WhatsApp message from: +33XXXXXXXXX"
+
+4. Le chatbot devrait repondre automatiquement
+
+
+TEST 3 - Verifier le dashboard :
+--------------------------------
+1. Ouvrez http://localhost:5173 dans votre navigateur
+2. Connectez-vous au dashboard
+3. Passez une commande complete via WhatsApp
+4. La commande devrait apparaitre en temps reel sur le dashboard
+
+
+================================================================================
+                         ARCHITECTURE DU FLUX
+================================================================================
+
+1. Client envoie message WhatsApp
+         |
+         v
+2. Meta recoit le message
+         |
+         v
+3. Meta appelle votre webhook : POST /api/whatsapp/webhook
+         |
+         v
+4. Ngrok tunnel recoit la requete
+         |
+         v
+5. Ngrok transmet a localhost:3000
+         |
+         v
+6. whatsappController.receiveMessage() traite le message
+         |
+         v
+7. stateMachine.handleMessage() determine la reponse
+         |
+         v
+8. whatsapp.sendTextMessage() envoie la reponse via Meta API
+         |
+         v
+9. Client recoit la reponse sur WhatsApp
+
+Si une commande est creee :
+         |
+         v
+10. socketService.notifyNewOrder() emet un evenement Socket.io
+         |
+         v
+11. Dashboard recoit l'evenement et affiche la nouvelle commande
+
+
+================================================================================
+                      STRUCTURE DES MESSAGES WHATSAPP
+================================================================================
+
+Message texte recu par le webhook :
+{
+  "object": "whatsapp_business_account",
+  "entry": [{
+    "changes": [{
+      "field": "messages",
+      "value": {
+        "messages": [{
+          "from": "33612345678",
+          "id": "wamid.xxx",
+          "timestamp": "1234567890",
+          "type": "text",
+          "text": { "body": "Bonjour" }
+        }]
+      }
+    }]
+  }]
+}
+
+
+================================================================================
+                          DEPANNAGE / PROBLEMES COURANTS
+================================================================================
+
+PROBLEME : Webhook verification echoue
+----------------------------------------
+- Verifiez que ngrok tourne et l'URL est correcte
+- Verifiez que le backend tourne sur le port 3000
+- Verifiez que WHATSAPP_VERIFY_TOKEN correspond
+
+PROBLEME : Messages non recus par le backend
+--------------------------------------------
+- Verifiez l'abonnement aux evenements "messages" dans Meta
+- Regardez la console ngrok (http://127.0.0.1:4040) pour voir les requetes
+- Verifiez les logs du backend
+
+PROBLEME : Reponses non envoyees
+--------------------------------
+- Verifiez WHATSAPP_ACCESS_TOKEN dans .env (tokens expirent apres 24h en dev!)
+- Verifiez WHATSAPP_PHONE_NUMBER_ID
+- Regardez les erreurs dans la console backend
+
+PROBLEME : "Message failed to send"
+-----------------------------------
+- En mode test, seuls les numeros enregistres peuvent recevoir des messages
+- Le token d'acces a peut-etre expire (regenerez-le dans Meta Business)
+
+PROBLEME : Dashboard ne recoit pas les nouvelles commandes
+----------------------------------------------------------
+- Verifiez que Socket.io est connecte (indicateur vert dans le header)
+- Verifiez que vous etes connecte au bon restaurant
+- Regardez la console du navigateur pour les erreurs
+
+
+================================================================================
+                        TOKENS ET SECURITE
+================================================================================
+
+IMPORTANT - Tokens temporaires vs permanents :
+
+1. TOKEN TEMPORAIRE (ce que vous avez probablement) :
+   - Expire apres 24 heures
+   - Doit etre regenere dans Meta Business > API Setup
+   - Pour le dev/test uniquement
+
+2. TOKEN PERMANENT (pour production) :
+   - Necessite une verification Business de Meta
+   - Genere via System User dans Business Settings
+   - Ne pas commiter dans git!
+
+Pour regenerer un token temporaire :
+1. Meta Business > WhatsApp > API Setup
+2. Cliquez "Generate new token"
+3. Copiez et mettez a jour WHATSAPP_ACCESS_TOKEN dans .env
+4. Redemarrez le backend
+
+
+================================================================================
+                           RESUME RAPIDE
+================================================================================
+
+1. Terminal 1: cd backend && npm run dev
+2. Terminal 2: cd dashboard && npm run dev
+3. Terminal 3: ngrok http 3000
+4. Copier l'URL ngrok dans Meta Business > Webhook
+5. Envoyer un message WhatsApp pour tester!
+
+URL du webhook a configurer :
+https://[VOTRE-URL-NGROK]/api/whatsapp/webhook
+
+Token de verification :
+orderbot-webhook-verify-token
+
+
+================================================================================
+                     LIENS UTILES
+================================================================================
+
+- Meta Business Suite : https://business.facebook.com/
+- Meta Developers : https://developers.facebook.com/apps/
+- Documentation WhatsApp API : https://developers.facebook.com/docs/whatsapp
+- Console Ngrok locale : http://127.0.0.1:4040 (quand ngrok tourne)
+- Dashboard local : http://localhost:5173
+- Backend API : http://localhost:3000
+
+
+================================================================================
