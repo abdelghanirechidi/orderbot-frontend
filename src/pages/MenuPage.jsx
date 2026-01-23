@@ -202,35 +202,36 @@ const MenuPage = () => {
   return (
     <div className="pb-20 lg:pb-0">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
         <div>
-          <p className="text-muted-foreground">
+          <p className="text-muted-foreground text-sm sm:text-base">
             {items.length} article{items.length > 1 ? 's' : ''} au menu
           </p>
           <p className="text-xs text-muted-foreground">
             {categories.length} catégorie{categories.length > 1 ? 's' : ''}
           </p>
         </div>
-        <div className="flex gap-2 flex-wrap justify-end">
+        <div className="flex gap-2 flex-wrap">
           {/* TV Display Button */}
           <Button
             variant="outline"
+            size="sm"
             onClick={() => navigate('/menu-tv')}
-            className="relative overflow-hidden group bg-gradient-to-r from-slate-900 to-slate-800 border-slate-700 hover:border-orange-500/50 text-white hover:text-white"
+            className="relative overflow-hidden group bg-gradient-to-r from-slate-900 to-slate-800 border-slate-700 hover:border-orange-500/50 text-white hover:text-white sm:size-default"
             disabled={items.length === 0}
           >
             <div className="absolute inset-0 bg-gradient-to-r from-orange-500/20 to-amber-500/20 opacity-0 group-hover:opacity-100 transition-opacity" />
-            <Tv className="w-4 h-4 mr-2 text-orange-400" />
-            <span className="relative">Affichage TV</span>
-            <ExternalLink className="w-3 h-3 ml-1.5 opacity-50" />
+            <Tv className="w-4 h-4 sm:mr-2 text-orange-400" />
+            <span className="relative hidden sm:inline">Affichage TV</span>
+            <ExternalLink className="w-3 h-3 ml-1.5 opacity-50 hidden sm:inline" />
           </Button>
-          <Button variant="outline" onClick={() => handleOpenCategoryModal()}>
-            <FolderPlus className="w-4 h-4 mr-2" />
-            Catégorie
+          <Button variant="outline" size="sm" onClick={() => handleOpenCategoryModal()} className="sm:size-default">
+            <FolderPlus className="w-4 h-4 sm:mr-2" />
+            <span className="hidden sm:inline">Catégorie</span>
           </Button>
-          <Button onClick={() => setShowAddModal(true)} disabled={categories.length === 0}>
-            <Plus className="w-4 h-4 mr-2" />
-            Article
+          <Button size="sm" onClick={() => setShowAddModal(true)} disabled={categories.length === 0} className="sm:size-default">
+            <Plus className="w-4 h-4 sm:mr-2" />
+            <span className="hidden sm:inline">Article</span>
           </Button>
         </div>
       </div>

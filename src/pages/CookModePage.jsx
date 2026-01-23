@@ -229,7 +229,7 @@ const OrderColumn = ({ title, status, orders, config, onStatusChange, updatingOr
   const count = orders.length;
 
   return (
-    <div className="flex flex-col h-full min-w-0">
+    <div className="flex flex-col h-full min-w-[280px] md:min-w-0 flex-1">
       {/* Column Header */}
       <div className={`
         flex items-center justify-between px-4 py-3 rounded-t-2xl
@@ -382,28 +382,28 @@ const CookModePage = () => {
       </audio>
 
       {/* Header */}
-      <header className="bg-zinc-900/90 backdrop-blur-md border-b border-zinc-800 px-6 py-4 shrink-0">
-        <div className="flex items-center justify-between">
+      <header className="bg-zinc-900/90 backdrop-blur-md border-b border-zinc-800 px-3 sm:px-6 py-3 sm:py-4 shrink-0">
+        <div className="flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Logo & Restaurant */}
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl flex items-center justify-center">
-              <ChefHat size={28} className="text-white" />
+          <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl flex items-center justify-center shrink-0">
+              <ChefHat size={24} className="text-white sm:w-7 sm:h-7" />
             </div>
-            <div>
-              <h1 className="text-xl font-bold text-white">{restaurantName}</h1>
-              <p className="text-zinc-500 text-sm">Mode Cuisinier</p>
+            <div className="min-w-0 hidden xs:block">
+              <h1 className="text-base sm:text-xl font-bold text-white truncate">{restaurantName}</h1>
+              <p className="text-zinc-500 text-xs sm:text-sm hidden sm:block">Mode Cuisinier</p>
             </div>
           </div>
 
-          {/* Center: Clock */}
-          <div className="text-center">
-            <div className="text-4xl font-black tracking-tight text-white tabular-nums">
+          {/* Center: Clock - Hidden on mobile, shown on tablet+ */}
+          <div className="text-center hidden md:block">
+            <div className="text-2xl lg:text-4xl font-black tracking-tight text-white tabular-nums">
               {currentTime.toLocaleTimeString('fr-FR', {
                 hour: '2-digit',
                 minute: '2-digit'
               })}
             </div>
-            <div className="text-zinc-500 text-sm">
+            <div className="text-zinc-500 text-xs lg:text-sm">
               {currentTime.toLocaleDateString('fr-FR', {
                 weekday: 'long',
                 day: 'numeric',
@@ -412,13 +412,23 @@ const CookModePage = () => {
             </div>
           </div>
 
+          {/* Mobile Clock - Small version */}
+          <div className="md:hidden text-center">
+            <div className="text-xl font-bold text-white tabular-nums">
+              {currentTime.toLocaleTimeString('fr-FR', {
+                hour: '2-digit',
+                minute: '2-digit'
+              })}
+            </div>
+          </div>
+
           {/* Right: Actions */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {/* Sound Toggle */}
             <button
               onClick={() => setSoundEnabled(!soundEnabled)}
               className={`
-                w-12 h-12 rounded-xl flex items-center justify-center
+                w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center
                 transition-all duration-200
                 ${soundEnabled
                   ? 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30'
@@ -427,82 +437,85 @@ const CookModePage = () => {
               `}
               title={soundEnabled ? 'Son activé' : 'Son désactivé'}
             >
-              {soundEnabled ? <Bell size={24} /> : <BellOff size={24} />}
+              {soundEnabled ? <Bell size={20} className="sm:w-6 sm:h-6" /> : <BellOff size={20} className="sm:w-6 sm:h-6" />}
             </button>
 
             {/* Exit Button */}
             <button
               onClick={() => navigate('/app/dashboard')}
               className="
-                h-12 px-5 rounded-xl bg-zinc-800 hover:bg-zinc-700
+                h-10 sm:h-12 px-3 sm:px-5 rounded-xl bg-zinc-800 hover:bg-zinc-700
                 flex items-center gap-2 text-zinc-400 hover:text-white
                 transition-all duration-200
               "
             >
-              <X size={20} />
-              <span className="font-semibold">Quitter</span>
+              <X size={18} className="sm:w-5 sm:h-5" />
+              <span className="font-semibold hidden sm:inline">Quitter</span>
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Content - Kanban Board */}
-      <main className="flex-1 p-4 overflow-hidden">
+      <main className="flex-1 p-2 sm:p-4 overflow-hidden">
         {isLoading ? (
           <div className="flex items-center justify-center h-full">
             <div className="w-16 h-16 border-4 border-amber-500/30 border-t-amber-500 rounded-full animate-spin" />
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-4 h-full">
-            <OrderColumn
-              title="Nouvelles"
-              status="NEW"
-              orders={newOrders}
-              config={STATUS_CONFIG.NEW}
-              onStatusChange={handleStatusChange}
-              updatingOrders={updatingOrders}
-            />
-            <OrderColumn
-              title="En préparation"
-              status="PREPARING"
-              orders={preparingOrders}
-              config={STATUS_CONFIG.PREPARING}
-              onStatusChange={handleStatusChange}
-              updatingOrders={updatingOrders}
-            />
-            <OrderColumn
-              title="Prêtes"
-              status="READY"
-              orders={readyOrders}
-              config={STATUS_CONFIG.READY}
-              onStatusChange={handleStatusChange}
-              updatingOrders={updatingOrders}
-            />
+          /* Mobile: horizontal scroll, Tablet: 2 cols, Desktop: 3 cols */
+          <div className="h-full overflow-x-auto md:overflow-x-visible">
+            <div className="flex md:grid md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4 h-full min-w-[900px] md:min-w-0">
+              <OrderColumn
+                title="Nouvelles"
+                status="NEW"
+                orders={newOrders}
+                config={STATUS_CONFIG.NEW}
+                onStatusChange={handleStatusChange}
+                updatingOrders={updatingOrders}
+              />
+              <OrderColumn
+                title="En préparation"
+                status="PREPARING"
+                orders={preparingOrders}
+                config={STATUS_CONFIG.PREPARING}
+                onStatusChange={handleStatusChange}
+                updatingOrders={updatingOrders}
+              />
+              <OrderColumn
+                title="Prêtes"
+                status="READY"
+                orders={readyOrders}
+                config={STATUS_CONFIG.READY}
+                onStatusChange={handleStatusChange}
+                updatingOrders={updatingOrders}
+              />
+            </div>
           </div>
         )}
       </main>
 
       {/* Summary Footer */}
-      <footer className="bg-zinc-900/90 backdrop-blur-md border-t border-zinc-800 px-6 py-3 shrink-0">
-        <div className="flex items-center justify-center gap-8">
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-full bg-amber-500" />
-            <span className="text-zinc-400">Nouvelles:</span>
-            <span className="text-white font-bold">{newOrders.length}</span>
+      <footer className="bg-zinc-900/90 backdrop-blur-md border-t border-zinc-800 px-3 sm:px-6 py-2 sm:py-3 shrink-0">
+        <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 md:gap-8">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-amber-500" />
+            <span className="text-zinc-400 text-xs sm:text-sm">Nouvelles:</span>
+            <span className="text-white font-bold text-sm sm:text-base">{newOrders.length}</span>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-full bg-sky-500" />
-            <span className="text-zinc-400">En cours:</span>
-            <span className="text-white font-bold">{preparingOrders.length}</span>
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-sky-500" />
+            <span className="text-zinc-400 text-xs sm:text-sm">En cours:</span>
+            <span className="text-white font-bold text-sm sm:text-base">{preparingOrders.length}</span>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-full bg-emerald-500" />
-            <span className="text-zinc-400">Prêtes:</span>
-            <span className="text-white font-bold">{readyOrders.length}</span>
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-emerald-500" />
+            <span className="text-zinc-400 text-xs sm:text-sm">Prêtes:</span>
+            <span className="text-white font-bold text-sm sm:text-base">{readyOrders.length}</span>
           </div>
-          <div className="border-l border-zinc-700 pl-8 ml-4">
-            <span className="text-zinc-400">Total actif:</span>
-            <span className="text-white font-bold ml-2">
+          <div className="hidden sm:flex border-l border-zinc-700 pl-4 sm:pl-8 ml-2 sm:ml-4 items-center gap-2">
+            <span className="text-zinc-400 text-xs sm:text-sm">Total actif:</span>
+            <span className="text-white font-bold text-sm sm:text-base">
               {newOrders.length + preparingOrders.length + readyOrders.length}
             </span>
           </div>
