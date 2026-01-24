@@ -29,6 +29,8 @@ import {
   DollarSign,
   BookOpen,
   MessageCircle,
+  Trash2,
+  Loader2,
 } from 'lucide-react';
 import useAdminStore from '../../stores/adminStore';
 import * as adminApi from '../../api/admin';
@@ -131,12 +133,34 @@ const RestaurantRow = ({ restaurant, onToggle, onView }) => (
 );
 
 // Modal de détails restaurant
-const RestaurantDetailModal = ({ restaurant, onClose, onWhatsAppUpdate }) => {
+const RestaurantDetailModal = ({ restaurant, onClose, onWhatsAppUpdate, onDeleteUser }) => {
   const [whatsappConfig, setWhatsappConfig] = useState({
     phoneNumberId: restaurant?.whatsapp?.phoneNumberId || '',
     businessAccountId: restaurant?.whatsapp?.businessAccountId || '',
   });
   const [isSaving, setIsSaving] = useState(false);
+  const [deletingUserId, setDeletingUserId] = useState(null);
+
+  const handleDeleteUser = async (user) => {
+    const isLastUser = restaurant.users?.length === 1;
+    const warningMessage = isLastUser
+      ? `Attention : ${user.firstName} ${user.lastName} est le dernier utilisateur de ce restaurant.\n\nSupprimer cet utilisateur supprimera également :\n- Le restaurant "${restaurant.name}"\n- Toutes les commandes\n- Tout le menu\n- Tous les paramètres\n\nCette action est irréversible !`
+      : `Êtes-vous sûr de vouloir supprimer l'utilisateur ${user.firstName} ${user.lastName} (${user.email}) ?\n\nCette action est irréversible.`;
+
+    if (!confirm(warningMessage)) return;
+
+    setDeletingUserId(user.id);
+    try {
+      await onDeleteUser(user.id);
+      if (isLastUser) {
+        onClose(); // Close modal if restaurant was deleted
+      }
+    } catch (error) {
+      alert('Erreur lors de la suppression: ' + (error.response?.data?.error || error.message));
+    } finally {
+      setDeletingUserId(null);
+    }
+  };
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   useEffect(() => {
@@ -317,7 +341,7 @@ const RestaurantDetailModal = ({ restaurant, onClose, onWhatsAppUpdate }) => {
           {/* Users */}
           {restaurant.users && restaurant.users.length > 0 && (
             <div className="space-y-3">
-              <h3 className="font-medium">Utilisateurs</h3>
+              <h3 className="font-medium">Utilisateurs ({restaurant.users.length})</h3>
               <div className="space-y-2">
                 {restaurant.users.map((user) => (
                   <div key={user.id} className="bg-muted/20 rounded-xl p-3 flex items-center gap-3">
@@ -326,19 +350,37 @@ const RestaurantDetailModal = ({ restaurant, onClose, onWhatsAppUpdate }) => {
                         {(user.firstName?.[0] || '') + (user.lastName?.[0] || '')}
                       </span>
                     </div>
-                    <div className="flex-1">
-                      <p className="text-sm font-medium">{user.firstName} {user.lastName}</p>
-                      <p className="text-xs text-muted-foreground">{user.email}</p>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">{user.firstName} {user.lastName}</p>
+                      <p className="text-xs text-muted-foreground truncate">{user.email}</p>
                     </div>
                     <span className={cn(
-                      'px-2 py-0.5 text-[10px] font-medium rounded-full',
+                      'px-2 py-0.5 text-[10px] font-medium rounded-full shrink-0',
                       user.isActive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'
                     )}>
                       {user.isActive ? 'Actif' : 'Inactif'}
                     </span>
+                    <button
+                      onClick={() => handleDeleteUser(user)}
+                      disabled={deletingUserId === user.id}
+                      className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 hover:text-red-500 transition-colors disabled:opacity-50 shrink-0"
+                      title="Supprimer l'utilisateur"
+                    >
+                      {deletingUserId === user.id ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="w-4 h-4" />
+                      )}
+                    </button>
                   </div>
                 ))}
               </div>
+              {restaurant.users.length === 1 && (
+                <p className="text-xs text-amber-500 flex items-center gap-1.5 px-2">
+                  <AlertTriangle className="w-3 h-3" />
+                  Supprimer le dernier utilisateur supprimera tout le restaurant
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -1178,6 +1220,19 @@ const AdminDashboard = () => {
             // Refresh the restaurant details
             const details = await adminApi.getRestaurantDetails(restaurantId);
             setSelectedRestaurant(details);
+          }}
+          onDeleteUser={async (userId) => {
+            await adminApi.deleteUser(userId);
+            // Refresh data after deletion
+            fetchData();
+            // Refresh the restaurant details if still exists
+            try {
+              const details = await adminApi.getRestaurantDetails(selectedRestaurant.id);
+              setSelectedRestaurant(details);
+            } catch {
+              // Restaurant was deleted (last user)
+              setSelectedRestaurant(null);
+            }
           }}
         />
       )}

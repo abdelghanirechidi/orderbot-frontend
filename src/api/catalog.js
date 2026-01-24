@@ -7,6 +7,18 @@ export const catalogApi = {
     return response.data;
   },
 
+  // Enable WhatsApp catalog for this restaurant
+  enableCatalog: async () => {
+    const response = await client.post('/catalog/enable');
+    return response.data;
+  },
+
+  // Get catalog settings
+  getSettings: async () => {
+    const response = await client.get('/catalog/settings');
+    return response.data;
+  },
+
   // Sync all menu items to WhatsApp catalog
   syncAll: async () => {
     const response = await client.post('/catalog/sync');

@@ -45,7 +45,7 @@ import useAuthStore from '../stores/authStore';
 import * as settingsApi from '../api/settings';
 import * as stripeApi from '../api/stripe';
 import * as userApi from '../api/user';
-import * as catalogApi from '../api/catalog';
+import { catalogApi } from '../api/catalog';
 import { languages, changeLanguage } from '../i18n';
 import { cn } from '../utils/cn';
 
@@ -123,6 +123,8 @@ const SettingsPage = () => {
 
   // WhatsApp Catalog states
   const [catalogStatus, setCatalogStatus] = useState(null);
+  const [catalogSettings, setCatalogSettings] = useState(null);
+  const [catalogEnableLoading, setCatalogEnableLoading] = useState(false);
   const [catalogSyncLoading, setCatalogSyncLoading] = useState(false);
   const [catalogSyncResult, setCatalogSyncResult] = useState(null);
 
@@ -243,26 +245,52 @@ const SettingsPage = () => {
     try {
       const status = await catalogApi.getStatus();
       setCatalogStatus(status);
+      // Also fetch settings to check if catalog is enabled
+      if (status.phoneNumberId) {
+        const settings = await catalogApi.getSettings();
+        setCatalogSettings(settings);
+      }
     } catch (error) {
       console.error('Failed to fetch catalog status:', error);
     }
   };
 
+  // Enable WhatsApp catalog
+  const handleEnableCatalog = async () => {
+    setCatalogEnableLoading(true);
+    try {
+      await catalogApi.enableCatalog();
+      // Refresh status and settings
+      await fetchCatalogStatus();
+      alert('Catalogue WhatsApp activé avec succès !');
+    } catch (error) {
+      console.error('Failed to enable catalog:', error);
+      alert(error.response?.data?.message || 'Erreur lors de l\'activation du catalogue');
+    } finally {
+      setCatalogEnableLoading(false);
+    }
+  };
+
   // Sync WhatsApp catalog
   const handleSyncCatalog = async () => {
+    console.log('🔄 Starting catalog sync...');
     setCatalogSyncLoading(true);
     setCatalogSyncResult(null);
     try {
+      console.log('📡 Calling catalogApi.syncAll()...');
       const result = await catalogApi.syncAll();
+      console.log('✅ Sync result:', result);
       setCatalogSyncResult(result);
       showNotification('Catalogue synchronisé avec succès !', 'success');
       // Refresh status
       await fetchCatalogStatus();
     } catch (error) {
-      console.error('Failed to sync catalog:', error);
+      console.error('❌ Failed to sync catalog:', error);
+      console.error('Error details:', error.response?.data);
       showNotification(error.response?.data?.message || 'Erreur lors de la synchronisation', 'error');
     } finally {
       setCatalogSyncLoading(false);
+      console.log('🏁 Sync process completed');
     }
   };
 
@@ -928,6 +956,64 @@ const SettingsPage = () => {
                         <span className="text-xs text-muted-foreground font-mono ml-auto">
                           ID: {catalogStatus.catalogId.substring(0, 12)}...
                         </span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Enable catalog button */}
+                  {catalogStatus?.hasCatalog && (
+                    <div className="space-y-3">
+                      <div className={cn(
+                        'flex items-center gap-3 p-4 rounded-xl',
+                        catalogSettings?.enabled
+                          ? 'bg-emerald-500/10 border border-emerald-500/20'
+                          : 'bg-amber-500/10 border border-amber-500/20'
+                      )}>
+                        <div className={cn(
+                          'w-3 h-3 rounded-full',
+                          catalogSettings?.enabled
+                            ? 'bg-emerald-500 animate-pulse'
+                            : 'bg-amber-500'
+                        )} />
+                        <div className="flex-1">
+                          <span className={cn(
+                            'text-sm font-medium',
+                            catalogSettings?.enabled
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-amber-600 dark:text-amber-400'
+                          )}>
+                            {catalogSettings?.enabled
+                              ? 'Catalogue et panier activés'
+                              : 'Catalogue non activé sur WhatsApp'}
+                          </span>
+                          {catalogSettings?.enabled && (
+                            <p className="text-xs text-muted-foreground mt-0.5">
+                              Vos clients peuvent voir le catalogue et ajouter au panier
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      {!catalogSettings?.enabled && (
+                        <Button
+                          type="button"
+                          onClick={handleEnableCatalog}
+                          disabled={catalogEnableLoading}
+                          variant="outline"
+                          className="w-full border-green-500/50 text-green-600 hover:bg-green-500/10"
+                        >
+                          {catalogEnableLoading ? (
+                            <>
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                              Activation en cours...
+                            </>
+                          ) : (
+                            <>
+                              <CheckCircle2 className="w-4 h-4 mr-2" />
+                              Activer le catalogue WhatsApp
+                            </>
+                          )}
+                        </Button>
                       )}
                     </div>
                   )}
