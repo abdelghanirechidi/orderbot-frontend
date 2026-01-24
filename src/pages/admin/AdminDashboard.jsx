@@ -132,6 +132,198 @@ const RestaurantRow = ({ restaurant, onToggle, onView }) => (
   </div>
 );
 
+// Modal de confirmation de suppression d'utilisateur
+const DeleteUserModal = ({ user, restaurant, onConfirm, onCancel, isDeleting }) => {
+  const [confirmText, setConfirmText] = useState('');
+  const isLastUser = restaurant.users?.length === 1;
+  const isRestaurantDeletion = !restaurant.users || restaurant.users.length === 0;
+  const CONFIRM_TEXT = 'SUPPRIMER LE COMPTE';
+  const isConfirmValid = confirmText === CONFIRM_TEXT;
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-card border border-red-500/20 rounded-2xl w-full max-w-lg shadow-xl shadow-red-500/10 animate-in zoom-in-95 duration-200">
+        {/* Header */}
+        <div className="p-6 border-b border-border">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-xl bg-red-500/10 flex items-center justify-center flex-shrink-0">
+              <AlertTriangle className="w-6 h-6 text-red-500" />
+            </div>
+            <div className="flex-1">
+              <h3 className="text-lg font-semibold text-foreground mb-1">
+                {isRestaurantDeletion ? 'Supprimer le restaurant' : 'Confirmer la suppression'}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Cette action est irréversible et ne peut pas être annulée
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="p-6 space-y-4">
+          {/* User info - only show if deleting a user */}
+          {!isRestaurantDeletion && (
+            <div className="p-4 rounded-xl bg-muted/50 border border-border">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center text-white font-medium">
+                  {user.firstName.charAt(0)}{user.lastName?.charAt(0) || ''}
+                </div>
+                <div>
+                  <p className="font-medium text-foreground">
+                    {user.firstName} {user.lastName}
+                  </p>
+                  <p className="text-sm text-muted-foreground">{user.email}</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Warning message */}
+          <div className={cn(
+            'p-4 rounded-xl border',
+            (isLastUser || isRestaurantDeletion)
+              ? 'bg-red-500/5 border-red-500/20'
+              : 'bg-amber-500/5 border-amber-500/20'
+          )}>
+            <div className="flex items-start gap-3">
+              <AlertCircle className={cn(
+                'w-5 h-5 flex-shrink-0 mt-0.5',
+                (isLastUser || isRestaurantDeletion) ? 'text-red-500' : 'text-amber-500'
+              )} />
+              <div className="flex-1 text-sm">
+                {isRestaurantDeletion ? (
+                  <>
+                    <p className="font-semibold text-red-600 dark:text-red-400 mb-2">
+                      ⚠️ Suppression complète du restaurant
+                    </p>
+                    <p className="text-foreground/80 mb-3">
+                      Cette action supprimera définitivement :
+                    </p>
+                    <ul className="space-y-1.5 text-foreground/70">
+                      <li className="flex items-center gap-2">
+                        <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                        Le restaurant <span className="font-semibold text-foreground">"{restaurant.name}"</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                        Toutes les commandes et l'historique
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                        Tout le menu et les catégories
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                        Tous les paramètres et la configuration
+                      </li>
+                    </ul>
+                  </>
+                ) : isLastUser ? (
+                  <>
+                    <p className="font-semibold text-red-600 dark:text-red-400 mb-2">
+                      ⚠️ Attention : Dernier utilisateur
+                    </p>
+                    <p className="text-foreground/80 mb-3">
+                      Supprimer cet utilisateur entraînera la suppression complète de :
+                    </p>
+                    <ul className="space-y-1.5 text-foreground/70">
+                      <li className="flex items-center gap-2">
+                        <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                        Le restaurant <span className="font-semibold text-foreground">"{restaurant.name}"</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                        Toutes les commandes et l'historique
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                        Tout le menu et les catégories
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                        Tous les paramètres et la configuration
+                      </li>
+                    </ul>
+                  </>
+                ) : (
+                  <p className="text-foreground/80">
+                    L'utilisateur sera définitivement supprimé du restaurant.
+                    Ses accès au dashboard seront révoqués immédiatement.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Confirmation input */}
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-foreground">
+              Pour confirmer, tapez <span className="font-mono font-bold text-red-500">{CONFIRM_TEXT}</span>
+            </label>
+            <input
+              type="text"
+              value={confirmText}
+              onChange={(e) => setConfirmText(e.target.value)}
+              placeholder="Tapez ici..."
+              className={cn(
+                'w-full px-4 py-3 rounded-xl border bg-background text-foreground',
+                'placeholder:text-muted-foreground',
+                'focus:outline-none focus:ring-2 transition-all',
+                isConfirmValid
+                  ? 'border-red-500 focus:ring-red-500/20'
+                  : 'border-border focus:ring-primary/20'
+              )}
+              disabled={isDeleting}
+              autoFocus
+            />
+            {confirmText && !isConfirmValid && (
+              <p className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5" />
+                Le texte ne correspond pas exactement
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div className="p-6 border-t border-border flex items-center gap-3">
+          <button
+            onClick={onCancel}
+            disabled={isDeleting}
+            className="flex-1 px-4 py-2.5 rounded-xl border border-border bg-background text-foreground font-medium hover:bg-muted transition-colors disabled:opacity-50"
+          >
+            Annuler
+          </button>
+          <button
+            onClick={onConfirm}
+            disabled={!isConfirmValid || isDeleting}
+            className={cn(
+              'flex-1 px-4 py-2.5 rounded-xl font-medium transition-all',
+              'disabled:opacity-50 disabled:cursor-not-allowed',
+              isConfirmValid && !isDeleting
+                ? 'bg-red-500 hover:bg-red-600 text-white shadow-lg shadow-red-500/20'
+                : 'bg-red-500/50 text-white cursor-not-allowed'
+            )}
+          >
+            {isDeleting ? (
+              <span className="flex items-center justify-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Suppression...
+              </span>
+            ) : (
+              <span className="flex items-center justify-center gap-2">
+                <Trash2 className="w-4 h-4" />
+                Supprimer définitivement
+              </span>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Modal de détails restaurant
 const RestaurantDetailModal = ({ restaurant, onClose, onWhatsAppUpdate, onDeleteUser }) => {
   const [whatsappConfig, setWhatsappConfig] = useState({
@@ -140,27 +332,40 @@ const RestaurantDetailModal = ({ restaurant, onClose, onWhatsAppUpdate, onDelete
   });
   const [isSaving, setIsSaving] = useState(false);
   const [deletingUserId, setDeletingUserId] = useState(null);
+  const [userToDelete, setUserToDelete] = useState(null);
 
   const handleDeleteUser = async (user) => {
+    setUserToDelete(user);
+  };
+
+  const confirmDeleteUser = async () => {
+    if (!userToDelete) return;
+
+    // Check if it's a restaurant deletion (no users) or user deletion
+    const isRestaurantDeletion = userToDelete.isRestaurantDeletion;
     const isLastUser = restaurant.users?.length === 1;
-    const warningMessage = isLastUser
-      ? `Attention : ${user.firstName} ${user.lastName} est le dernier utilisateur de ce restaurant.\n\nSupprimer cet utilisateur supprimera également :\n- Le restaurant "${restaurant.name}"\n- Toutes les commandes\n- Tout le menu\n- Tous les paramètres\n\nCette action est irréversible !`
-      : `Êtes-vous sûr de vouloir supprimer l'utilisateur ${user.firstName} ${user.lastName} (${user.email}) ?\n\nCette action est irréversible.`;
+    setDeletingUserId(isRestaurantDeletion ? 'restaurant' : userToDelete.id);
 
-    if (!confirm(warningMessage)) return;
-
-    setDeletingUserId(user.id);
     try {
-      await onDeleteUser(user.id);
-      if (isLastUser) {
+      if (isRestaurantDeletion) {
+        // Direct restaurant deletion (no users)
+        await adminApi.deleteRestaurant(restaurant.id);
+      } else {
+        // User deletion (will also delete restaurant if last user)
+        await onDeleteUser(userToDelete.id);
+      }
+      setUserToDelete(null);
+      if (isLastUser || isRestaurantDeletion) {
         onClose(); // Close modal if restaurant was deleted
       }
     } catch (error) {
+      console.error('Delete error:', error);
       alert('Erreur lors de la suppression: ' + (error.response?.data?.error || error.message));
     } finally {
       setDeletingUserId(null);
     }
   };
+
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   useEffect(() => {
@@ -383,8 +588,51 @@ const RestaurantDetailModal = ({ restaurant, onClose, onWhatsAppUpdate, onDelete
               )}
             </div>
           )}
+
+          {/* No users - option to delete restaurant */}
+          {(!restaurant.users || restaurant.users.length === 0) && (
+            <div className="space-y-3">
+              <h3 className="font-medium flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-amber-500" />
+                Aucun utilisateur
+              </h3>
+              <div className="bg-red-500/5 border border-red-500/20 rounded-xl p-4">
+                <p className="text-sm text-muted-foreground mb-4">
+                  Ce restaurant n'a aucun utilisateur associé. Vous pouvez le supprimer définitivement.
+                </p>
+                <button
+                  onClick={() => setUserToDelete({ isRestaurantDeletion: true })}
+                  disabled={deletingUserId !== null}
+                  className="w-full px-4 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white font-medium transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {deletingUserId ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Suppression...
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="w-4 h-4" />
+                      Supprimer le restaurant
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Delete User/Restaurant Modal */}
+      {userToDelete && (
+        <DeleteUserModal
+          user={userToDelete.isRestaurantDeletion ? { firstName: restaurant.name, lastName: '', email: restaurant.email || 'N/A' } : userToDelete}
+          restaurant={restaurant}
+          onConfirm={confirmDeleteUser}
+          onCancel={() => setUserToDelete(null)}
+          isDeleting={deletingUserId !== null}
+        />
+      )}
     </div>
   );
 };
