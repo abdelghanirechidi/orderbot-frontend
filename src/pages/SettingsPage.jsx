@@ -32,7 +32,6 @@ import {
   ShoppingBag,
   Image,
   RefreshCw,
-  Smartphone,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { Button } from '../components/ui/button';
@@ -170,9 +169,6 @@ const SettingsPage = () => {
     // WhatsApp Native Catalog
     catalogEnabled: false,
     whatsappCatalogId: '',
-    // WhatsApp Flows
-    flowEnabled: false,
-    flowId: '',
   });
   const [saveSuccess, setSaveSuccess] = useState(false);
 
@@ -265,9 +261,6 @@ const SettingsPage = () => {
         // WhatsApp Native Catalog
         catalogEnabled: settings.settings?.catalogEnabled ?? false,
         whatsappCatalogId: settings.settings?.whatsappCatalogId || '',
-        // WhatsApp Flows
-        flowEnabled: settings.settings?.flowEnabled ?? false,
-        flowId: settings.settings?.flowId || '',
       });
     }
   }, [settings]);
@@ -410,9 +403,6 @@ const SettingsPage = () => {
           // WhatsApp Native Catalog
           catalogEnabled: formData.catalogEnabled,
           whatsappCatalogId: formData.whatsappCatalogId,
-          // WhatsApp Flows
-          flowEnabled: formData.flowEnabled,
-          flowId: formData.flowId,
         },
       };
 
@@ -903,92 +893,6 @@ const SettingsPage = () => {
                   </div>
                 </SettingSection>
 
-                {/* WhatsApp Flows - Interactive multi-screen ordering */}
-                <SettingSection
-                  icon={Smartphone}
-                  title="WhatsApp Flows"
-                  description="Expérience de commande interactive multi-écrans (comme une mini-app)"
-                >
-                  <div className="space-y-4">
-                    <div className="p-4 rounded-xl bg-gradient-to-br from-purple-500/10 to-indigo-500/10 border border-purple-500/20">
-                      <div className="flex items-start gap-3">
-                        <Smartphone className="w-5 h-5 text-purple-500 shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-sm font-medium text-purple-600 dark:text-purple-400">
-                            Commande 100% Cliquable
-                          </p>
-                          <p className="text-xs text-purple-600/80 dark:text-purple-400/80 mt-1">
-                            Les Flows WhatsApp permettent de créer une expérience de commande multi-écrans où le client n'a qu'à cliquer. Sélection des produits, personnalisation, livraison, paiement - tout en quelques clics!
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Flow toggle */}
-                    <div className="flex items-center justify-between p-4 rounded-xl bg-muted/50">
-                      <div className="flex items-center gap-3">
-                        <Smartphone className="w-5 h-5 text-purple-500" />
-                        <div>
-                          <p className="font-medium">Activer WhatsApp Flows</p>
-                          <p className="text-sm text-muted-foreground">Remplace les listes par une mini-app interactive</p>
-                        </div>
-                      </div>
-                      <Switch
-                        checked={formData.flowEnabled || false}
-                        onCheckedChange={() => handleToggle('flowEnabled')}
-                      />
-                    </div>
-
-                    {formData.flowEnabled && (
-                      <div className="space-y-4 pl-4 border-l-2 border-purple-500/20">
-                        <div>
-                          <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                            <Hash className="w-4 h-4 text-muted-foreground" />
-                            Flow ID
-                          </label>
-                          <Input
-                            name="flowId"
-                            value={formData.flowId || ''}
-                            onChange={handleChange}
-                            className="h-11 font-mono"
-                            placeholder="123456789012345"
-                          />
-                          <p className="text-xs text-muted-foreground mt-1">
-                            Trouvez votre Flow ID dans{' '}
-                            <a
-                              href="https://business.facebook.com/wa/manage/flows/"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-primary hover:underline"
-                            >
-                              WhatsApp Flow Builder
-                            </a>
-                          </p>
-                        </div>
-
-                        <div className="p-3 rounded-lg bg-muted/50 text-xs text-muted-foreground">
-                          <p className="font-medium mb-2">Comment configurer :</p>
-                          <ol className="list-decimal list-inside space-y-1">
-                            <li>Allez dans WhatsApp Business Manager → Flows</li>
-                            <li>Créez un nouveau Flow ou importez notre template</li>
-                            <li>Configurez l'endpoint de données: <code className="bg-muted px-1 rounded">votre-url/api/flow/data</code></li>
-                            <li>Publiez le Flow et copiez son ID ici</li>
-                          </ol>
-                        </div>
-
-                        <div className="p-3 rounded-lg bg-purple-500/10 text-xs">
-                          <p className="font-medium text-purple-600 dark:text-purple-400 mb-1">Avantages des Flows:</p>
-                          <ul className="list-disc list-inside space-y-1 text-purple-600/80 dark:text-purple-400/80">
-                            <li>Multi-sélection native pour ingrédients/sauces</li>
-                            <li>Navigation fluide entre écrans</li>
-                            <li>Formulaires de saisie (nom, adresse, téléphone)</li>
-                            <li>Expérience utilisateur premium</li>
-                          </ul>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </SettingSection>
               </>
             ) : (
               <SettingSection
