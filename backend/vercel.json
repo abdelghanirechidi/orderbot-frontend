@@ -1,9 +1,0 @@
-{
-  "buildCommand": "cd dashboard && npm install && npm run build",
-  "outputDirectory": "dashboard/dist",
-  "framework": "vite",
-  "installCommand": "cd dashboard && npm install",
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/" }
-  ]
-}
