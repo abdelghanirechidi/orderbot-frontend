@@ -81,9 +81,20 @@ const RealtimeProvider = ({ children }) => {
     });
 
     // Order cancelled event
-    socket.on('order_cancelled', ({ orderId }) => {
-      console.log('[RealtimeProvider] Order cancelled:', orderId);
-      updateOrder(orderId, { status: 'CANCELLED' });
+    socket.on('order_cancelled', (data) => {
+      console.log('[RealtimeProvider] Order cancelled:', data);
+      const { orderId, orderNumber, customerCode, customerName, reason } = data;
+
+      // Update order status (this updates the summary counters)
+      useOrdersStore.getState().updateOrderStatus(orderId, 'CANCELLED');
+
+      // Show notification for cancelled order
+      addNotification({
+        type: 'order_cancelled',
+        title: 'Commande annulée',
+        body: `#${customerCode || orderNumber?.slice(-6) || '---'} - ${customerName || 'Client'}${reason ? ` (${reason})` : ''}`,
+        orderId,
+      });
     });
 
     return () => {

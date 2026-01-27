@@ -75,9 +75,19 @@ const useRealtime = () => {
       useOrdersStore.getState().updateOrder(order.id, order);
     });
 
-    socket.on('order_cancelled', ({ orderId }) => {
-      console.log('Order cancelled:', orderId);
-      useOrdersStore.getState().updateOrder(orderId, { status: 'CANCELLED' });
+    socket.on('order_cancelled', (data) => {
+      console.log('Order cancelled:', data);
+      const { orderId, customerCode, orderNumber, customerName, reason } = data;
+
+      // Use updateOrderStatus to properly update summary counters
+      useOrdersStore.getState().updateOrderStatus(orderId, 'CANCELLED');
+
+      // Play sound and show notification
+      playNotificationSound();
+      showBrowserNotification(
+        'Commande annulée',
+        `#${customerCode || orderNumber?.slice(-6) || '---'} - ${customerName || 'Client'}${reason ? ` (${reason})` : ''}`
+      );
     });
 
     return () => {
