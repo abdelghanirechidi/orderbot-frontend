@@ -98,10 +98,32 @@ const PLANS = [
 // Catégories de paramètres
 const SETTINGS_CATEGORIES = [
   { id: 'restaurant', label: 'Restaurant', icon: Store, description: 'Informations et livraison' },
+  { id: 'hours', label: 'Horaires', icon: Clock, description: 'Horaires d\'ouverture' },
   { id: 'orders', label: 'Commandes', icon: ShoppingBag, description: 'WhatsApp et intégrations' },
   { id: 'notifications', label: 'Notifications', icon: Bell, description: 'Alertes et sons' },
   { id: 'account', label: 'Compte', icon: User, description: 'Sécurité et abonnement' },
 ];
+
+// Default opening hours
+const DEFAULT_OPENING_HOURS = {
+  monday: { open: '11:00', close: '22:00', isOpen: true },
+  tuesday: { open: '11:00', close: '22:00', isOpen: true },
+  wednesday: { open: '11:00', close: '22:00', isOpen: true },
+  thursday: { open: '11:00', close: '22:00', isOpen: true },
+  friday: { open: '11:00', close: '23:00', isOpen: true },
+  saturday: { open: '11:00', close: '23:00', isOpen: true },
+  sunday: { open: '11:00', close: '22:00', isOpen: true },
+};
+
+const DAY_NAMES = {
+  monday: 'Lundi',
+  tuesday: 'Mardi',
+  wednesday: 'Mercredi',
+  thursday: 'Jeudi',
+  friday: 'Vendredi',
+  saturday: 'Samedi',
+  sunday: 'Dimanche',
+};
 
 const SettingsPage = () => {
   const { t, i18n } = useTranslation();
@@ -169,6 +191,8 @@ const SettingsPage = () => {
     // WhatsApp Native Catalog
     catalogEnabled: false,
     whatsappCatalogId: '',
+    // Opening hours
+    openingHours: DEFAULT_OPENING_HOURS,
   });
   const [saveSuccess, setSaveSuccess] = useState(false);
 
@@ -261,6 +285,12 @@ const SettingsPage = () => {
         // WhatsApp Native Catalog
         catalogEnabled: settings.settings?.catalogEnabled ?? false,
         whatsappCatalogId: settings.settings?.whatsappCatalogId || '',
+        // Opening hours
+        openingHours: settings.settings?.openingHours
+          ? (typeof settings.settings.openingHours === 'string'
+            ? JSON.parse(settings.settings.openingHours)
+            : settings.settings.openingHours)
+          : DEFAULT_OPENING_HOURS,
       });
     }
   }, [settings]);
@@ -310,6 +340,33 @@ const SettingsPage = () => {
       ...formData,
       [name]: !formData[name],
     });
+  };
+
+  // Handle opening hours changes
+  const handleHoursChange = (day, field, value) => {
+    setFormData((prev) => ({
+      ...prev,
+      openingHours: {
+        ...prev.openingHours,
+        [day]: {
+          ...prev.openingHours[day],
+          [field]: value,
+        },
+      },
+    }));
+  };
+
+  const handleDayToggle = (day) => {
+    setFormData((prev) => ({
+      ...prev,
+      openingHours: {
+        ...prev.openingHours,
+        [day]: {
+          ...prev.openingHours[day],
+          isOpen: !prev.openingHours[day]?.isOpen,
+        },
+      },
+    }));
   };
 
   // Language change handler
@@ -403,6 +460,8 @@ const SettingsPage = () => {
           // WhatsApp Native Catalog
           catalogEnabled: formData.catalogEnabled,
           whatsappCatalogId: formData.whatsappCatalogId,
+          // Opening hours (stringify for database)
+          openingHours: JSON.stringify(formData.openingHours),
         },
       };
 
@@ -726,6 +785,83 @@ const SettingsPage = () => {
               </div>
             </SettingSection>
           </>
+        );
+
+      case 'hours':
+        return (
+          <SettingSection
+            icon={Clock}
+            title="Horaires d'ouverture"
+            description="Définissez vos horaires d'ouverture pour chaque jour de la semaine"
+          >
+            <div className="space-y-3">
+              {Object.entries(DAY_NAMES).map(([dayKey, dayName]) => {
+                const dayData = formData.openingHours?.[dayKey] || { open: '11:00', close: '22:00', isOpen: true };
+                return (
+                  <div
+                    key={dayKey}
+                    className={cn(
+                      'flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl transition-all',
+                      dayData.isOpen ? 'bg-emerald-500/10' : 'bg-muted/50'
+                    )}
+                  >
+                    {/* Day name and toggle */}
+                    <div className="flex items-center justify-between sm:w-40">
+                      <span className="font-medium">{dayName}</span>
+                      <Switch
+                        checked={dayData.isOpen}
+                        onCheckedChange={() => handleDayToggle(dayKey)}
+                      />
+                    </div>
+
+                    {/* Time inputs */}
+                    {dayData.isOpen ? (
+                      <div className="flex items-center gap-2 flex-1">
+                        <div className="flex-1">
+                          <label className="text-xs text-muted-foreground mb-1 block">Ouverture</label>
+                          <Input
+                            type="time"
+                            value={dayData.open || '11:00'}
+                            onChange={(e) => handleHoursChange(dayKey, 'open', e.target.value)}
+                            className="h-10"
+                          />
+                        </div>
+                        <span className="text-muted-foreground mt-5">-</span>
+                        <div className="flex-1">
+                          <label className="text-xs text-muted-foreground mb-1 block">Fermeture</label>
+                          <Input
+                            type="time"
+                            value={dayData.close || '22:00'}
+                            onChange={(e) => handleHoursChange(dayKey, 'close', e.target.value)}
+                            className="h-10"
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex-1 text-center sm:text-left">
+                        <span className="text-sm text-muted-foreground italic">Fermé</span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {/* Info box */}
+              <div className="mt-4 p-4 rounded-xl bg-blue-500/10 border border-blue-500/20">
+                <div className="flex items-start gap-3">
+                  <Clock className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium text-blue-600 dark:text-blue-400">
+                      Affichés aux clients
+                    </p>
+                    <p className="text-xs text-blue-600/80 dark:text-blue-400/80 mt-1">
+                      Ces horaires sont affichés aux clients via le chatbot WhatsApp quand ils cliquent sur "Horaires".
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </SettingSection>
         );
 
       case 'orders':
