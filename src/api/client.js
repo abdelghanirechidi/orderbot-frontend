@@ -7,15 +7,16 @@ const client = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  // SECURITY: Send cookies with requests (httpOnly cookies for JWT)
+  withCredentials: true,
 });
 
-// Request interceptor - add auth token
+// Request interceptor - token now in httpOnly cookie (sent automatically)
 client.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+    // SECURITY: Token is now in httpOnly cookie and sent automatically
+    // No need to manually add Authorization header
+    // Cookie is sent automatically by browser with withCredentials: true
     return config;
   },
   (error) => Promise.reject(error)
@@ -26,7 +27,9 @@ client.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem('token');
+      // SECURITY: Token revoked or expired (cookie cleared by backend)
+      // Clear local state and redirect to login
+      localStorage.removeItem('auth-storage'); // Clear Zustand persisted state
       window.location.href = '/login';
     }
     return Promise.reject(error);

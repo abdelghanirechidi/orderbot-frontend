@@ -32,9 +32,11 @@ const useAuthStore = create(
       isAuthenticated: false,
 
       login: (token, user, restaurant, subscription) => {
-        localStorage.setItem('token', token);
+        // SECURITY: Token is now in httpOnly cookie (not localStorage)
+        // Keep token in state for backward compatibility but don't store in localStorage
+        // The backend sets the cookie automatically
         set({
-          token,
+          token: 'cookie', // Placeholder to indicate token exists in cookie
           user,
           restaurant,
           isAuthenticated: true,
@@ -56,8 +58,8 @@ const useAuthStore = create(
       },
 
       logout: () => {
-        // Supprimer tous les tokens et données persistées
-        localStorage.removeItem('token');
+        // SECURITY: Token is now in httpOnly cookie (cleared by backend)
+        // Just clear local state and preferences
         localStorage.removeItem('auth-storage');
         localStorage.removeItem('admin_token');
         localStorage.removeItem('rememberMe');
@@ -84,14 +86,12 @@ const useAuthStore = create(
       // Ne pas hydrater si rememberMe n'est pas activé
       skipHydration: false,
       onRehydrateStorage: () => (state) => {
-        // Si l'utilisateur n'a pas coché "se souvenir de moi", on vérifie la session
+        // SECURITY: Token is now in httpOnly cookie
+        // Session validity is checked by backend on each request
+        // If cookie expired or invalid, backend returns 401 and client.js interceptor handles logout
         if (!shouldPersist() && state?.isAuthenticated) {
-          // Vérifier si la session est toujours valide via le token
-          const token = localStorage.getItem('token');
-          if (!token) {
-            // Pas de token, déconnecter
-            state.logout?.();
-          }
+          // Token validation handled by API calls (401 interceptor)
+          // No need to check localStorage anymore
         }
       },
     }
