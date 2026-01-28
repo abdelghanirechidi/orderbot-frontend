@@ -116,6 +116,7 @@ const LoginPage = () => {
         localStorage.setItem('pending_auth', JSON.stringify({
           user: data.user,
           restaurant: data.restaurant,
+          subscription: data.subscription,
         }));
         // Rediriger vers Stripe Checkout
         window.location.href = data.checkoutUrl;
@@ -124,8 +125,7 @@ const LoginPage = () => {
 
       // Connexion normale ou inscription BASIC
       // SECURITY: Token is now in httpOnly cookie (not in response)
-      // Pass 'cookie' as placeholder since token is sent via cookie
-      login('cookie', data.user, data.restaurant, data.subscription);
+      login(data.user, data.restaurant, data.subscription);
 
       // Appliquer la langue de l'utilisateur si définie
       if (data.user?.language) {

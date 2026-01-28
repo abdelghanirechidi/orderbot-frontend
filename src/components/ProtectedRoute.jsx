@@ -22,8 +22,9 @@ const ProtectedRoute = ({ children }) => {
       if (paymentStatus === 'success' && pendingAuthStr) {
         try {
           const pendingAuth = JSON.parse(pendingAuthStr);
-          // Connecter l'utilisateur avec les données sauvegardées
-          login(pendingAuth.token, pendingAuth.user, pendingAuth.restaurant);
+          // SECURITY: Token is now in httpOnly cookie (set by backend during Stripe callback)
+          // Just restore user data from pending_auth
+          login(pendingAuth.user, pendingAuth.restaurant, pendingAuth.subscription);
           // Nettoyer le pending_auth
           localStorage.removeItem('pending_auth');
         } catch (error) {
