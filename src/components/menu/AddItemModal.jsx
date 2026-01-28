@@ -319,21 +319,21 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100vw-1.5rem)] max-w-2xl max-h-[85vh] sm:max-h-[90vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle>{isEditing ? 'Modifier l\'article' : 'Ajouter un article'}</DialogTitle>
+          <DialogTitle className="text-base sm:text-lg">{isEditing ? 'Modifier l\'article' : 'Ajouter un article'}</DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
           {/* Image upload section */}
           <div className="space-y-2">
             <label className="block text-sm font-medium">Image du produit</label>
-            <div className="flex items-start gap-4">
+            <div className="flex items-start gap-3 sm:gap-4">
               {/* Preview */}
               <div
                 onClick={() => fileInputRef.current?.click()}
                 className={cn(
-                  'relative w-32 h-32 rounded-xl border-2 border-dashed cursor-pointer transition-all',
+                  'relative w-24 h-24 sm:w-32 sm:h-32 rounded-xl border-2 border-dashed cursor-pointer transition-all shrink-0',
                   'flex items-center justify-center overflow-hidden',
                   imagePreview
                     ? 'border-primary bg-primary/5'
@@ -359,9 +359,9 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
                     </button>
                   </>
                 ) : (
-                  <div className="text-center p-4">
-                    <Upload className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
-                    <p className="text-xs text-muted-foreground">Cliquez pour ajouter</p>
+                  <div className="text-center p-2 sm:p-4">
+                    <Upload className="w-6 h-6 sm:w-8 sm:h-8 mx-auto text-muted-foreground mb-1 sm:mb-2" />
+                    <p className="text-[10px] sm:text-xs text-muted-foreground">Ajouter</p>
                   </div>
                 )}
               </div>
@@ -372,26 +372,26 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
                 onChange={handleImageUpload}
                 className="hidden"
               />
-              <div className="flex-1 text-xs text-muted-foreground">
-                <p>Formats acceptés : JPG, PNG, WebP</p>
+              <div className="flex-1 text-[10px] sm:text-xs text-muted-foreground">
+                <p>Formats : JPG, PNG, WebP</p>
                 <p>Taille max : 5 MB</p>
-                <p className="mt-1">Conseillé : 400x400px minimum</p>
+                <p className="mt-1 hidden sm:block">Conseillé : 400x400px minimum</p>
               </div>
             </div>
           </div>
 
           {/* Basic fields */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <div>
-              <label className="block text-sm font-medium mb-1">Catégorie *</label>
+              <label className="block text-xs sm:text-sm font-medium mb-1">Catégorie *</label>
               <select
                 name="categoryId"
                 value={formData.categoryId}
                 onChange={handleChange}
-                className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+                className="w-full h-9 sm:h-10 px-2 sm:px-3 rounded-md border border-input bg-background text-xs sm:text-sm"
                 required
               >
-                <option value="">Sélectionner une catégorie</option>
+                <option value="">Catégorie</option>
                 {categories.map((cat) => (
                   <option key={cat.id} value={cat.id}>{cat.name}</option>
                 ))}
@@ -399,7 +399,7 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1">Prix (EUR) *</label>
+              <label className="block text-xs sm:text-sm font-medium mb-1">Prix (€) *</label>
               <Input
                 name="price"
                 type="number"
@@ -409,36 +409,38 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
                 onChange={handleChange}
                 placeholder="12.50"
                 required
+                className="h-9 sm:h-10 text-xs sm:text-sm"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Nom *</label>
+            <label className="block text-xs sm:text-sm font-medium mb-1">Nom *</label>
             <Input
               name="name"
               value={formData.name}
               onChange={handleChange}
               placeholder="Pizza Margherita"
               required
+              className="h-9 sm:h-10 text-xs sm:text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Description</label>
+            <label className="block text-xs sm:text-sm font-medium mb-1">Description</label>
             <textarea
               name="description"
               value={formData.description}
               onChange={handleChange}
               placeholder="Tomate, mozzarella, basilic frais"
-              className="w-full px-3 py-2 rounded-md border border-input bg-background text-sm resize-none"
+              className="w-full px-2 sm:px-3 py-2 rounded-md border border-input bg-background text-xs sm:text-sm resize-none"
               rows={2}
             />
           </div>
 
           {/* Availability & Composable toggles */}
-          <div className="flex flex-wrap gap-4">
-            <label className="flex items-center gap-2 cursor-pointer">
+          <div className="flex flex-wrap gap-3 sm:gap-4">
+            <label className="flex items-center gap-2 cursor-pointer touch-target">
               <input
                 type="checkbox"
                 name="isAvailable"
@@ -446,10 +448,10 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
                 onChange={handleChange}
                 className="w-4 h-4 rounded border-input"
               />
-              <span className="text-sm">Disponible</span>
+              <span className="text-xs sm:text-sm">Disponible</span>
             </label>
 
-            <label className="flex items-center gap-2 cursor-pointer">
+            <label className="flex items-center gap-1.5 sm:gap-2 cursor-pointer touch-target">
               <input
                 type="checkbox"
                 name="isComposable"
@@ -458,7 +460,7 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
                 className="w-4 h-4 rounded border-input"
               />
               <ChefHat className="w-4 h-4 text-primary" />
-              <span className="text-sm">Produit à composer</span>
+              <span className="text-xs sm:text-sm">À composer</span>
             </label>
           </div>
 
@@ -707,11 +709,11 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
             </div>
           )}
 
-          <div className="flex gap-2 justify-end">
-            <Button type="button" variant="outline" onClick={onClose}>
+          <div className="flex gap-2 justify-end pt-2">
+            <Button type="button" variant="outline" onClick={onClose} className="h-9 sm:h-10 text-xs sm:text-sm">
               Annuler
             </Button>
-            <Button type="submit" disabled={loading}>
+            <Button type="submit" disabled={loading} className="h-9 sm:h-10 text-xs sm:text-sm">
               {loading && <LoadingSpinner size="sm" className="mr-2" />}
               {isEditing ? 'Enregistrer' : 'Ajouter'}
             </Button>

@@ -475,7 +475,7 @@ const StatsPage = () => {
       {/* Period selector - Responsive design */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         {/* Period buttons - horizontal scroll on mobile */}
-        <div className="flex items-center gap-1 p-1 bg-muted/30 rounded-xl overflow-x-auto scrollbar-none">
+        <div className="flex items-center gap-1 p-1 bg-muted/30 rounded-xl overflow-x-auto scrollbar-none -mx-3 px-3 sm:mx-0 sm:px-1">
           {periods.map((p) => (
             <button
               key={p.value}
@@ -488,8 +488,8 @@ const StatsPage = () => {
               )}
             >
               <p.icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span className="hidden xs:inline">{p.label}</span>
-              <span className="xs:hidden">{p.value === 'today' ? 'Jour' : p.value === 'week' ? 'Sem.' : 'Mois'}</span>
+              <span className="hidden sm:inline">{p.label}</span>
+              <span className="sm:hidden">{p.value === 'today' ? 'Jour' : p.value === 'week' ? 'Sem.' : 'Mois'}</span>
             </button>
           ))}
         </div>
@@ -506,9 +506,9 @@ const StatsPage = () => {
           </button>
 
           {/* Live indicator */}
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 rounded-full">
+          <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 bg-emerald-500/10 rounded-full">
             <span className="w-2 h-2 bg-emerald-500 rounded-full pulse-live" />
-            <span className="text-xs font-medium text-emerald-500 dark:text-emerald-400 hidden xs:inline">En direct</span>
+            <span className="text-[10px] sm:text-xs font-medium text-emerald-500 dark:text-emerald-400">Live</span>
           </div>
         </div>
       </div>

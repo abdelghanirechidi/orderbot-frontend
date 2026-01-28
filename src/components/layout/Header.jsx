@@ -129,12 +129,12 @@ const Header = ({ title }) => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 flex items-center justify-between h-16 px-4 glass border-b border-border/50 lg:px-8">
+      <header className="sticky top-0 z-40 flex items-center justify-between h-14 sm:h-16 px-3 sm:px-4 glass border-b border-border/50 lg:px-8">
         {/* Page title */}
-        <h1 className="text-xl font-semibold font-display lg:text-2xl tracking-tight">{title}</h1>
+        <h1 className="text-lg sm:text-xl font-semibold font-display lg:text-2xl tracking-tight truncate max-w-[150px] sm:max-w-none">{title}</h1>
 
         {/* Actions */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1 sm:gap-1.5">
           {/* Theme toggle */}
           <button
             onClick={toggleTheme}
@@ -163,9 +163,9 @@ const Header = ({ title }) => {
               )}
             </button>
 
-            {/* Notifications dropdown - Premium glass design */}
+            {/* Notifications dropdown - Premium glass design - Mobile optimized */}
             {showNotifications && (
-              <div className="absolute right-0 mt-2 w-80 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden z-50 animate-in-scale">
+              <div className="fixed sm:absolute inset-x-3 sm:inset-x-auto sm:right-0 top-[4.5rem] sm:top-auto sm:mt-2 w-auto sm:w-80 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden z-50 animate-in-scale max-h-[70vh] sm:max-h-[80vh]">
                 <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/30">
                   <div className="flex items-center gap-2">
                     <Bell className="w-4 h-4 text-primary" />

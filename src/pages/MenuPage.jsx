@@ -200,18 +200,15 @@ const MenuPage = () => {
   }
 
   return (
-    <div className="pb-20 lg:pb-0">
+    <div className="pb-24 lg:pb-0">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 sm:mb-6">
         <div>
-          <p className="text-muted-foreground text-sm sm:text-base">
-            {items.length} article{items.length > 1 ? 's' : ''} au menu
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {categories.length} catégorie{categories.length > 1 ? 's' : ''}
+          <p className="text-muted-foreground text-sm">
+            {items.length} article{items.length > 1 ? 's' : ''} • {categories.length} catégorie{categories.length > 1 ? 's' : ''}
           </p>
         </div>
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex gap-1.5 sm:gap-2">
           {/* TV Display Button */}
           <Button
             variant="outline"
@@ -258,27 +255,27 @@ const MenuPage = () => {
         <div className="space-y-8">
           {itemsByCategory.map(({ category, items: categoryItems }) => (
             <div key={category.id}>
-              <div className="flex items-center gap-2 mb-4 group">
-                <h2 className="text-xl font-semibold">{capitalize(category.name)}</h2>
-                <span className="text-sm text-muted-foreground">({categoryItems.length})</span>
-                <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="flex items-center gap-2 mb-3 sm:mb-4 group">
+                <h2 className="text-lg sm:text-xl font-semibold">{capitalize(category.name)}</h2>
+                <span className="text-xs sm:text-sm text-muted-foreground">({categoryItems.length})</span>
+                <div className="flex gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity ml-auto sm:ml-0">
                   <button
                     onClick={() => handleOpenCategoryModal(category)}
-                    className="p-1 hover:bg-muted rounded"
+                    className="p-1.5 hover:bg-muted rounded-lg touch-target"
                     title="Modifier"
                   >
                     <Pencil className="w-4 h-4 text-muted-foreground" />
                   </button>
                   <button
                     onClick={() => handleDeleteCategoryClick(category)}
-                    className="p-1 hover:bg-muted rounded"
+                    className="p-1.5 hover:bg-muted rounded-lg touch-target"
                     title="Supprimer"
                   >
                     <Trash2 className="w-4 h-4 text-muted-foreground" />
                   </button>
                 </div>
               </div>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
                 {categoryItems.map((item) => (
                   <MenuItemCard
                     key={item.id}

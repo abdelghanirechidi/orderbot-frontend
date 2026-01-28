@@ -34,7 +34,7 @@ const MainLayout = () => {
         {/* Main content */}
         <div className="lg:pl-64">
           <Header title={title} />
-          <main className="p-4 lg:p-8">
+          <main className="p-3 sm:p-4 lg:p-8 pb-24 lg:pb-8">
             {/* Banderole période d'essai - masquée sur messagerie */}
             {!isMessagingPage && <TrialBanner />}
 

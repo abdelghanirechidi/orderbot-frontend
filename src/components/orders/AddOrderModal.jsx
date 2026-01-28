@@ -254,11 +254,11 @@ const AddOrderModal = ({ open, onClose, onSubmit }) => {
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-hidden flex flex-col p-0">
-        <DialogHeader className="px-4 pt-4 pb-2 border-b border-border/50">
+      <DialogContent className="w-[calc(100vw-1rem)] sm:max-w-lg max-h-[90vh] overflow-hidden flex flex-col p-0">
+        <DialogHeader className="px-3 sm:px-4 pt-3 sm:pt-4 pb-2 border-b border-border/50">
           <DialogTitle className="flex items-center justify-between">
-            <span className="flex items-center gap-2">
-              <ShoppingCart className="w-5 h-5 text-orange-500" />
+            <span className="flex items-center gap-2 text-base sm:text-lg">
+              <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5 text-orange-500" />
               Nouvelle commande
             </span>
           </DialogTitle>

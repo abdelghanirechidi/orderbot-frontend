@@ -42,8 +42,8 @@ const MobileNav = () => {
   }, [fetchUnreadCount]);
 
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-40 bg-card border-t border-border lg:hidden">
-      <div className="flex items-center justify-around h-16">
+    <nav className="fixed bottom-0 inset-x-0 z-40 bg-card/95 backdrop-blur-lg border-t border-border lg:hidden safe-area-bottom">
+      <div className="flex items-center justify-around h-16 max-w-lg mx-auto px-2">
         {navigation.map((item) => {
           const isActive = location.pathname === item.href;
           const Icon = item.icon;

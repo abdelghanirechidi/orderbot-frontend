@@ -29,8 +29,8 @@ const StatusCard = ({ icon: Icon, label, count, color, isActive, onClick, pulse 
   <button
     onClick={onClick}
     className={cn(
-      'relative flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300',
-      'border backdrop-blur-sm',
+      'relative flex items-center gap-2 sm:gap-3 px-2.5 sm:px-4 py-2 sm:py-3 rounded-xl sm:rounded-2xl transition-all duration-300',
+      'border backdrop-blur-sm touch-target',
       isActive
         ? `${color} border-transparent shadow-lg`
         : 'bg-card/50 border-border/50 hover:bg-card/80 hover:border-border',
@@ -38,26 +38,26 @@ const StatusCard = ({ icon: Icon, label, count, color, isActive, onClick, pulse 
     )}
   >
     {pulse && count > 0 && (
-      <span className="absolute -top-1 -right-1 flex h-4 w-4">
+      <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5 sm:h-4 sm:w-4">
         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-        <span className="relative inline-flex rounded-full h-4 w-4 bg-amber-500" />
+        <span className="relative inline-flex rounded-full h-3.5 w-3.5 sm:h-4 sm:w-4 bg-amber-500" />
       </span>
     )}
     <div className={cn(
-      'p-2 rounded-xl transition-colors',
+      'p-1.5 sm:p-2 rounded-lg sm:rounded-xl transition-colors',
       isActive ? 'bg-white/20' : 'bg-muted group-hover:bg-muted/80'
     )}>
-      <Icon className={cn('w-5 h-5', isActive ? 'text-white' : 'text-muted-foreground')} />
+      <Icon className={cn('w-4 h-4 sm:w-5 sm:h-5', isActive ? 'text-white' : 'text-muted-foreground')} />
     </div>
-    <div className="text-left">
+    <div className="text-left min-w-0">
       <p className={cn(
-        'text-2xl font-black tracking-tight leading-none',
+        'text-xl sm:text-2xl font-black tracking-tight leading-none',
         isActive ? 'text-white' : 'text-foreground'
       )}>
         {count}
       </p>
       <p className={cn(
-        'text-xs font-medium mt-0.5',
+        'text-[10px] sm:text-xs font-medium mt-0.5 truncate',
         isActive ? 'text-white/80' : 'text-muted-foreground'
       )}>
         {label}
@@ -227,10 +227,10 @@ const DashboardPage = () => {
   return (
     <div className="pb-32 sm:pb-24 lg:pb-6 relative min-h-[calc(100vh-4rem)]">
       {/* Command Bar - Status Overview */}
-      <div className="mb-6 p-4 rounded-3xl bg-gradient-to-br from-slate-900/5 to-slate-800/5 dark:from-slate-800/50 dark:to-slate-900/50 border border-border/50 backdrop-blur-sm">
-        <div className="flex flex-col lg:flex-row lg:items-center gap-4">
+      <div className="mb-4 sm:mb-6 p-3 sm:p-4 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-slate-900/5 to-slate-800/5 dark:from-slate-800/50 dark:to-slate-900/50 border border-border/50 backdrop-blur-sm">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3 sm:gap-4">
           {/* Status Cards */}
-          <div className="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+          <div className="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-3">
             <StatusCard
               icon={Zap}
               label="Nouvelles"
@@ -270,21 +270,20 @@ const DashboardPage = () => {
           <div className="hidden lg:block w-px h-16 bg-border/50" />
 
           {/* Quick Actions */}
-          <div className="flex items-center gap-2 lg:gap-3">
+          <div className="flex items-center gap-2">
             {/* Cook Mode - Prominent */}
             <Button
               onClick={() => navigate('/cook-mode')}
               className={cn(
-                'h-12 px-5 rounded-2xl font-bold text-white shadow-lg',
+                'flex-1 sm:flex-none h-10 sm:h-12 px-3 sm:px-5 rounded-xl sm:rounded-2xl font-bold text-white shadow-lg',
                 'bg-gradient-to-r from-amber-500 via-orange-500 to-red-500',
                 'hover:from-amber-600 hover:via-orange-600 hover:to-red-600',
                 'hover:shadow-xl hover:shadow-orange-500/25',
                 'transition-all duration-300 hover:scale-105 active:scale-95'
               )}
             >
-              <ChefHat className="w-5 h-5 mr-2" />
-              <span className="hidden sm:inline">Mode Cuisine</span>
-              <span className="sm:hidden">Cuisine</span>
+              <ChefHat className="w-4 h-4 sm:w-5 sm:h-5 mr-1.5 sm:mr-2" />
+              <span className="text-sm sm:text-base">Cuisine</span>
             </Button>
 
             {/* Refresh */}
@@ -293,9 +292,9 @@ const DashboardPage = () => {
               size="icon"
               onClick={fetchOrders}
               disabled={isLoading}
-              className="h-12 w-12 rounded-2xl border-border/50"
+              className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl sm:rounded-2xl border-border/50 shrink-0"
             >
-              <RefreshCw className={cn('w-5 h-5', isLoading && 'animate-spin')} />
+              <RefreshCw className={cn('w-4 h-4 sm:w-5 sm:h-5', isLoading && 'animate-spin')} />
             </Button>
           </div>
         </div>

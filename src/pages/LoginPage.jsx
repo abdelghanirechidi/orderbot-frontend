@@ -189,23 +189,23 @@ const LoginPage = () => {
       </div>
 
       {/* Right panel - Form */}
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-12 bg-background relative">
+      <div className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-12 bg-background relative overflow-y-auto">
         {/* Language selector - top right */}
-        <div className="absolute top-4 right-4">
+        <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10">
           <LanguageSelector saveToDb={false} />
         </div>
 
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-md py-4 sm:py-0">
           {/* Mobile logo */}
-          <div className="lg:hidden flex items-center justify-center gap-2 mb-8">
-            <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center">
-              <ChefHat className="w-6 h-6 text-primary-foreground" />
+          <div className="lg:hidden flex items-center justify-center gap-2 mb-6 sm:mb-8">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-primary rounded-xl flex items-center justify-center">
+              <ChefHat className="w-5 h-5 sm:w-6 sm:h-6 text-primary-foreground" />
             </div>
-            <span className="text-2xl font-bold text-foreground">OrderBot</span>
+            <span className="text-xl sm:text-2xl font-bold text-foreground">OrderBot</span>
           </div>
 
           {/* Header */}
-          <div className="mb-8">
+          <div className="mb-6 sm:mb-8">
             <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
               {isLogin ? 'Ravi de vous revoir' : 'Créer un compte'}
             </h1>
@@ -217,16 +217,16 @@ const LoginPage = () => {
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
             {!isLogin && (
               <>
                 {/* Plan Selection - Optionnel */}
                 <div className="space-y-3">
                   <label className="text-sm font-medium text-foreground">
                     Choisissez votre forfait
-                    <span className="text-muted-foreground font-normal ml-1">(optionnel - 7 jours d'essai gratuit par défaut)</span>
+                    <span className="text-muted-foreground font-normal ml-1 block sm:inline">(7 jours d'essai gratuit par défaut)</span>
                   </label>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                     {PLANS.map((plan) => {
                       const Icon = plan.icon;
                       const isSelected = selectedPlan === plan.code;
@@ -236,28 +236,28 @@ const LoginPage = () => {
                           type="button"
                           onClick={() => setSelectedPlan(isSelected ? '' : plan.code)}
                           className={cn(
-                            'relative p-3 rounded-xl border-2 transition-all text-left',
+                            'relative p-2 sm:p-3 rounded-xl border-2 transition-all text-left',
                             isSelected
                               ? `${plan.color} ${plan.bgColor} ring-2 ring-offset-2 ring-primary/20`
                               : 'border-muted hover:border-muted-foreground/30 bg-muted/30'
                           )}
                         >
                           {plan.popular && (
-                            <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-orange-500 text-white text-[9px] font-bold rounded-full">
+                            <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 sm:px-2 py-0.5 bg-orange-500 text-white text-[8px] sm:text-[9px] font-bold rounded-full whitespace-nowrap">
                               Populaire
                             </span>
                           )}
-                          <div className="flex items-center gap-2 mb-1">
-                            <Icon className={cn('w-4 h-4', isSelected ? 'text-primary' : 'text-muted-foreground')} />
-                            <span className={cn('font-semibold text-sm', isSelected ? 'text-foreground' : 'text-muted-foreground')}>
+                          <div className="flex items-center gap-1 sm:gap-2 mb-0.5 sm:mb-1">
+                            <Icon className={cn('w-3 h-3 sm:w-4 sm:h-4', isSelected ? 'text-primary' : 'text-muted-foreground')} />
+                            <span className={cn('font-semibold text-xs sm:text-sm', isSelected ? 'text-foreground' : 'text-muted-foreground')}>
                               {plan.name}
                             </span>
                           </div>
-                          <p className="text-lg font-bold text-foreground">{plan.price}€<span className="text-xs text-muted-foreground font-normal">/mois</span></p>
-                          <p className="text-[10px] text-muted-foreground mt-0.5">{plan.description}</p>
+                          <p className="text-sm sm:text-lg font-bold text-foreground">{plan.price}€<span className="text-[10px] sm:text-xs text-muted-foreground font-normal">/mois</span></p>
+                          <p className="text-[9px] sm:text-[10px] text-muted-foreground mt-0.5 hidden sm:block">{plan.description}</p>
                           {isSelected && (
-                            <div className="absolute top-2 right-2">
-                              <Check className="w-4 h-4 text-primary" />
+                            <div className="absolute top-1.5 sm:top-2 right-1.5 sm:right-2">
+                              <Check className="w-3 h-3 sm:w-4 sm:h-4 text-primary" />
                             </div>
                           )}
                         </button>
@@ -272,8 +272,8 @@ const LoginPage = () => {
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  <div className="space-y-1.5 sm:space-y-2">
                     <label className="text-sm font-medium text-foreground">Prénom</label>
                     <div className="relative">
                       <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

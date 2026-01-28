@@ -50,20 +50,20 @@ import { cn } from '../utils/cn';
 
 const SettingSection = ({ icon: Icon, title, description, children, className }) => (
   <Card className={cn('overflow-hidden', className)}>
-    <CardHeader className="pb-4">
-      <div className="flex items-start gap-4">
-        <div className="p-2.5 rounded-xl bg-primary/10">
-          <Icon className="w-5 h-5 text-primary" />
+    <CardHeader className="pb-3 sm:pb-4 px-4 sm:px-6">
+      <div className="flex items-start gap-3 sm:gap-4">
+        <div className="p-2 sm:p-2.5 rounded-lg sm:rounded-xl bg-primary/10">
+          <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
         </div>
-        <div className="flex-1">
-          <CardTitle className="text-lg">{title}</CardTitle>
+        <div className="flex-1 min-w-0">
+          <CardTitle className="text-base sm:text-lg">{title}</CardTitle>
           {description && (
-            <CardDescription className="mt-1">{description}</CardDescription>
+            <CardDescription className="mt-0.5 sm:mt-1 text-xs sm:text-sm">{description}</CardDescription>
           )}
         </div>
       </div>
     </CardHeader>
-    <CardContent className="pt-0">{children}</CardContent>
+    <CardContent className="pt-0 px-4 sm:px-6">{children}</CardContent>
   </Card>
 );
 
@@ -1491,8 +1491,8 @@ const SettingsPage = () => {
       )}
 
       {/* Category tabs navigation */}
-      <div className="mb-6 -mx-4 px-4 overflow-x-auto scrollbar-hide">
-        <div className="flex gap-2 min-w-max pb-2">
+      <div className="mb-4 sm:mb-6 -mx-3 sm:-mx-4 px-3 sm:px-4 overflow-x-auto scrollbar-none">
+        <div className="flex gap-1.5 sm:gap-2 min-w-max pb-2">
           {SETTINGS_CATEGORIES.map((category) => {
             const Icon = category.icon;
             const isActive = activeCategory === category.id;
@@ -1502,13 +1502,13 @@ const SettingsPage = () => {
                 type="button"
                 onClick={() => setActiveCategory(category.id)}
                 className={cn(
-                  'flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap',
+                  'flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg sm:rounded-xl text-xs sm:text-sm font-medium transition-all whitespace-nowrap touch-target',
                   isActive
                     ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25'
                     : 'bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground'
                 )}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span>{category.label}</span>
               </button>
             );
@@ -1521,11 +1521,11 @@ const SettingsPage = () => {
         {renderCategoryContent()}
 
         {/* Submit button */}
-        <div className="sticky bottom-20 lg:bottom-4 z-10">
+        <div className="sticky bottom-24 lg:bottom-4 z-10 -mx-1">
           <Button
             type="submit"
             className={cn(
-              'w-full h-12 rounded-xl text-base font-semibold shadow-lg transition-all',
+              'w-full h-11 sm:h-12 rounded-xl text-sm sm:text-base font-semibold shadow-lg transition-all',
               saveSuccess
                 ? 'bg-green-500 hover:bg-green-600 shadow-green-500/25'
                 : 'shadow-primary/25'
@@ -1535,17 +1535,20 @@ const SettingsPage = () => {
             {isSaving ? (
               <>
                 <LoadingSpinner size="sm" className="mr-2" />
-                Enregistrement...
+                <span className="hidden sm:inline">Enregistrement...</span>
+                <span className="sm:hidden">Sauvegarde...</span>
               </>
             ) : saveSuccess ? (
               <>
-                <CheckCircle2 className="w-5 h-5 mr-2" />
-                Paramètres sauvegardés !
+                <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+                <span className="hidden sm:inline">Paramètres sauvegardés !</span>
+                <span className="sm:hidden">Sauvegardé !</span>
               </>
             ) : (
               <>
-                <Save className="w-5 h-5 mr-2" />
-                Enregistrer les paramètres
+                <Save className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+                <span className="hidden sm:inline">Enregistrer les paramètres</span>
+                <span className="sm:hidden">Enregistrer</span>
               </>
             )}
           </Button>

@@ -107,12 +107,12 @@ const OrderDetails = ({ order, open, onClose, onStatusChange, onCancel, onPaymen
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100vw-2rem)] max-w-lg max-h-[85vh] sm:max-h-[90vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-3">
-            <span className="text-base">{order.orderNumber}</span>
+          <DialogTitle className="flex items-center gap-2 sm:gap-3 flex-wrap">
+            <span className="text-sm sm:text-base">{order.orderNumber}</span>
             {order.customerCode && (
-              <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 font-bold text-lg">
+              <span className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 font-bold text-base sm:text-lg">
                 #{order.customerCode}
               </span>
             )}
@@ -120,10 +120,10 @@ const OrderDetails = ({ order, open, onClose, onStatusChange, onCancel, onPaymen
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           {/* Customer info */}
-          <div className="space-y-3">
-            <h3 className="font-semibold">Client</h3>
+          <div className="space-y-2 sm:space-y-3">
+            <h3 className="font-semibold text-sm sm:text-base">Client</h3>
             <div className="space-y-2">
               <p className="font-medium">{order.customerName || 'Client'}</p>
               {order.deliveryAddress && (
@@ -256,34 +256,36 @@ const OrderDetails = ({ order, open, onClose, onStatusChange, onCancel, onPaymen
           </div>
 
           {/* Invoice Actions */}
-          <div className="flex gap-2 pt-4 border-t border-border">
+          <div className="flex gap-2 pt-3 sm:pt-4 border-t border-border">
             <Button
               variant="outline"
               onClick={handlePrint}
-              className="flex-1"
+              className="flex-1 h-9 sm:h-10 text-xs sm:text-sm"
             >
-              <FileText className="w-4 h-4 mr-2" />
-              Imprimer facture
+              <FileText className="w-4 h-4 sm:mr-2" />
+              <span className="hidden sm:inline">Imprimer facture</span>
+              <span className="sm:hidden ml-1">Imprimer</span>
             </Button>
             <Button
               variant="outline"
               onClick={handleDownload}
-              className="flex-1"
+              className="flex-1 h-9 sm:h-10 text-xs sm:text-sm"
             >
-              <Download className="w-4 h-4 mr-2" />
-              Télécharger
+              <Download className="w-4 h-4 sm:mr-2" />
+              <span className="hidden sm:inline">Télécharger</span>
+              <span className="sm:hidden ml-1">PDF</span>
             </Button>
           </div>
 
           {/* Actions */}
-          <div className="flex gap-2 pt-4">
+          <div className="flex flex-wrap gap-2 pt-3 sm:pt-4">
             {order.customerPhone && (
               <a
                 href={`tel:${order.customerPhone}`}
-                className="flex-1"
+                className="flex-1 min-w-[100px]"
               >
-                <Button variant="outline" className="w-full">
-                  <PhoneCall className="w-4 h-4 mr-2" />
+                <Button variant="outline" className="w-full h-9 sm:h-10 text-xs sm:text-sm">
+                  <PhoneCall className="w-4 h-4 mr-1 sm:mr-2" />
                   Appeler
                 </Button>
               </a>
@@ -292,19 +294,22 @@ const OrderDetails = ({ order, open, onClose, onStatusChange, onCancel, onPaymen
               <Button
                 variant="destructive"
                 onClick={() => onCancel?.(order.id)}
+                className="h-9 sm:h-10 text-xs sm:text-sm"
               >
                 Annuler
               </Button>
             )}
             {canChange && (
               isBlockedByPayment ? (
-                <div className="flex items-center gap-2 px-4 py-2 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 rounded-lg text-sm font-medium">
+                <div className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 rounded-lg text-xs sm:text-sm font-medium flex-1">
                   <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>Paiement requis pour terminer</span>
+                  <span className="hidden sm:inline">Paiement requis pour terminer</span>
+                  <span className="sm:hidden">Paiement requis</span>
                 </div>
               ) : (
                 <Button
                   onClick={() => onStatusChange?.(order.id, nextStatus)}
+                  className="flex-1 h-9 sm:h-10 text-xs sm:text-sm"
                 >
                   Valider
                 </Button>
