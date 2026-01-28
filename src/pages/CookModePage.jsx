@@ -104,7 +104,7 @@ const getUrgency = (createdAt) => {
   return 'normal';
 };
 
-// Order Card Component with drag support - Mobile optimized
+// Order Card Component with drag support - Mobile optimized (drag disabled on mobile/tablet)
 const OrderCard = ({ order, onStatusChange, isUpdating, onDragStart, onDragEnd, isDragging }) => {
   const statusConfig = STATUS_CONFIG[order.status] || STATUS_CONFIG.NEW;
   const deliveryConfig = DELIVERY_CONFIG[order.deliveryType] || DELIVERY_CONFIG.PICKUP;
@@ -113,61 +113,7 @@ const OrderCard = ({ order, onStatusChange, isUpdating, onDragStart, onDragEnd, 
   const urgency = getUrgency(order.createdAt);
   const cardRef = useRef(null);
 
-  // Touch drag handling
-  const touchStartPos = useRef({ x: 0, y: 0 });
-  const isDraggingTouch = useRef(false);
-
-  const handleTouchStart = (e) => {
-    const touch = e.touches[0];
-    touchStartPos.current = { x: touch.clientX, y: touch.clientY };
-    isDraggingTouch.current = false;
-  };
-
-  const handleTouchMove = (e) => {
-    if (!isDraggingTouch.current) {
-      const touch = e.touches[0];
-      const deltaX = Math.abs(touch.clientX - touchStartPos.current.x);
-      const deltaY = Math.abs(touch.clientY - touchStartPos.current.y);
-
-      // Start drag if moved more than 10px
-      if (deltaX > 10 || deltaY > 10) {
-        isDraggingTouch.current = true;
-        onDragStart(order.id, order.status);
-
-        if (cardRef.current) {
-          cardRef.current.style.opacity = '0.5';
-          cardRef.current.style.transform = 'scale(0.95)';
-        }
-      }
-    }
-  };
-
-  const handleTouchEnd = (e) => {
-    if (isDraggingTouch.current) {
-      const touch = e.changedTouches[0];
-      const dropTarget = document.elementFromPoint(touch.clientX, touch.clientY);
-
-      // Find the column we dropped on
-      const column = dropTarget?.closest('[data-column-id]');
-      if (column) {
-        const columnId = column.getAttribute('data-column-id');
-        const newStatus = COLUMN_STATUSES[columnId];
-        if (newStatus && newStatus !== order.status) {
-          onStatusChange(order.id, newStatus);
-        }
-      }
-
-      if (cardRef.current) {
-        cardRef.current.style.opacity = '1';
-        cardRef.current.style.transform = 'scale(1)';
-      }
-
-      onDragEnd();
-    }
-    isDraggingTouch.current = false;
-  };
-
-  // HTML5 Drag handling
+  // HTML5 Drag handling (desktop only)
   const handleDragStart = (e) => {
     e.dataTransfer.setData('orderId', order.id);
     e.dataTransfer.setData('orderStatus', order.status);
@@ -195,23 +141,23 @@ const OrderCard = ({ order, onStatusChange, isUpdating, onDragStart, onDragEnd, 
     order.customerPhone?.slice(-3) ||
     '---';
 
+  // Detect if device supports touch (mobile/tablet)
+  const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
   return (
     <div
       ref={cardRef}
-      draggable
-      onDragStart={handleDragStart}
-      onDragEnd={handleDragEnd}
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
+      draggable={!isTouchDevice}
+      onDragStart={!isTouchDevice ? handleDragStart : undefined}
+      onDragEnd={!isTouchDevice ? handleDragEnd : undefined}
       className={`
         relative rounded-xl sm:rounded-2xl border-2 ${statusConfig.borderColor}
         bg-zinc-900/80 backdrop-blur-sm overflow-hidden
-        transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl
+        transition-all duration-300 hover:shadow-2xl
         ${urgency === 'critical' ? 'animate-pulse-subtle ring-2 ring-red-500/50' : ''}
         ${urgency === 'warning' ? 'ring-2 ring-amber-500/30' : ''}
         ${isDragging ? 'opacity-50 scale-95' : ''}
-        cursor-grab active:cursor-grabbing touch-none
+        ${!isTouchDevice ? 'cursor-grab active:cursor-grabbing hover:scale-[1.02]' : ''}
       `}
     >
       {/* Drag Handle Indicator - Hidden on mobile */}

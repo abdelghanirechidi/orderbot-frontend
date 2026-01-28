@@ -44,22 +44,22 @@ const TypingIndicator = () => (
   </div>
 );
 
-// Message bubble component
+// Message bubble component - Mobile optimized
 const MessageBubble = ({ message, isFromAdmin, formatTime, getImageSrc, onImageClick }) => {
   const imageSrc = getImageSrc(message);
 
   return (
     <div
       className={cn(
-        'flex w-full mb-3 animate-in',
+        'flex w-full mb-2 sm:mb-3 animate-in',
         isFromAdmin ? 'justify-start' : 'justify-end'
       )}
       style={{ '--tw-enter-translate-y': '8px', '--tw-enter-opacity': '0' }}
     >
       <div
         className={cn(
-          'relative max-w-[80%] sm:max-w-[70%] lg:max-w-[60%]',
-          'rounded-2xl px-4 py-2.5',
+          'relative max-w-[85%] sm:max-w-[70%] lg:max-w-[60%]',
+          'rounded-xl sm:rounded-2xl px-3 sm:px-4 py-2 sm:py-2.5',
           'shadow-sm',
           isFromAdmin
             ? 'bg-card border border-border/50 rounded-tl-sm'
@@ -67,11 +67,11 @@ const MessageBubble = ({ message, isFromAdmin, formatTime, getImageSrc, onImageC
         )}
       >
         {isFromAdmin && (
-          <div className="flex items-center gap-1.5 mb-1.5">
-            <div className="w-4 h-4 rounded-full bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center">
-              <Headphones className="w-2.5 h-2.5 text-white" />
+          <div className="flex items-center gap-1 sm:gap-1.5 mb-1 sm:mb-1.5">
+            <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center">
+              <Headphones className="w-2 h-2 sm:w-2.5 sm:h-2.5 text-white" />
             </div>
-            <span className="text-[11px] font-semibold text-primary">Support</span>
+            <span className="text-[10px] sm:text-[11px] font-semibold text-primary">Support</span>
           </div>
         )}
 
@@ -80,31 +80,31 @@ const MessageBubble = ({ message, isFromAdmin, formatTime, getImageSrc, onImageC
             <img
               src={imageSrc}
               alt="Image"
-              className="max-w-[220px] max-h-[180px] object-cover rounded-xl cursor-pointer hover:opacity-90 transition-all hover:scale-[1.02]"
+              className="max-w-[180px] sm:max-w-[220px] max-h-[140px] sm:max-h-[180px] object-cover rounded-lg sm:rounded-xl cursor-pointer hover:opacity-90 transition-all hover:scale-[1.02]"
               onClick={() => onImageClick && onImageClick(imageSrc)}
             />
           </div>
         )}
 
         {message.content && (
-          <p className="text-[14px] leading-relaxed whitespace-pre-wrap break-words">
+          <p className="text-[13px] sm:text-[14px] leading-relaxed whitespace-pre-wrap break-words">
             {message.content}
           </p>
         )}
 
         <div className={cn(
-          'flex items-center gap-1.5 mt-1.5',
+          'flex items-center gap-1 sm:gap-1.5 mt-1 sm:mt-1.5',
           isFromAdmin ? 'justify-start' : 'justify-end'
         )}>
           <span className={cn(
-            'text-[10px] font-medium',
+            'text-[9px] sm:text-[10px] font-medium',
             isFromAdmin ? 'text-muted-foreground' : 'text-primary-foreground/70'
           )}>
             {formatTime(message.createdAt)}
           </span>
           {!isFromAdmin && (
             <CheckCheck className={cn(
-              'w-3.5 h-3.5',
+              'w-3 h-3 sm:w-3.5 sm:h-3.5',
               message.isRead ? 'text-emerald-300' : 'text-primary-foreground/50'
             )} />
           )}
@@ -389,39 +389,39 @@ const MessagingPage = () => {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-160px)] sm:h-[calc(100dvh-140px)] lg:h-[calc(100vh-140px)] -mx-4 sm:-mx-6 lg:mx-0 lg:rounded-2xl lg:border lg:border-border overflow-hidden bg-background">
-      {/* Header */}
-      <div className="relative flex items-center gap-3 px-4 py-3 bg-card/80 backdrop-blur-xl border-b border-border/50 z-10">
+    <div className="flex flex-col h-[calc(100dvh-120px)] sm:h-[calc(100dvh-130px)] lg:h-[calc(100vh-140px)] -mx-3 sm:-mx-4 lg:mx-0 lg:rounded-2xl lg:border lg:border-border overflow-hidden bg-background">
+      {/* Header - Compact on mobile */}
+      <div className="relative flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 bg-card/80 backdrop-blur-xl border-b border-border/50 z-10">
         <button
           onClick={() => window.history.back()}
-          className="lg:hidden p-2 -ml-2 rounded-xl hover:bg-muted/50 transition-colors"
+          className="lg:hidden p-1.5 sm:p-2 -ml-1 rounded-lg sm:rounded-xl hover:bg-muted/50 transition-colors"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
 
-        {/* Avatar */}
+        {/* Avatar - Smaller on mobile */}
         <div className="relative">
-          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary via-orange-500 to-amber-400 flex items-center justify-center shadow-lg shadow-primary/20">
-            <Headphones className="w-5 h-5 text-white" />
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-gradient-to-br from-primary via-orange-500 to-amber-400 flex items-center justify-center shadow-lg shadow-primary/20">
+            <Headphones className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
           </div>
           <span className={cn(
-            'absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-[2.5px] border-card transition-all duration-300',
+            'absolute -bottom-0.5 -right-0.5 w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border-2 sm:border-[2.5px] border-card transition-all duration-300',
             isAdminOnline ? 'bg-emerald-500 shadow-lg shadow-emerald-500/50' : 'bg-zinc-400'
           )} />
         </div>
 
         {/* Info */}
         <div className="flex-1 min-w-0">
-          <h2 className="font-semibold text-[15px] truncate">Support OrderBot</h2>
+          <h2 className="font-semibold text-sm sm:text-[15px] truncate">Support OrderBot</h2>
           <div className="flex items-center gap-2">
             {isAdminTyping ? (
               <div className="flex items-center gap-1 text-primary">
-                <span className="text-xs font-medium">écrit</span>
+                <span className="text-[11px] sm:text-xs font-medium">écrit</span>
                 <TypingIndicator />
               </div>
             ) : (
               <span className={cn(
-                'text-xs font-medium',
+                'text-[11px] sm:text-xs font-medium',
                 isAdminOnline ? 'text-emerald-500' : 'text-muted-foreground'
               )}>
                 {isAdminOnline ? 'En ligne' : 'Hors ligne'}
@@ -433,9 +433,9 @@ const MessagingPage = () => {
         {/* Actions */}
         <button
           onClick={fetchConversation}
-          className="p-2.5 rounded-xl hover:bg-muted/50 transition-colors"
+          className="p-2 sm:p-2.5 rounded-lg sm:rounded-xl hover:bg-muted/50 transition-colors"
         >
-          <RefreshCw className={cn("w-4.5 h-4.5 text-muted-foreground", loading && "animate-spin")} />
+          <RefreshCw className={cn("w-4 h-4 sm:w-4.5 sm:h-4.5 text-muted-foreground", loading && "animate-spin")} />
         </button>
       </div>
 
@@ -449,10 +449,10 @@ const MessagingPage = () => {
         </div>
       )}
 
-      {/* Messages */}
+      {/* Messages - More compact padding on mobile */}
       <div
         ref={messagesContainerRef}
-        className="flex-1 overflow-y-auto px-4 py-4 scrollbar-thin"
+        className="flex-1 overflow-y-auto px-3 sm:px-4 py-3 sm:py-4 scrollbar-thin"
         style={{
           backgroundImage: `radial-gradient(circle at 1px 1px, var(--color-border) 1px, transparent 0)`,
           backgroundSize: '24px 24px',
@@ -564,17 +564,17 @@ const MessagingPage = () => {
         </div>
       )}
 
-      {/* Input */}
-      <div className="px-4 py-3 bg-card/80 backdrop-blur-xl border-t border-border/50">
+      {/* Input - More compact on mobile */}
+      <div className="px-3 sm:px-4 py-2.5 sm:py-3 bg-card/80 backdrop-blur-xl border-t border-border/50">
         {(conversation?.status === 'CLOSED' || conversation?.status === 'ARCHIVED') && (
-          <div className="mb-3 px-3 py-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
-            <p className="text-xs text-center text-emerald-600 dark:text-emerald-400">
+          <div className="mb-2 sm:mb-3 px-2 sm:px-3 py-1.5 sm:py-2 bg-emerald-500/10 border border-emerald-500/20 rounded-lg sm:rounded-xl">
+            <p className="text-[11px] sm:text-xs text-center text-emerald-600 dark:text-emerald-400">
               Ticket résolu. Chargement d'une nouvelle conversation...
             </p>
           </div>
         )}
 
-        <form onSubmit={handleSendMessage} className="flex items-end gap-2">
+        <form onSubmit={handleSendMessage} className="flex items-end gap-1.5 sm:gap-2">
           <input
             type="file"
             ref={fileInputRef}
@@ -587,9 +587,9 @@ const MessagingPage = () => {
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={sending}
-            className="shrink-0 p-2.5 rounded-xl hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+            className="shrink-0 p-2 sm:p-2.5 rounded-lg sm:rounded-xl hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
           >
-            <ImageIcon className="w-5 h-5" />
+            <ImageIcon className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
 
           <div className="flex-1 relative">
@@ -613,7 +613,7 @@ const MessagingPage = () => {
               disabled={sending}
               rows={1}
               className={cn(
-                "w-full px-4 py-3 bg-muted/50 border border-border/50 rounded-2xl text-sm resize-none",
+                "w-full px-3 sm:px-4 py-2.5 sm:py-3 bg-muted/50 border border-border/50 rounded-xl sm:rounded-2xl text-sm resize-none",
                 "focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50",
                 "disabled:opacity-50 max-h-[120px] overflow-y-auto",
                 "placeholder:text-muted-foreground/60 transition-all"
@@ -631,16 +631,16 @@ const MessagingPage = () => {
             type="submit"
             disabled={(!newMessage.trim() && !selectedImage) || sending}
             className={cn(
-              "shrink-0 p-3 rounded-xl transition-all duration-200",
+              "shrink-0 p-2.5 sm:p-3 rounded-lg sm:rounded-xl transition-all duration-200",
               "bg-gradient-to-br from-primary to-primary/90 text-primary-foreground",
               "hover:shadow-lg hover:shadow-primary/30 hover:scale-105",
               "disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:shadow-none"
             )}
           >
             {sending ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
             ) : (
-              <Send className="w-5 h-5" />
+              <Send className="w-4 h-4 sm:w-5 sm:h-5" />
             )}
           </button>
         </form>
