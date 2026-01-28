@@ -292,10 +292,13 @@ const AdminMessagingPage = () => {
 
   // Socket connection - separate effect
   useEffect(() => {
+    // TODO: Migrate super admin to httpOnly cookies as well
+    // For now, super admin still uses localStorage for backward compatibility
     const adminToken = localStorage.getItem('admin_token');
 
     const socket = io(WS_URL, {
-      auth: { token: adminToken },
+      auth: { token: adminToken || 'cookie' },
+      withCredentials: true, // Include httpOnly cookie for regular users
       transports: ['websocket', 'polling'],
       reconnection: true,
       reconnectionAttempts: 10,

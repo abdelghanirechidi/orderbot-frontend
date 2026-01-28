@@ -31,10 +31,9 @@ const useAuthStore = create(
       restaurant: null,
       isAuthenticated: false,
 
-      login: (token, user, restaurant, subscription) => {
+      login: (user, restaurant, subscription) => {
         // SECURITY: Token is now in httpOnly cookie (not localStorage)
-        // Keep token in state for backward compatibility but don't store in localStorage
-        // The backend sets the cookie automatically
+        // The backend sets the cookie automatically - we don't handle token client-side
         set({
           token: 'cookie', // Placeholder to indicate token exists in cookie
           user,
@@ -57,9 +56,20 @@ const useAuthStore = create(
         useSubscriptionStore.getState().setSubscription(subscription);
       },
 
-      logout: () => {
-        // SECURITY: Token is now in httpOnly cookie (cleared by backend)
-        // Just clear local state and preferences
+      logout: async () => {
+        // SECURITY: Call backend to clear httpOnly cookie and blacklist token
+        try {
+          const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+          await fetch(`${API_URL}/auth/logout`, {
+            method: 'POST',
+            credentials: 'include', // Send httpOnly cookie
+          });
+        } catch (error) {
+          console.error('Logout API call failed:', error);
+          // Continue with local cleanup even if API call fails
+        }
+
+        // Clear local state and preferences
         localStorage.removeItem('auth-storage');
         localStorage.removeItem('admin_token');
         localStorage.removeItem('rememberMe');

@@ -96,8 +96,8 @@ const LoginPage = () => {
 
       // Check if user is a super admin
       if (data.isSuperAdmin) {
-        // Save admin data to localStorage directly
-        localStorage.setItem('admin_token', data.token);
+        // SECURITY: Token is now in httpOnly cookie (set by backend)
+        // Just save admin data to localStorage for admin panel access
         localStorage.setItem('admin_data', JSON.stringify({
           id: data.user.id,
           email: data.user.email,
@@ -111,9 +111,9 @@ const LoginPage = () => {
 
       // Si une URL Stripe est retournée (inscription avec plan payant), rediriger
       if (data.checkoutUrl) {
-        // Sauvegarder le token pour après le paiement
+        // SECURITY: Token is now in httpOnly cookie, no need to save it
+        // Just save user data for after payment
         localStorage.setItem('pending_auth', JSON.stringify({
-          token: data.token,
           user: data.user,
           restaurant: data.restaurant,
         }));
@@ -123,7 +123,9 @@ const LoginPage = () => {
       }
 
       // Connexion normale ou inscription BASIC
-      login(data.token, data.user, data.restaurant, data.subscription);
+      // SECURITY: Token is now in httpOnly cookie (not in response)
+      // Pass 'cookie' as placeholder since token is sent via cookie
+      login('cookie', data.user, data.restaurant, data.subscription);
 
       // Appliquer la langue de l'utilisateur si définie
       if (data.user?.language) {

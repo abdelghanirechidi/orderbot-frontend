@@ -31,8 +31,10 @@ const RealtimeProvider = ({ children }) => {
       return;
     }
 
+    // SECURITY: Token is now in httpOnly cookie, socket.io receives it automatically
     const socket = io(WS_URL, {
-      auth: { token },
+      auth: { token: 'cookie' }, // Placeholder - real token sent via cookie
+      withCredentials: true, // Include httpOnly cookie
       transports: ['websocket', 'polling'],
       reconnection: true,
       reconnectionAttempts: 10,

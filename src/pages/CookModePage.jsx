@@ -414,11 +414,14 @@ const CookModePage = () => {
 
   // Socket connection
   useEffect(() => {
-    const token = localStorage.getItem('token');
+    // SECURITY: Token is now in httpOnly cookie, socket.io will receive it automatically
+    // We use 'cookie' as a placeholder token since the real token is in the httpOnly cookie
+    const { token } = useAuthStore.getState();
     if (!token) return;
 
     socketRef.current = io(WS_URL, {
-      auth: { token },
+      auth: { token: 'cookie' }, // Placeholder - real token sent via cookie
+      withCredentials: true, // Include httpOnly cookie
       transports: ['websocket', 'polling'],
     });
 
