@@ -19,7 +19,10 @@ const useOrdersStore = create((set, get) => ({
   error: null,
 
   // Actions
-  setOrders: (orders) => set({ orders }),
+  setOrders: (orders) => set((state) => ({
+    orders,
+    summary: get().getSummary(),
+  })),
 
   addOrder: (order) => set((state) => {
     // Éviter les doublons (peut arriver avec Socket.io + API response)
@@ -27,12 +30,11 @@ const useOrdersStore = create((set, get) => ({
     if (exists) {
       return state;
     }
+    const newOrders = [order, ...state.orders];
+    // Recalculer le summary après ajout
     return {
-      orders: [order, ...state.orders],
-      summary: {
-        ...state.summary,
-        new: (state.summary.new || 0) + 1,
-      },
+      orders: newOrders,
+      summary: get().getSummary(),
     };
   }),
 
@@ -46,18 +48,14 @@ const useOrdersStore = create((set, get) => ({
     const order = state.orders.find((o) => o.id === orderId);
     if (!order) return state;
 
-    const oldStatus = order.status.toLowerCase();
-    const newStatus = status.toLowerCase();
+    const updatedOrders = state.orders.map((o) =>
+      o.id === orderId ? { ...o, status } : o
+    );
 
+    // Recalculer le summary après mise à jour
     return {
-      orders: state.orders.map((o) =>
-        o.id === orderId ? { ...o, status } : o
-      ),
-      summary: {
-        ...state.summary,
-        [oldStatus]: Math.max(0, (state.summary[oldStatus] || 1) - 1),
-        [newStatus]: (state.summary[newStatus] || 0) + 1,
-      },
+      orders: updatedOrders,
+      summary: get().getSummary(),
     };
   }),
 
@@ -186,6 +184,30 @@ const useOrdersStore = create((set, get) => ({
   getNewOrdersCount: () => {
     const state = get();
     return state.summary.new || 0;
+  },
+
+  // Recalculer le summary dynamiquement à partir des vraies commandes
+  getSummary: () => {
+    const state = get();
+    const summary = {
+      new: 0,
+      accepted: 0,
+      preparing: 0,
+      ready: 0,
+      delivering: 0,
+      delivered: 0,
+      cancelled: 0,
+    };
+
+    // Compter les commandes par statut
+    state.orders.forEach((order) => {
+      const status = order.status.toLowerCase();
+      if (summary.hasOwnProperty(status)) {
+        summary[status]++;
+      }
+    });
+
+    return summary;
   },
 }));
 
