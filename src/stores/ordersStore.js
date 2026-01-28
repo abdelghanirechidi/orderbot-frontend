@@ -19,24 +19,32 @@ const useOrdersStore = create((set, get) => ({
   error: null,
 
   // Actions
-  setOrders: (orders) => set((state) => ({
-    orders,
-    summary: get().getSummary(),
-  })),
+  setOrders: (orders) => {
+    const summary = {};
+    orders.forEach((o) => {
+      const status = o.status.toLowerCase();
+      summary[status] = (summary[status] || 0) + 1;
+    });
+    set({ orders, summary });
+  },
 
-  addOrder: (order) => set((state) => {
+  addOrder: (order) => {
+    const state = get();
     // Éviter les doublons (peut arriver avec Socket.io + API response)
     const exists = state.orders.some((o) => o.id === order.id);
     if (exists) {
-      return state;
+      return;
     }
     const newOrders = [order, ...state.orders];
-    // Recalculer le summary après ajout
-    return {
-      orders: newOrders,
-      summary: get().getSummary(),
-    };
-  }),
+    // Recalculer le summary à partir des nouvelles commandes
+    const summary = {};
+    newOrders.forEach((o) => {
+      const status = o.status.toLowerCase();
+      summary[status] = (summary[status] || 0) + 1;
+    });
+
+    set({ orders: newOrders, summary });
+  },
 
   updateOrder: (orderId, updates) => set((state) => ({
     orders: state.orders.map((order) =>
@@ -44,20 +52,24 @@ const useOrdersStore = create((set, get) => ({
     ),
   })),
 
-  updateOrderStatus: (orderId, status) => set((state) => {
+  updateOrderStatus: (orderId, status) => {
+    const state = get();
     const order = state.orders.find((o) => o.id === orderId);
-    if (!order) return state;
+    if (!order) return;
 
     const updatedOrders = state.orders.map((o) =>
       o.id === orderId ? { ...o, status } : o
     );
 
-    // Recalculer le summary après mise à jour
-    return {
-      orders: updatedOrders,
-      summary: get().getSummary(),
-    };
-  }),
+    // Recalculer le summary à partir des commandes mises à jour
+    const summary = {};
+    updatedOrders.forEach((o) => {
+      const s = o.status.toLowerCase();
+      summary[s] = (summary[s] || 0) + 1;
+    });
+
+    set({ orders: updatedOrders, summary });
+  },
 
   removeOrder: (orderId) => set((state) => ({
     orders: state.orders.filter((order) => order.id !== orderId),
