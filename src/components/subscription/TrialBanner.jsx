@@ -7,8 +7,21 @@ import { cn } from '../../utils/cn';
 
 const TrialBanner = () => {
   const { isTrial, trialDaysRemaining, plan } = useSubscriptionStore();
-  const [isDismissed, setIsDismissed] = useState(false);
+
+  // IMPORTANT: Persist dismiss state per session (not per page navigation)
+  // Only show again after user logs out and back in
+  const dismissKey = `trial-banner-dismissed`;
+  const [isDismissed, setIsDismissed] = useState(() => {
+    return sessionStorage.getItem(dismissKey) === 'true';
+  });
+
   const [isLoading, setIsLoading] = useState(false);
+
+  // Handle dismiss - persist to session storage
+  const handleDismiss = () => {
+    sessionStorage.setItem(dismissKey, 'true');
+    setIsDismissed(true);
+  };
 
   // Ne pas afficher si pas en période d'essai ou si fermé
   if (!isTrial || isDismissed) {
@@ -44,7 +57,7 @@ const TrialBanner = () => {
       )}
     >
       <button
-        onClick={() => setIsDismissed(true)}
+        onClick={handleDismiss}
         className="absolute top-2 right-2 p-1 rounded-lg hover:bg-muted/50 transition-colors"
       >
         <X className="w-4 h-4 text-muted-foreground" />

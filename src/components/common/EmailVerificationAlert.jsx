@@ -10,7 +10,14 @@ import { cn } from '../../utils/cn';
 const EmailVerificationAlert = () => {
   const { t } = useTranslation();
   const { user, updateUser } = useAuthStore();
-  const [isDismissed, setIsDismissed] = useState(false);
+
+  // IMPORTANT: Persist dismiss state per session (not per page navigation)
+  // Only show again after user logs out and back in
+  const dismissKey = `email-alert-dismissed-${user?.id}`;
+  const [isDismissed, setIsDismissed] = useState(() => {
+    return sessionStorage.getItem(dismissKey) === 'true';
+  });
+
   const [isExpanded, setIsExpanded] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
@@ -18,6 +25,12 @@ const EmailVerificationAlert = () => {
   const [code, setCode] = useState('');
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
+
+  // Handle dismiss - persist to session storage
+  const handleDismiss = () => {
+    sessionStorage.setItem(dismissKey, 'true');
+    setIsDismissed(true);
+  };
 
   // Ne pas afficher si l'email est déjà vérifié ou si l'alerte est fermée
   if (!user || user.emailVerified || isDismissed || success) {
@@ -96,7 +109,7 @@ const EmailVerificationAlert = () => {
                 </span>
               </h4>
               <button
-                onClick={() => setIsDismissed(true)}
+                onClick={handleDismiss}
                 className="text-muted-foreground hover:text-foreground p-1.5 hover:bg-black/5 rounded-lg transition-colors"
               >
                 <X className="w-4 h-4" />
