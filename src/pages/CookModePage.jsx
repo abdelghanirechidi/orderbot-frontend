@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { getOrders, updateOrderStatus } from '../api/orders';
 import useOrdersStore from '../stores/ordersStore';
+import useAuthStore from '../stores/authStore';
 import { io } from 'socket.io-client';
 
 const WS_URL = import.meta.env.VITE_WS_URL || 'http://localhost:3000';
