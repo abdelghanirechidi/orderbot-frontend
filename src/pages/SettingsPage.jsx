@@ -285,12 +285,31 @@ const SettingsPage = () => {
         // WhatsApp Native Catalog
         catalogEnabled: settings.settings?.catalogEnabled ?? false,
         whatsappCatalogId: settings.settings?.whatsappCatalogId || '',
-        // Opening hours
-        openingHours: settings.settings?.openingHours
-          ? (typeof settings.settings.openingHours === 'string'
-            ? JSON.parse(settings.settings.openingHours)
-            : settings.settings.openingHours)
-          : DEFAULT_OPENING_HOURS,
+        // Opening hours - convert French keys to English if needed
+        openingHours: (() => {
+          let raw = settings.settings?.openingHours;
+          if (!raw) return DEFAULT_OPENING_HOURS;
+          if (typeof raw === 'string') {
+            try { raw = JSON.parse(raw); } catch { return DEFAULT_OPENING_HOURS; }
+          }
+          // Convert French keys to English if DB has old format
+          const frToEn = {
+            lundi: 'monday', mardi: 'tuesday', mercredi: 'wednesday',
+            jeudi: 'thursday', vendredi: 'friday', samedi: 'saturday', dimanche: 'sunday',
+          };
+          const converted = {};
+          let needsConversion = false;
+          for (const [key, value] of Object.entries(raw)) {
+            if (frToEn[key]) {
+              converted[frToEn[key]] = { ...value, isOpen: value.isOpen !== undefined ? value.isOpen : !value.closed };
+              needsConversion = true;
+            } else {
+              converted[key] = { ...value, isOpen: value.isOpen !== undefined ? value.isOpen : !value.closed };
+            }
+          }
+          // Merge with defaults to ensure all days exist
+          return { ...DEFAULT_OPENING_HOURS, ...converted };
+        })(),
       });
     }
   }, [settings]);
