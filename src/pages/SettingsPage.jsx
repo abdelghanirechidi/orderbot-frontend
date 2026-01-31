@@ -45,6 +45,7 @@ import useAuthStore from '../stores/authStore';
 import * as settingsApi from '../api/settings';
 import * as stripeApi from '../api/stripe';
 import * as userApi from '../api/user';
+import * as catalogApi from '../api/catalog';
 import { languages, changeLanguage } from '../i18n';
 import { cn } from '../utils/cn';
 
@@ -1041,23 +1042,12 @@ const SettingsPage = () => {
                           onClick={async () => {
                             try {
                               setSaving(true);
-                              const response = await fetch(`${import.meta.env.VITE_API_URL}/catalog/sync`, {
-                                method: 'POST',
-                                headers: {
-                                  'Authorization': `Bearer ${localStorage.getItem('token')}`,
-                                },
-                              });
-
-                              if (response.ok) {
-                                const result = await response.json();
-                                alert(`✅ ${result.message || 'Synchronisation réussie!'}`);
-                              } else {
-                                const error = await response.json();
-                                alert(`❌ Erreur: ${error.error || 'Échec de la synchronisation'}`);
-                              }
+                              const result = await catalogApi.syncAllProducts();
+                              alert(`✅ ${result.message || 'Synchronisation réussie!'}`);
                             } catch (error) {
                               console.error('Sync error:', error);
-                              alert('❌ Erreur lors de la synchronisation');
+                              const errorMsg = error.response?.data?.error || 'Échec de la synchronisation';
+                              alert(`❌ Erreur: ${errorMsg}`);
                             } finally {
                               setSaving(false);
                             }
