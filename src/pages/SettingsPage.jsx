@@ -1033,6 +1033,50 @@ const SettingsPage = () => {
                           </p>
                         </div>
 
+                        {/* Sync button */}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="w-full"
+                          onClick={async () => {
+                            try {
+                              setSaving(true);
+                              const response = await fetch(`${import.meta.env.VITE_API_URL}/catalog/sync`, {
+                                method: 'POST',
+                                headers: {
+                                  'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                                },
+                              });
+
+                              if (response.ok) {
+                                const result = await response.json();
+                                alert(`✅ ${result.message || 'Synchronisation réussie!'}`);
+                              } else {
+                                const error = await response.json();
+                                alert(`❌ Erreur: ${error.error || 'Échec de la synchronisation'}`);
+                              }
+                            } catch (error) {
+                              console.error('Sync error:', error);
+                              alert('❌ Erreur lors de la synchronisation');
+                            } finally {
+                              setSaving(false);
+                            }
+                          }}
+                          disabled={!formData.catalogEnabled || !formData.whatsappCatalogId || isSaving}
+                        >
+                          {isSaving ? (
+                            <>
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                              Synchronisation en cours...
+                            </>
+                          ) : (
+                            <>
+                              <RefreshCw className="w-4 h-4 mr-2" />
+                              Synchroniser tous les produits vers Meta Catalog
+                            </>
+                          )}
+                        </Button>
+
                         <div className="p-3 rounded-lg bg-muted/50 text-xs text-muted-foreground">
                           <p className="font-medium mb-2">Comment configurer :</p>
                           <ol className="list-decimal list-inside space-y-1">
