@@ -1,16 +1,16 @@
-import api from './api';
+import client from './client';
 
 export const syncAllProducts = async () => {
-  const response = await api.post('/catalog/sync');
+  const response = await client.post('/catalog/sync');
   return response.data;
 };
 
 export const getCatalogProducts = async () => {
-  const response = await api.get('/catalog/products');
+  const response = await client.get('/catalog/products');
   return response.data;
 };
 
 export const syncSingleProduct = async (itemId) => {
-  const response = await api.post(`/catalog/sync/${itemId}`);
+  const response = await client.post(`/catalog/sync/${itemId}`);
   return response.data;
 };
