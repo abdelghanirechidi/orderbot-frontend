@@ -18,6 +18,7 @@ const MessagingPage = lazy(() => import('./pages/MessagingPage'));
 const MenuTVDisplay = lazy(() => import('./pages/MenuTVDisplay'));
 const StockPage = lazy(() => import('./pages/StockPage'));
 const CookModePage = lazy(() => import('./pages/CookModePage'));
+const MenuWebview = lazy(() => import('./pages/MenuWebview'));
 
 // Admin pages
 const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'));
@@ -49,6 +50,16 @@ const router = createBrowserRouter([
     element: (
       <Suspense fallback={<PageLoader />}>
         <LoginPage />
+      </Suspense>
+    ),
+  },
+
+  // Public Menu WebView (for WhatsApp orders)
+  {
+    path: '/menu/:restaurantId/webview',
+    element: (
+      <Suspense fallback={<PageLoader />}>
+        <MenuWebview />
       </Suspense>
     ),
   },
