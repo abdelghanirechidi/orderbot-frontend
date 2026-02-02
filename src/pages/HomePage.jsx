@@ -20,6 +20,7 @@ import {
 import { Button } from '../components/ui/button';
 import LanguageSelector from '../components/common/LanguageSelector';
 import useAuthStore from '../stores/authStore';
+import './HomePage.css';
 
 const HomePage = () => {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -154,7 +155,7 @@ const HomePage = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+    <div className="home-page min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
       {/* Header */}
       <header className="border-b border-white/10 bg-black/20 backdrop-blur-sm sticky top-0 z-50">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 py-3 sm:py-4 flex items-center justify-between">
