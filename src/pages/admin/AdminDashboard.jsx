@@ -31,6 +31,7 @@ import {
   MessageCircle,
   Trash2,
   Loader2,
+  ShieldCheck,
 } from 'lucide-react';
 import useAdminStore from '../../stores/adminStore';
 import * as adminApi from '../../api/admin';
@@ -895,6 +896,10 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedRestaurant, setSelectedRestaurant] = useState(null);
+  const [blockedPhones, setBlockedPhones] = useState([]);
+  const [blockedPhonesLoading, setBlockedPhonesLoading] = useState(false);
+  const [unblockingPhone, setUnblockingPhone] = useState(null);
+  const [unblockNotification, setUnblockNotification] = useState(null);
 
   useEffect(() => {
     fetchData();
@@ -971,6 +976,41 @@ const AdminDashboard = () => {
     logout();
     navigate('/admin/login');
   };
+
+  const fetchBlockedPhones = async () => {
+    setBlockedPhonesLoading(true);
+    try {
+      const data = await adminApi.getAllBlockedPhones();
+      setBlockedPhones(data.blockedPhones || []);
+    } catch (error) {
+      console.error('Failed to fetch blocked phones:', error);
+    } finally {
+      setBlockedPhonesLoading(false);
+    }
+  };
+
+  const handleUnblockPhone = async (phone, restaurantId) => {
+    setUnblockingPhone(`${phone}-${restaurantId}`);
+    try {
+      await adminApi.adminUnblockPhone(phone, restaurantId);
+      await fetchBlockedPhones();
+      setUnblockNotification({ type: 'success', message: `Numéro ${phone} débloqué` });
+      setTimeout(() => setUnblockNotification(null), 3000);
+    } catch (error) {
+      console.error('Failed to unblock phone:', error);
+      setUnblockNotification({ type: 'error', message: `Erreur: ${phone}` });
+      setTimeout(() => setUnblockNotification(null), 3000);
+    } finally {
+      setUnblockingPhone(null);
+    }
+  };
+
+  // Load blocked phones when overview tab is active
+  useEffect(() => {
+    if (activeTab === 'overview') {
+      fetchBlockedPhones();
+    }
+  }, [activeTab]);
 
   if (loading) {
     return (
@@ -1240,6 +1280,109 @@ const AdminDashboard = () => {
                     <p className="text-xs text-muted-foreground">Panier moyen global</p>
                   </div>
                 </div>
+              </div>
+            </div>
+
+            {/* Blocked Phones Section */}
+            <div className="mt-6">
+              <div className="card-premium rounded-2xl p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-red-500/10 rounded-xl">
+                      <ShieldCheck className="w-5 h-5 text-red-400" />
+                    </div>
+                    <div>
+                      <h2 className="font-semibold">Numéros bloqués (Anti-Spam)</h2>
+                      <p className="text-xs text-muted-foreground">
+                        Gestion globale des blocages temporaires
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={fetchBlockedPhones}
+                    disabled={blockedPhonesLoading}
+                    className="p-2 rounded-lg hover:bg-muted/50 transition-colors"
+                  >
+                    <RefreshCw className={cn('w-4 h-4', blockedPhonesLoading && 'animate-spin')} />
+                  </button>
+                </div>
+
+                {/* Lightweight notification */}
+                {unblockNotification && (
+                  <div
+                    className={cn(
+                      'p-3 rounded-lg flex items-center gap-2 text-sm mb-4 animate-in fade-in slide-in-from-top-2 duration-300',
+                      unblockNotification.type === 'success'
+                        ? 'bg-green-500/10 border border-green-500/20 text-green-600 dark:text-green-400'
+                        : 'bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400'
+                    )}
+                  >
+                    {unblockNotification.type === 'success' ? (
+                      <CheckCircle className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>{unblockNotification.message}</span>
+                  </div>
+                )}
+
+                {blockedPhonesLoading ? (
+                  <div className="flex items-center justify-center p-8">
+                    <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                  </div>
+                ) : blockedPhones.length === 0 ? (
+                  <div className="text-center p-8 rounded-xl bg-muted/30">
+                    <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-3" />
+                    <p className="text-sm text-muted-foreground">
+                      Aucun numéro bloqué actuellement
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3 max-h-[500px] overflow-y-auto scrollbar-thin">
+                    {blockedPhones.map((blocked) => {
+                      const expiresIn = Math.floor(blocked.expiresIn / 60);
+                      const isUnblocking = unblockingPhone === `${blocked.phone}-${blocked.restaurantId}`;
+
+                      return (
+                        <div
+                          key={`${blocked.phone}-${blocked.restaurantId}`}
+                          className="flex items-center justify-between p-4 rounded-xl bg-red-500/10 border border-red-500/20"
+                        >
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <p className="font-medium font-mono">{blocked.phone}</p>
+                              {blocked.restaurant && (
+                                <span className="px-2 py-0.5 text-xs rounded-full bg-muted/50 text-muted-foreground">
+                                  {blocked.restaurant.name}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              Raison: {blocked.reason}
+                            </p>
+                            <p className="text-xs text-red-600 dark:text-red-400 mt-1">
+                              Expire dans {expiresIn} minute{expiresIn > 1 ? 's' : ''}
+                            </p>
+                          </div>
+                          <button
+                            onClick={() => handleUnblockPhone(blocked.phone, blocked.restaurantId)}
+                            disabled={isUnblocking}
+                            className="ml-4 px-3 py-2 rounded-lg border border-border bg-background hover:bg-muted transition-colors disabled:opacity-50 flex items-center gap-2"
+                          >
+                            {isUnblocking ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <>
+                                <CheckCircle className="w-4 h-4" />
+                                <span className="text-sm">Débloquer</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           </>

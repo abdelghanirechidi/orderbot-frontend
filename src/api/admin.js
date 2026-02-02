@@ -177,3 +177,15 @@ export const updateRestaurantWhatsApp = async (restaurantId, phoneNumberId, busi
   });
   return response.data;
 };
+
+// ==================== BLOCKED PHONES (ANTI-SPAM) ====================
+
+export const getAllBlockedPhones = async () => {
+  const response = await adminApi.get('/blocked-phones');
+  return response.data;
+};
+
+export const adminUnblockPhone = async (phone, restaurantId) => {
+  const response = await adminApi.post('/unblock-phone', { phone, restaurantId });
+  return response.data;
+};
