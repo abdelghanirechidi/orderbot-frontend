@@ -287,6 +287,37 @@
   overflow-y: auto;
 }
 
+/* Home Button */
+.login-home-button {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  z-index: var(--login-z-dropdown);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--login-radius-md);
+  color: var(--login-text-light);
+  cursor: pointer;
+  transition: all var(--login-transition-base);
+  animation: fadeIn 0.1s ease-out;
+}
+
+.login-home-button:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--login-primary);
+  transform: translateY(-2px);
+}
+
+.login-home-button:active {
+  transform: translateY(0);
+}
+
 /* Language Selector */
 .login-language-selector {
   position: absolute;

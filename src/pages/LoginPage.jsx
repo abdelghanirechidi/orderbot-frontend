@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { Mail, Lock, User, Store, Phone, ArrowRight, MessageCircle, ChefHat, TrendingUp, Check, Star, Zap, Sparkles, Crown, RefreshCw } from 'lucide-react';
+import { Mail, Lock, User, Store, Phone, ArrowRight, MessageCircle, ChefHat, TrendingUp, Check, Star, Zap, Sparkles, Crown, RefreshCw, Home } from 'lucide-react';
 import useAuthStore from '../stores/authStore';
 import * as authApi from '../api/auth';
 import LanguageSelector from '../components/common/LanguageSelector';
@@ -184,6 +184,16 @@ const LoginPage = () => {
 
       {/* Right panel - Form */}
       <div className="login-form-panel">
+        {/* Home button - top left */}
+        <button
+          onClick={() => window.location.href = '/'}
+          className="login-home-button"
+          type="button"
+          aria-label="Retour à l'accueil"
+        >
+          <Home className="w-5 h-5" />
+        </button>
+
         {/* Language selector - top right */}
         <div className="login-language-selector">
           <LanguageSelector saveToDb={false} />

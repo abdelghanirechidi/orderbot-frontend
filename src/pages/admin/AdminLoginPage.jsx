@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, Eye, EyeOff, AlertCircle, ChefHat } from 'lucide-react';
+import { Shield, Eye, EyeOff, AlertCircle, ChefHat, Home } from 'lucide-react';
 import useAdminStore from '../../stores/adminStore';
 import * as adminApi from '../../api/admin';
 
@@ -38,6 +38,16 @@ const AdminLoginPage = () => {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      {/* Home button */}
+      <button
+        onClick={() => window.location.href = '/'}
+        className="fixed top-4 left-4 z-50 flex items-center justify-center w-10 h-10 bg-muted/30 hover:bg-muted/50 border border-border rounded-xl transition-all hover:scale-105 active:scale-95"
+        type="button"
+        aria-label="Retour à l'accueil"
+      >
+        <Home className="w-5 h-5 text-muted-foreground hover:text-foreground transition-colors" />
+      </button>
+
       {/* Background pattern */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 via-transparent to-orange-500/5" />
