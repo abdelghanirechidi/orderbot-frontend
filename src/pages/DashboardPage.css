@@ -40,6 +40,20 @@
   --dashboard-transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* Light Mode Variables */
+@media (prefers-color-scheme: light) {
+  :root {
+    --dashboard-bg: #f8fafc;
+    --dashboard-card: rgba(255, 255, 255, 0.95);
+    --dashboard-border: rgba(0, 0, 0, 0.08);
+    --dashboard-text: #0f172a;
+    --dashboard-text-muted: #64748b;
+
+    --dashboard-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    --dashboard-shadow-lg: 0 12px 48px rgba(0, 0, 0, 0.12);
+  }
+}
+
 /* ============================================
    Base Page Styles
    ============================================ */
@@ -79,6 +93,12 @@
   gap: 1.5rem;
 }
 
+@media (prefers-color-scheme: light) {
+  .command-bar__container {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.98) 100%);
+  }
+}
+
 .command-bar__divider {
   display: none;
   width: 1px;
@@ -114,6 +134,18 @@
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@media (prefers-color-scheme: light) {
+  .status-card {
+    background: rgba(255, 255, 255, 0.8);
+    border-color: rgba(0, 0, 0, 0.06);
+  }
+
+  .status-card:hover {
+    background: rgba(255, 255, 255, 0.95);
+    border-color: rgba(0, 0, 0, 0.12);
+  }
 }
 
 .status-card:nth-child(1) { animation-delay: 0.05s; }
@@ -309,6 +341,18 @@
   transition: all var(--dashboard-transition);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+}
+
+@media (prefers-color-scheme: light) {
+  .refresh-button {
+    background: rgba(255, 255, 255, 0.8);
+    border-color: rgba(0, 0, 0, 0.06);
+  }
+
+  .refresh-button:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.95);
+    border-color: rgba(0, 0, 0, 0.12);
+  }
 }
 
 .refresh-button:hover:not(:disabled) {
