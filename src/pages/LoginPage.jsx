@@ -1,14 +1,11 @@
 import { useState, useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { Mail, Lock, User, Store, Phone, ArrowRight, MessageCircle, ChefHat, TrendingUp, Check, Star, Zap, Sparkles, Crown } from 'lucide-react';
-import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
+import { Mail, Lock, User, Store, Phone, ArrowRight, MessageCircle, ChefHat, TrendingUp, Check, Star, Zap, Sparkles, Crown, RefreshCw } from 'lucide-react';
 import useAuthStore from '../stores/authStore';
 import * as authApi from '../api/auth';
-import LoadingSpinner from '../components/common/LoadingSpinner';
 import LanguageSelector from '../components/common/LanguageSelector';
 import { changeLanguage } from '../i18n';
-import { cn } from '../utils/cn';
+import './LoginPage.css';
 
 const PLANS = [
   {
@@ -16,8 +13,6 @@ const PLANS = [
     name: 'Basique',
     price: 39,
     icon: Star,
-    color: 'border-slate-400',
-    bgColor: 'bg-slate-500/10',
     description: 'Commandes manuelles',
   },
   {
@@ -25,8 +20,6 @@ const PLANS = [
     name: 'Pro',
     price: 89,
     icon: Zap,
-    color: 'border-orange-500',
-    bgColor: 'bg-orange-500/10',
     popular: true,
     description: 'WhatsApp inclus',
   },
@@ -35,8 +28,6 @@ const PLANS = [
     name: 'Ultra',
     price: 179,
     icon: Crown,
-    color: 'border-purple-500',
-    bgColor: 'bg-purple-500/10',
     description: 'Support dédié',
   },
 ];
@@ -145,73 +136,74 @@ const LoginPage = () => {
   ];
 
   return (
-    <div className="min-h-screen flex">
+    <div className="login-page">
       {/* Left panel - Branding */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-orange-500 via-orange-600 to-red-600 p-12 flex-col justify-between relative overflow-hidden">
+      <div className="login-branding-panel">
         {/* Background pattern */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-20 left-20 w-72 h-72 rounded-full bg-white/20 blur-3xl" />
-          <div className="absolute bottom-20 right-20 w-96 h-96 rounded-full bg-white/10 blur-3xl" />
+        <div className="login-branding-bg">
+          <div className="login-branding-blob"></div>
+          <div className="login-branding-blob"></div>
         </div>
 
         {/* Content */}
-        <div className="relative z-10">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-12 h-12 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
-              <ChefHat className="w-7 h-7 text-white" />
+        <div className="login-branding-content">
+          <div className="login-logo">
+            <div className="login-logo-icon">
+              <ChefHat />
             </div>
-            <span className="text-3xl font-bold text-white">OrderBot</span>
+            <span className="login-logo-text">OrderBot</span>
           </div>
-          <p className="text-white/80 text-lg mt-4 max-w-md">
+          <p className="login-tagline">
             La solution complète pour gérer les commandes de votre restaurant via WhatsApp
           </p>
         </div>
 
         {/* Features */}
-        <div className="relative z-10 space-y-6">
-          {features.map((feature, i) => (
-            <div key={i} className="flex items-start gap-4">
-              <div className="w-12 h-12 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center shrink-0">
-                <feature.icon className="w-6 h-6 text-white" />
+        <div className="login-features">
+          {features.map((feature, i) => {
+            const Icon = feature.icon;
+            return (
+              <div key={i} className="login-feature">
+                <div className="login-feature-icon">
+                  <Icon />
+                </div>
+                <div className="login-feature-content">
+                  <h3>{feature.title}</h3>
+                  <p>{feature.desc}</p>
+                </div>
               </div>
-              <div>
-                <h3 className="text-white font-semibold text-lg">{feature.title}</h3>
-                <p className="text-white/70">{feature.desc}</p>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Footer */}
-        <div className="relative z-10">
-          <p className="text-white/60 text-sm">
-            Rejoignez des centaines de restaurants qui font confiance a OrderBot
-          </p>
+        <div className="login-branding-footer">
+          <p>Rejoignez des centaines de restaurants qui font confiance à OrderBot</p>
         </div>
       </div>
 
       {/* Right panel - Form */}
-      <div className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-12 bg-background relative overflow-y-auto">
+      <div className="login-form-panel">
         {/* Language selector - top right */}
-        <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10">
+        <div className="login-language-selector">
           <LanguageSelector saveToDb={false} />
         </div>
 
-        <div className="w-full max-w-md py-4 sm:py-0">
+        <div className="login-form-container">
           {/* Mobile logo */}
-          <div className="lg:hidden flex items-center justify-center gap-2 mb-6 sm:mb-8">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-primary rounded-xl flex items-center justify-center">
-              <ChefHat className="w-5 h-5 sm:w-6 sm:h-6 text-primary-foreground" />
+          <div className="login-mobile-logo">
+            <div className="login-mobile-logo-icon">
+              <ChefHat />
             </div>
-            <span className="text-xl sm:text-2xl font-bold text-foreground">OrderBot</span>
+            <span className="login-mobile-logo-text">OrderBot</span>
           </div>
 
           {/* Header */}
-          <div className="mb-6 sm:mb-8">
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+          <div className="login-form-header">
+            <h1 className="login-form-title">
               {isLogin ? 'Ravi de vous revoir' : 'Créer un compte'}
             </h1>
-            <p className="text-muted-foreground mt-2">
+            <p className="login-form-subtitle">
               {isLogin
                 ? 'Connectez-vous pour accéder à votre dashboard'
                 : 'Inscrivez votre restaurant en quelques minutes'}
@@ -219,16 +211,16 @@ const LoginPage = () => {
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
+          <form onSubmit={handleSubmit} className="login-form">
             {!isLogin && (
               <>
                 {/* Plan Selection - Optionnel */}
-                <div className="space-y-3">
-                  <label className="text-sm font-medium text-foreground">
+                <div className="login-plan-section">
+                  <label className="login-plan-label">
                     Choisissez votre forfait
-                    <span className="text-muted-foreground font-normal ml-1 block sm:inline">(7 jours d'essai gratuit par défaut)</span>
+                    <span className="login-plan-label-hint">(7 jours d'essai gratuit par défaut)</span>
                   </label>
-                  <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                  <div className="login-plans-grid">
                     {PLANS.map((plan) => {
                       const Icon = plan.icon;
                       const isSelected = selectedPlan === plan.code;
@@ -237,29 +229,23 @@ const LoginPage = () => {
                           key={plan.code}
                           type="button"
                           onClick={() => setSelectedPlan(isSelected ? '' : plan.code)}
-                          className={cn(
-                            'relative p-2 sm:p-3 rounded-xl border-2 transition-all text-left',
-                            isSelected
-                              ? `${plan.color} ${plan.bgColor} ring-2 ring-offset-2 ring-primary/20`
-                              : 'border-muted hover:border-muted-foreground/30 bg-muted/30'
-                          )}
+                          className={`login-plan-card ${isSelected ? 'active' : ''}`}
                         >
                           {plan.popular && (
-                            <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 sm:px-2 py-0.5 bg-orange-500 text-white text-[8px] sm:text-[9px] font-bold rounded-full whitespace-nowrap">
-                              Populaire
-                            </span>
+                            <span className="login-plan-popular">Populaire</span>
                           )}
-                          <div className="flex items-center gap-1 sm:gap-2 mb-0.5 sm:mb-1">
-                            <Icon className={cn('w-3 h-3 sm:w-4 sm:h-4', isSelected ? 'text-primary' : 'text-muted-foreground')} />
-                            <span className={cn('font-semibold text-xs sm:text-sm', isSelected ? 'text-foreground' : 'text-muted-foreground')}>
-                              {plan.name}
-                            </span>
+                          <div className="login-plan-header">
+                            <Icon />
+                            <span className="login-plan-name">{plan.name}</span>
                           </div>
-                          <p className="text-sm sm:text-lg font-bold text-foreground">{plan.price}€<span className="text-[10px] sm:text-xs text-muted-foreground font-normal">/mois</span></p>
-                          <p className="text-[9px] sm:text-[10px] text-muted-foreground mt-0.5 hidden sm:block">{plan.description}</p>
+                          <p className="login-plan-price">
+                            {plan.price}€
+                            <span className="login-plan-price-unit">/mois</span>
+                          </p>
+                          <p className="login-plan-description">{plan.description}</p>
                           {isSelected && (
-                            <div className="absolute top-1.5 sm:top-2 right-1.5 sm:right-2">
-                              <Check className="w-3 h-3 sm:w-4 sm:h-4 text-primary" />
+                            <div className="login-plan-check">
+                              <Check />
                             </div>
                           )}
                         </button>
@@ -267,166 +253,165 @@ const LoginPage = () => {
                     })}
                   </div>
                   {!selectedPlan && (
-                    <p className="text-xs text-emerald-500 flex items-center gap-1">
-                      <Sparkles className="w-3 h-3" />
+                    <p className="login-trial-notice">
+                      <Sparkles />
                       Essai gratuit 7 jours du plan Basique - aucune carte bancaire requise
                     </p>
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                  <div className="space-y-1.5 sm:space-y-2">
-                    <label className="text-sm font-medium text-foreground">Prénom</label>
-                    <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input
+                <div className="login-input-row">
+                  <div className="login-input-group">
+                    <label className="login-input-label">Prénom</label>
+                    <div className="login-input-wrapper">
+                      <User className="login-input-icon" />
+                      <input
+                        type="text"
                         name="firstName"
                         value={formData.firstName}
                         onChange={handleChange}
                         placeholder="Jean"
-                        className="pl-10 h-11 bg-muted/50 border-0 focus:bg-background focus:ring-2 focus:ring-primary/20"
+                        className="login-input"
                       />
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-foreground">Nom</label>
-                    <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input
+                  <div className="login-input-group">
+                    <label className="login-input-label">Nom</label>
+                    <div className="login-input-wrapper">
+                      <User className="login-input-icon" />
+                      <input
+                        type="text"
                         name="lastName"
                         value={formData.lastName}
                         onChange={handleChange}
                         placeholder="Dupont"
-                        className="pl-10 h-11 bg-muted/50 border-0 focus:bg-background focus:ring-2 focus:ring-primary/20"
+                        className="login-input"
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-foreground">Nom du restaurant *</label>
-                  <div className="relative">
-                    <Store className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
+                <div className="login-input-group">
+                  <label className="login-input-label">Nom du restaurant *</label>
+                  <div className="login-input-wrapper">
+                    <Store className="login-input-icon" />
+                    <input
+                      type="text"
                       name="restaurantName"
                       value={formData.restaurantName}
                       onChange={handleChange}
                       placeholder="Pizzeria Roma"
                       required={!isLogin}
-                      className="pl-10 h-11 bg-muted/50 border-0 focus:bg-background focus:ring-2 focus:ring-primary/20"
+                      className="login-input"
                     />
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-foreground">Téléphone</label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      name="phone"
+                <div className="login-input-group">
+                  <label className="login-input-label">Téléphone</label>
+                  <div className="login-input-wrapper">
+                    <Phone className="login-input-icon" />
+                    <input
                       type="tel"
+                      name="phone"
                       value={formData.phone}
                       onChange={handleChange}
                       placeholder="06 12 34 56 78"
-                      className="pl-10 h-11 bg-muted/50 border-0 focus:bg-background focus:ring-2 focus:ring-primary/20"
+                      className="login-input"
                     />
                   </div>
                 </div>
               </>
             )}
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">Email *</label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  name="email"
+            <div className="login-input-group">
+              <label className="login-input-label">Email *</label>
+              <div className="login-input-wrapper">
+                <Mail className="login-input-icon" />
+                <input
                   type="email"
+                  name="email"
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="email@exemple.com"
                   required
-                  className="pl-10 h-11 bg-muted/50 border-0 focus:bg-background focus:ring-2 focus:ring-primary/20"
+                  className="login-input"
                 />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-foreground">Mot de passe *</label>
+            <div className="login-input-group">
+              <div className="login-password-header">
+                <label className="login-input-label">Mot de passe *</label>
                 {isLogin && (
-                  <button type="button" className="text-sm text-primary hover:underline">
+                  <a href="#" className="login-forgot-password">
                     Mot de passe oublié ?
-                  </button>
+                  </a>
                 )}
               </div>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  name="password"
+              <div className="login-input-wrapper">
+                <Lock className="login-input-icon" />
+                <input
                   type="password"
+                  name="password"
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="••••••••"
                   required
                   minLength={8}
-                  className="pl-10 h-11 bg-muted/50 border-0 focus:bg-background focus:ring-2 focus:ring-primary/20"
+                  className="login-input"
                 />
               </div>
             </div>
 
             {/* Remember Me - only for login */}
             {isLogin && (
-              <div className="flex items-center gap-2">
+              <div className="login-remember">
                 <input
                   type="checkbox"
                   id="rememberMe"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 rounded border-border bg-muted text-primary focus:ring-primary/20"
                 />
-                <label htmlFor="rememberMe" className="text-sm text-muted-foreground cursor-pointer">
-                  Se souvenir de moi
-                </label>
+                <label htmlFor="rememberMe">Se souvenir de moi</label>
               </div>
             )}
 
             {error && (
-              <div className="p-4 text-sm text-destructive bg-destructive/10 rounded-xl border border-destructive/20">
+              <div className="login-error">
                 {error}
               </div>
             )}
 
-            <Button
+            <button
               type="submit"
-              className="w-full h-11 text-base font-semibold rounded-xl shadow-lg shadow-primary/25 hover:shadow-primary/40 transition-all"
+              className="login-submit-btn"
               disabled={loading}
             >
-              {loading ? (
-                <LoadingSpinner size="sm" className="mr-2" />
-              ) : null}
+              {loading && (
+                <div className="login-spinner">
+                  <RefreshCw size={16} />
+                </div>
+              )}
               {isLogin ? 'Se connecter' : "S'inscrire"}
-              <ArrowRight className="w-4 h-4 ml-2" />
-            </Button>
+              <ArrowRight />
+            </button>
           </form>
 
           {/* Divider */}
-          <div className="relative my-8">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-border" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-2 text-muted-foreground">ou</span>
+          <div className="login-divider">
+            <div className="login-divider-text">
+              <span>ou</span>
             </div>
           </div>
 
           {/* Switch mode */}
-          <p className="text-center text-sm text-muted-foreground">
+          <p className="login-toggle">
             {isLogin ? "Pas encore de compte ? " : "Déjà un compte ? "}
             <button
               type="button"
               onClick={() => setIsLogin(!isLogin)}
-              className="text-primary hover:underline font-semibold"
+              className="login-toggle-btn"
             >
               {isLogin ? "Créer un compte" : "Se connecter"}
             </button>
