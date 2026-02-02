@@ -769,8 +769,8 @@
 }
 
 .login-divider-text span {
-  background: var(--login-bg-light);
-  padding: 0 0.75rem;
+  background: var(--login-bg-dark);
+  padding: 0 1rem;
 }
 
 /* Toggle Mode */
