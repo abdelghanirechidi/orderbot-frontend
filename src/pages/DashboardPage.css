@@ -482,9 +482,10 @@
    Floating Add Button
    ============================================ */
 .floating-add-button {
-  position: fixed;
-  bottom: 5rem;
-  right: 1.5rem;
+  position: fixed !important;
+  bottom: 5rem !important;
+  right: 1.5rem !important;
+  left: auto !important;
   z-index: 50;
   width: 4rem;
   height: 4rem;
@@ -499,7 +500,6 @@
   box-shadow: 0 12px 40px var(--dashboard-orange-glow);
   transition: all var(--dashboard-transition);
   animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.4s backwards;
-  position: relative;
   overflow: hidden;
 }
 
@@ -650,7 +650,8 @@
   }
 
   .floating-add-button {
-    bottom: 6rem;
+    bottom: 6rem !important;
+    right: 1.5rem !important;
   }
 
   .floating-pagination {
@@ -684,7 +685,8 @@
   }
 
   .floating-add-button {
-    bottom: 1.5rem;
+    bottom: 1.5rem !important;
+    right: 1.5rem !important;
   }
 
   .floating-pagination {
