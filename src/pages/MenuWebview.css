@@ -36,6 +36,16 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+html {
+  /* Prevent zoom on iOS and Android */
+  -webkit-text-size-adjust: 100%;
+  -ms-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+
+  /* Disable double-tap zoom */
+  touch-action: manipulation;
+}
+
 html, body {
   background: var(--bg-dark);
   background-image:
@@ -47,6 +57,12 @@ html, body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+
+  /* Prevent overscroll bounce on iOS */
+  overscroll-behavior-y: contain;
+
+  /* Ensure no zoom is possible */
+  touch-action: manipulation;
 }
 
 /* ============================================
@@ -790,7 +806,10 @@ html, body {
 
 .floating-cart-button {
   position: fixed;
-  bottom: 1.5rem;
+  /* Position plus haute pour ne pas gêner la navigation */
+  bottom: 5rem;
+  /* Ajouter safe-area pour iPhone avec notch */
+  bottom: calc(5rem + env(safe-area-inset-bottom));
   left: 1.25rem;
   right: 1.25rem;
   background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
@@ -807,8 +826,13 @@ html, body {
   margin: 0 auto;
   animation: cartSlideUp 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
   backdrop-filter: blur(10px);
-  position: relative;
   overflow: hidden;
+
+  /* Empêcher le zoom/tap accidentel */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .floating-cart-button::before {
