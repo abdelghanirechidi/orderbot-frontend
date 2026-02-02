@@ -45,7 +45,6 @@ import useAuthStore from '../stores/authStore';
 import * as settingsApi from '../api/settings';
 import * as stripeApi from '../api/stripe';
 import * as userApi from '../api/user';
-import * as catalogApi from '../api/catalog';
 import * as antiSpamApi from '../api/antiSpam';
 import { languages, changeLanguage } from '../i18n';
 import { cn } from '../utils/cn';
@@ -161,6 +160,7 @@ const SettingsPage = () => {
   const [blockedPhones, setBlockedPhones] = useState([]);
   const [blockedPhonesLoading, setBlockedPhonesLoading] = useState(false);
   const [unblockingPhone, setUnblockingPhone] = useState(null);
+  const [unblockNotification, setUnblockNotification] = useState(null); // { type: 'success' | 'error', message: string }
 
   // Email verification visibility (auto-collapse after 3 minutes)
   const [emailSectionExpanded, setEmailSectionExpanded] = useState(() => {
@@ -196,9 +196,6 @@ const SettingsPage = () => {
     pickupEnabled: true,
     estimatedPickupTime: 15,
     dineInEnabled: false,
-    // WhatsApp Native Catalog
-    catalogEnabled: false,
-    whatsappCatalogId: '',
     // Opening hours
     openingHours: DEFAULT_OPENING_HOURS,
   });
@@ -297,9 +294,6 @@ const SettingsPage = () => {
         pickupEnabled: settings.settings?.pickupEnabled ?? true,
         estimatedPickupTime: settings.settings?.estimatedPickupTime || 15,
         dineInEnabled: settings.settings?.dineInEnabled ?? false,
-        // WhatsApp Native Catalog
-        catalogEnabled: settings.settings?.catalogEnabled ?? false,
-        whatsappCatalogId: settings.settings?.whatsappCatalogId || '',
         // Opening hours - convert French keys to English if needed
         openingHours: (() => {
           let raw = settings.settings?.openingHours;
@@ -361,10 +355,12 @@ const SettingsPage = () => {
       await antiSpamApi.unblockPhone(phone);
       // Refresh the list
       await fetchBlockedPhones();
-      alert(`✅ Numéro ${phone} débloqué avec succès`);
+      setUnblockNotification({ type: 'success', message: `Numéro ${phone} débloqué avec succès` });
+      setTimeout(() => setUnblockNotification(null), 3000);
     } catch (error) {
       console.error('Failed to unblock phone:', error);
-      alert(`❌ Erreur lors du déblocage de ${phone}`);
+      setUnblockNotification({ type: 'error', message: `Erreur lors du déblocage de ${phone}` });
+      setTimeout(() => setUnblockNotification(null), 3000);
     } finally {
       setUnblockingPhone(null);
     }
@@ -520,9 +516,6 @@ const SettingsPage = () => {
           pickupEnabled: formData.pickupEnabled,
           estimatedPickupTime: formData.estimatedPickupTime,
           dineInEnabled: formData.dineInEnabled,
-          // WhatsApp Native Catalog
-          catalogEnabled: formData.catalogEnabled,
-          whatsappCatalogId: formData.whatsappCatalogId,
           // Opening hours (stringify for database)
           openingHours: JSON.stringify(formData.openingHours),
         },
@@ -1014,117 +1007,6 @@ const SettingsPage = () => {
                   </div>
                 </SettingSection>
 
-                {/* WhatsApp Native Catalog - Like Uber Eats */}
-                <SettingSection
-                  icon={ShoppingBag}
-                  title="Catalogue WhatsApp Natif"
-                  description="Affichez vos produits comme Uber Eats avec images, prix et boutons '+'"
-                >
-                  <div className="space-y-4">
-                    <div className="p-4 rounded-xl bg-gradient-to-br from-green-500/10 to-emerald-500/10 border border-green-500/20">
-                      <div className="flex items-start gap-3">
-                        <ShoppingBag className="w-5 h-5 text-green-500 shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-sm font-medium text-green-600 dark:text-green-400">
-                            Expérience Shopping Native
-                          </p>
-                          <p className="text-xs text-green-600/80 dark:text-green-400/80 mt-1">
-                            Activez le catalogue natif pour afficher vos produits avec images, descriptions et boutons "+" comme sur les apps de livraison (Uber Eats, Deliveroo).
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Catalog toggle */}
-                    <div className="flex items-center justify-between p-4 rounded-xl bg-muted/50">
-                      <div className="flex items-center gap-3">
-                        <ShoppingBag className="w-5 h-5 text-green-500" />
-                        <div>
-                          <p className="font-medium">Activer le catalogue natif</p>
-                          <p className="text-sm text-muted-foreground">Affiche les produits avec images et boutons</p>
-                        </div>
-                      </div>
-                      <Switch
-                        checked={formData.catalogEnabled || false}
-                        onCheckedChange={() => handleToggle('catalogEnabled')}
-                      />
-                    </div>
-
-                    {formData.catalogEnabled && (
-                      <div className="space-y-4 pl-4 border-l-2 border-green-500/20">
-                        <div>
-                          <label className="flex items-center gap-2 text-sm font-medium mb-2">
-                            <Hash className="w-4 h-4 text-muted-foreground" />
-                            Catalog ID (Facebook Commerce Manager)
-                          </label>
-                          <Input
-                            name="whatsappCatalogId"
-                            value={formData.whatsappCatalogId || ''}
-                            onChange={handleChange}
-                            className="h-11 font-mono"
-                            placeholder="123456789012345"
-                          />
-                          <p className="text-xs text-muted-foreground mt-1">
-                            Trouvez votre Catalog ID dans{' '}
-                            <a
-                              href="https://business.facebook.com/commerce"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-primary hover:underline"
-                            >
-                              Facebook Commerce Manager
-                            </a>
-                          </p>
-                        </div>
-
-                        {/* Sync button */}
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="w-full"
-                          onClick={async () => {
-                            try {
-                              setSaving(true);
-                              const result = await catalogApi.syncAllProducts();
-                              alert(`✅ ${result.message || 'Synchronisation réussie!'}`);
-                            } catch (error) {
-                              console.error('Sync error:', error);
-                              const errorMsg = error.response?.data?.error || 'Échec de la synchronisation';
-                              alert(`❌ Erreur: ${errorMsg}`);
-                            } finally {
-                              setSaving(false);
-                            }
-                          }}
-                          disabled={!formData.catalogEnabled || !formData.whatsappCatalogId || isSaving}
-                        >
-                          {isSaving ? (
-                            <>
-                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                              Synchronisation en cours...
-                            </>
-                          ) : (
-                            <>
-                              <RefreshCw className="w-4 h-4 mr-2" />
-                              Synchroniser tous les produits vers Meta Catalog
-                            </>
-                          )}
-                        </Button>
-
-                        <div className="p-3 rounded-lg bg-muted/50 text-xs text-muted-foreground">
-                          <p className="font-medium mb-2">Comment configurer :</p>
-                          <ol className="list-decimal list-inside space-y-1">
-                            <li>Créez un catalogue dans Facebook Commerce Manager</li>
-                            <li>Ajoutez vos produits avec images et prix</li>
-                            <li>Liez le catalogue à votre compte WhatsApp Business</li>
-                            <li>Copiez l'ID du catalogue ici</li>
-                            <li>Ajoutez les SKU (Product Retailer ID) à vos articles du menu</li>
-                          </ol>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </SettingSection>
-
               </>
             ) : (
               <SettingSection
@@ -1278,6 +1160,25 @@ const SettingsPage = () => {
                     </div>
                   </div>
                 </div>
+
+                {/* Lightweight notification for unblock actions */}
+                {unblockNotification && (
+                  <div
+                    className={cn(
+                      "p-3 rounded-lg flex items-center gap-2 text-sm animate-in fade-in slide-in-from-top-2 duration-300",
+                      unblockNotification.type === 'success'
+                        ? "bg-green-500/10 border border-green-500/20 text-green-600 dark:text-green-400"
+                        : "bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400"
+                    )}
+                  >
+                    {unblockNotification.type === 'success' ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>{unblockNotification.message}</span>
+                  </div>
+                )}
 
                 {blockedPhonesLoading ? (
                   <div className="flex items-center justify-center p-8">
