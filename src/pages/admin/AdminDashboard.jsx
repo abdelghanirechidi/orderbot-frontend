@@ -37,27 +37,41 @@ import useAdminStore from '../../stores/adminStore';
 import * as adminApi from '../../api/admin';
 import { formatPrice, formatRelativeTime } from '../../utils/formatters';
 import { cn } from '../../utils/cn';
+import './AdminDashboard.css';
 
-const StatCard = ({ title, value, icon: Icon, color, trend, subtitle }) => (
-  <div className="card-premium rounded-xl sm:rounded-2xl p-3 sm:p-5 group">
-    <div className="flex items-start justify-between">
-      <div className={cn('p-1.5 sm:p-2.5 rounded-lg sm:rounded-xl', `bg-${color}-500/10`)}>
-        <Icon className={cn('w-4 h-4 sm:w-5 sm:h-5', `text-${color}-500`)} />
+const StatCard = ({ title, value, icon: Icon, color, trend, subtitle }) => {
+  const colorMap = {
+    orange: { bg: 'rgba(251, 146, 60, 0.1)', text: '#fb923c' },
+    blue: { bg: 'rgba(59, 130, 246, 0.1)', text: '#3b82f6' },
+    emerald: { bg: 'rgba(16, 185, 129, 0.1)', text: '#10b981' },
+    yellow: { bg: 'rgba(234, 179, 8, 0.1)', text: '#eab308' },
+    purple: { bg: 'rgba(168, 85, 247, 0.1)', text: '#a855f7' },
+    red: { bg: 'rgba(239, 68, 68, 0.1)', text: '#ef4444' },
+  };
+
+  const colors = colorMap[color] || colorMap.blue;
+
+  return (
+    <div className="stat-card" style={{ '--stat-color': colors.text }}>
+      <div className="stat-card-header">
+        <div className="stat-icon-wrapper" style={{ background: colors.bg }}>
+          <Icon style={{ color: colors.text }} />
+        </div>
+        {trend !== undefined && (
+          <span className={cn(
+            'stat-trend',
+            trend > 0 ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'
+          )}>
+            {trend > 0 ? '+' : ''}{trend}%
+          </span>
+        )}
       </div>
-      {trend !== undefined && (
-        <span className={cn(
-          'text-[10px] sm:text-xs font-medium px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md sm:rounded-lg',
-          trend > 0 ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'
-        )}>
-          {trend > 0 ? '+' : ''}{trend}%
-        </span>
-      )}
+      <p className="stat-number">{value}</p>
+      <p className="stat-label">{title}</p>
+      {subtitle && <p className="stat-subtitle">{subtitle}</p>}
     </div>
-    <p className="stat-number text-xl sm:text-3xl mt-2 sm:mt-4">{value}</p>
-    <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">{title}</p>
-    {subtitle && <p className="text-[10px] sm:text-xs text-muted-foreground/70 mt-0.5">{subtitle}</p>}
-  </div>
-);
+  );
+};
 
 const LogItem = ({ log }) => {
   const levelConfig = {
@@ -1010,130 +1024,112 @@ const AdminDashboard = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-red-500/20 border-t-red-500 rounded-full animate-spin mx-auto" />
-          <p className="mt-4 text-sm text-muted-foreground">Chargement...</p>
+      <div className="admin-loading">
+        <div className="admin-loading-content">
+          <div className="admin-spinner" />
+          <p className="admin-loading-text">Chargement...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background overflow-x-hidden">
+    <div className="admin-dashboard">
       {/* Header */}
-      <header className="sticky top-0 z-40 glass border-b border-border/50">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14 sm:h-16">
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-red-500 to-red-600 rounded-lg sm:rounded-xl flex items-center justify-center shadow-lg shadow-red-500/25 shrink-0">
-                <Shield className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
-              </div>
-              <div className="min-w-0">
-                <h1 className="text-base sm:text-lg font-bold font-display truncate">Admin</h1>
-                <p className="text-[9px] sm:text-[10px] text-muted-foreground hidden sm:block">OrderBot System</p>
-              </div>
+      <header className="admin-header">
+        <div className="admin-header-content">
+          <div className="admin-logo-section">
+            <div className="admin-logo-icon">
+              <Shield className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+            </div>
+            <div className="admin-logo-text">
+              <h1 className="admin-logo-title">Admin</h1>
+              <p className="admin-logo-subtitle">OrderBot System</p>
+            </div>
+          </div>
+
+          <div className="admin-header-actions">
+            <button
+              onClick={handleRefresh}
+              disabled={refreshing}
+              className="admin-refresh-button"
+              title="Rafraîchir"
+            >
+              <RefreshCw className={cn(refreshing && 'animate-spin')} />
+            </button>
+
+            <div className="admin-online-badge">
+              <span className="admin-online-count">{onlineCount}</span>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-3 ml-2">
+            <div className="admin-user-section">
+              <span className="admin-user-name">{admin?.name}</span>
               <button
-                onClick={handleRefresh}
-                disabled={refreshing}
-                className="p-2 sm:p-2.5 rounded-lg sm:rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors shrink-0"
-                title="Rafraîchir"
+                onClick={handleLogout}
+                className="admin-logout-button"
+                title="Déconnexion"
               >
-                <RefreshCw className={cn('w-4 h-4 sm:w-5 sm:h-5', refreshing && 'animate-spin')} />
+                <LogOut />
               </button>
-
-              <div className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1 sm:py-1.5 bg-emerald-500/10 rounded-full shrink-0">
-                <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-emerald-500 rounded-full pulse-live" />
-                <span className="text-[10px] sm:text-xs font-medium text-emerald-400">{onlineCount}</span>
-              </div>
-
-              <div className="flex items-center gap-1 sm:gap-2 pl-2 sm:pl-3 border-l border-border/50">
-                <span className="text-xs sm:text-sm font-medium hidden sm:block truncate max-w-[100px]">{admin?.name}</span>
-                <button
-                  onClick={handleLogout}
-                  className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl hover:bg-red-500/10 text-muted-foreground hover:text-red-400 transition-colors shrink-0"
-                  title="Déconnexion"
-                >
-                  <LogOut className="w-4 h-4 sm:w-5 sm:h-5" />
-                </button>
-              </div>
             </div>
           </div>
         </div>
       </header>
 
       {/* Tabs */}
-      <div className="border-b border-border/50 bg-card/50 sticky top-14 sm:top-16 z-30">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex gap-0.5 sm:gap-1 py-2 overflow-x-auto scrollbar-none -mx-1 px-1">
+      <div className="admin-tabs-wrapper">
+        <div className="admin-tabs-content">
+          <div className="admin-tabs">
             <button
               onClick={() => setActiveTab('overview')}
-              className={cn(
-                'px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 shrink-0',
-                activeTab === 'overview'
-                  ? 'bg-primary text-primary-foreground'
-                  : 'hover:bg-muted/50 text-muted-foreground'
-              )}
+              className={cn('admin-tab', activeTab === 'overview' && 'admin-tab-active')}
             >
-              <Store className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span className="hidden sm:inline">Vue d'ensemble</span>
-              <span className="sm:hidden">Accueil</span>
+              <Store />
+              <span className="hide-mobile">Vue d'ensemble</span>
+              <span className="show-mobile">Accueil</span>
             </button>
             <button
               onClick={() => setActiveTab('subscriptions')}
-              className={cn(
-                'px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 shrink-0',
-                activeTab === 'subscriptions'
-                  ? 'bg-primary text-primary-foreground'
-                  : 'hover:bg-muted/50 text-muted-foreground'
-              )}
+              className={cn('admin-tab', activeTab === 'subscriptions' && 'admin-tab-active')}
             >
-              <CreditCard className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span className="hidden sm:inline">Abonnements</span>
-              <span className="sm:hidden">Abo</span>
+              <CreditCard />
+              <span className="hide-mobile">Abonnements</span>
+              <span className="show-mobile">Abo</span>
             </button>
             <button
               onClick={() => setActiveTab('revenue')}
-              className={cn(
-                'px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 shrink-0',
-                activeTab === 'revenue'
-                  ? 'bg-primary text-primary-foreground'
-                  : 'hover:bg-muted/50 text-muted-foreground'
-              )}
+              className={cn('admin-tab', activeTab === 'revenue' && 'admin-tab-active')}
             >
-              <DollarSign className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <DollarSign />
               <span>Revenus</span>
             </button>
             <button
               onClick={() => navigate('/admin/messaging')}
-              className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 hover:bg-muted/50 text-muted-foreground shrink-0"
+              className="admin-tab"
             >
-              <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span className="hidden sm:inline">Messages</span>
-              <span className="sm:hidden">Msg</span>
+              <MessageCircle />
+              <span className="hide-mobile">Messages</span>
+              <span className="show-mobile">Msg</span>
             </button>
             <button
               onClick={() => navigate('/admin/documentation')}
-              className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 hover:bg-muted/50 text-muted-foreground shrink-0"
+              className="admin-tab"
             >
-              <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span className="hidden sm:inline">Documentation</span>
-              <span className="sm:hidden">Docs</span>
+              <BookOpen />
+              <span className="hide-mobile">Documentation</span>
+              <span className="show-mobile">Docs</span>
             </button>
           </div>
         </div>
       </div>
 
       {/* Main content */}
-      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
+      <main className="admin-main">
         {/* Overview Tab */}
         {activeTab === 'overview' && (
           <>
             {/* Stats Grid */}
-            <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4 mb-4 sm:mb-8">
+            <div className="admin-grid-stats mb-4 sm:mb-8">
               <StatCard
                 title="Restaurants"
                 value={overview?.stats.totalRestaurants || 0}
@@ -1382,7 +1378,7 @@ const AdminDashboard = () => {
         {activeTab === 'subscriptions' && (
           <>
             {/* Subscription Stats */}
-            <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-5 mb-6 sm:mb-8">
+            <div className="admin-grid-stats admin-grid-stats-5 mb-6 sm:mb-8">
               <StatCard
                 title="Total"
                 value={subscriptionStats?.total || 0}
@@ -1475,7 +1471,7 @@ const AdminDashboard = () => {
         {activeTab === 'revenue' && (
           <>
             {/* Revenue Stats */}
-            <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4 mb-6 sm:mb-8">
+            <div className="admin-grid-stats mb-6 sm:mb-8">
               <StatCard
                 title="Revenu mensuel"
                 value={formatPrice(subscriptionStats?.estimatedMonthlyRevenue || 0)}
