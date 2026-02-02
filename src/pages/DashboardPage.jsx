@@ -23,6 +23,7 @@ import OrderCreatedModal from '../components/orders/OrderCreatedModal';
 import useOrdersStore from '../stores/ordersStore';
 import * as ordersApi from '../api/orders';
 import { cn } from '../utils/cn';
+import './DashboardPage.css';
 
 // Status card component for the command bar
 const StatusCard = ({ icon: Icon, label, count, color, isActive, onClick, pulse }) => (
