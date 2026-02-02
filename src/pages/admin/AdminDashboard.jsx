@@ -1285,15 +1285,15 @@ const AdminDashboard = () => {
 
             {/* Blocked Phones Section */}
             <div className="mt-6">
-              <div className="card-premium rounded-2xl p-6">
-                <div className="flex items-center justify-between mb-6">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-red-500/10 rounded-xl">
-                      <ShieldCheck className="w-5 h-5 text-red-400" />
+              <div className="card-premium rounded-2xl p-4 sm:p-6">
+                <div className="flex items-start sm:items-center justify-between mb-4 sm:mb-6 gap-3">
+                  <div className="flex items-start sm:items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                    <div className="p-1.5 sm:p-2 bg-red-500/10 rounded-lg sm:rounded-xl shrink-0">
+                      <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-red-400" />
                     </div>
-                    <div>
-                      <h2 className="font-semibold">Numéros bloqués (Anti-Spam)</h2>
-                      <p className="text-xs text-muted-foreground">
+                    <div className="min-w-0 flex-1">
+                      <h2 className="text-sm sm:text-base font-semibold truncate">Numéros bloqués</h2>
+                      <p className="text-[10px] sm:text-xs text-muted-foreground hidden sm:block">
                         Gestion globale des blocages temporaires
                       </p>
                     </div>
@@ -1301,9 +1301,9 @@ const AdminDashboard = () => {
                   <button
                     onClick={fetchBlockedPhones}
                     disabled={blockedPhonesLoading}
-                    className="p-2 rounded-lg hover:bg-muted/50 transition-colors"
+                    className="p-1.5 sm:p-2 rounded-lg hover:bg-muted/50 transition-colors shrink-0"
                   >
-                    <RefreshCw className={cn('w-4 h-4', blockedPhonesLoading && 'animate-spin')} />
+                    <RefreshCw className={cn('w-3.5 h-3.5 sm:w-4 sm:h-4', blockedPhonesLoading && 'animate-spin')} />
                   </button>
                 </div>
 
@@ -1338,7 +1338,7 @@ const AdminDashboard = () => {
                     </p>
                   </div>
                 ) : (
-                  <div className="space-y-3 max-h-[500px] overflow-y-auto scrollbar-thin">
+                  <div className="space-y-2 sm:space-y-3 max-h-[500px] overflow-y-auto scrollbar-thin">
                     {blockedPhones.map((blocked) => {
                       const expiresIn = Math.floor(blocked.expiresIn / 60);
                       const isUnblocking = unblockingPhone === `${blocked.phone}-${blocked.restaurantId}`;
@@ -1346,35 +1346,35 @@ const AdminDashboard = () => {
                       return (
                         <div
                           key={`${blocked.phone}-${blocked.restaurantId}`}
-                          className="flex items-center justify-between p-4 rounded-xl bg-red-500/10 border border-red-500/20"
+                          className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 sm:p-4 rounded-xl bg-red-500/10 border border-red-500/20"
                         >
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-1">
-                              <p className="font-medium font-mono">{blocked.phone}</p>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2 mb-1">
+                              <p className="text-sm sm:text-base font-medium font-mono truncate">{blocked.phone}</p>
                               {blocked.restaurant && (
-                                <span className="px-2 py-0.5 text-xs rounded-full bg-muted/50 text-muted-foreground">
+                                <span className="px-2 py-0.5 text-[10px] sm:text-xs rounded-full bg-muted/50 text-muted-foreground shrink-0">
                                   {blocked.restaurant.name}
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs text-muted-foreground">
+                            <p className="text-[10px] sm:text-xs text-muted-foreground truncate">
                               Raison: {blocked.reason}
                             </p>
-                            <p className="text-xs text-red-600 dark:text-red-400 mt-1">
+                            <p className="text-[10px] sm:text-xs text-red-600 dark:text-red-400 mt-1">
                               Expire dans {expiresIn} minute{expiresIn > 1 ? 's' : ''}
                             </p>
                           </div>
                           <button
                             onClick={() => handleUnblockPhone(blocked.phone, blocked.restaurantId)}
                             disabled={isUnblocking}
-                            className="ml-4 px-3 py-2 rounded-lg border border-border bg-background hover:bg-muted transition-colors disabled:opacity-50 flex items-center gap-2"
+                            className="px-3 py-2 rounded-lg border border-border bg-background hover:bg-muted transition-colors disabled:opacity-50 flex items-center justify-center gap-2 shrink-0 w-full sm:w-auto"
                           >
                             {isUnblocking ? (
-                              <Loader2 className="w-4 h-4 animate-spin" />
+                              <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin" />
                             ) : (
                               <>
-                                <CheckCircle className="w-4 h-4" />
-                                <span className="text-sm">Débloquer</span>
+                                <CheckCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                                <span className="text-xs sm:text-sm">Débloquer</span>
                               </>
                             )}
                           </button>
