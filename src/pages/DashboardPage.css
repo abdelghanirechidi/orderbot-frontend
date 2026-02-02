@@ -40,17 +40,17 @@
   --dashboard-transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Light Mode Variables */
+/* Light Mode Variables - More Contrast */
 @media (prefers-color-scheme: light) {
   :root {
-    --dashboard-bg: #f8fafc;
-    --dashboard-card: rgba(255, 255, 255, 0.95);
-    --dashboard-border: rgba(0, 0, 0, 0.08);
+    --dashboard-bg: #e2e8f0;
+    --dashboard-card: rgba(255, 255, 255, 0.98);
+    --dashboard-border: rgba(0, 0, 0, 0.15);
     --dashboard-text: #0f172a;
-    --dashboard-text-muted: #64748b;
+    --dashboard-text-muted: #475569;
 
-    --dashboard-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
-    --dashboard-shadow-lg: 0 12px 48px rgba(0, 0, 0, 0.12);
+    --dashboard-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+    --dashboard-shadow-lg: 0 12px 48px rgba(0, 0, 0, 0.18);
   }
 }
 
@@ -95,7 +95,8 @@
 
 @media (prefers-color-scheme: light) {
   .command-bar__container {
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.98) 100%);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(241, 245, 249, 0.95) 100%);
+    border: 1px solid rgba(0, 0, 0, 0.1);
   }
 }
 
@@ -133,25 +134,27 @@
   transition: all var(--dashboard-transition);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: fadeInUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 @media (prefers-color-scheme: light) {
   .status-card {
-    background: rgba(255, 255, 255, 0.8);
-    border-color: rgba(0, 0, 0, 0.06);
+    background: rgba(255, 255, 255, 0.95);
+    border-color: rgba(0, 0, 0, 0.12);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   }
 
   .status-card:hover {
-    background: rgba(255, 255, 255, 0.95);
-    border-color: rgba(0, 0, 0, 0.12);
+    background: rgba(255, 255, 255, 1);
+    border-color: rgba(0, 0, 0, 0.18);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
   }
 }
 
-.status-card:nth-child(1) { animation-delay: 0.05s; }
-.status-card:nth-child(2) { animation-delay: 0.1s; }
-.status-card:nth-child(3) { animation-delay: 0.15s; }
-.status-card:nth-child(4) { animation-delay: 0.2s; }
+.status-card:nth-child(1) { animation-delay: 0s; }
+.status-card:nth-child(2) { animation-delay: 0.03s; }
+.status-card:nth-child(3) { animation-delay: 0.06s; }
+.status-card:nth-child(4) { animation-delay: 0.09s; }
 
 .status-card:hover {
   background: rgba(255, 255, 255, 0.08);
@@ -344,14 +347,18 @@
 }
 
 @media (prefers-color-scheme: light) {
-  .refresh-button {
-    background: rgba(255, 255, 255, 0.8);
-    border-color: rgba(0, 0, 0, 0.06);
-  }
-
-  .refresh-button:hover:not(:disabled) {
+  .refresh-button,
+  .cook-mode-button {
     background: rgba(255, 255, 255, 0.95);
     border-color: rgba(0, 0, 0, 0.12);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  }
+
+  .refresh-button:hover:not(:disabled),
+  .cook-mode-button:hover {
+    background: rgba(255, 255, 255, 1);
+    border-color: rgba(0, 0, 0, 0.18);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
   }
 }
 
@@ -499,7 +506,7 @@
   cursor: pointer;
   box-shadow: 0 12px 40px var(--dashboard-orange-glow);
   transition: all var(--dashboard-transition);
-  animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.4s backwards;
+  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) 0.1s backwards;
   overflow: hidden;
 }
 
@@ -668,14 +675,20 @@
   .command-bar__container {
     flex-direction: row;
     align-items: center;
+    justify-content: space-between;
+  }
+
+  .status-cards-grid {
+    flex: 0 1 auto;
   }
 
   .command-bar__divider {
-    display: block;
+    display: none;
   }
 
   .command-bar__actions {
     flex-shrink: 0;
+    margin-left: auto;
   }
 
   .view-controls-section {
