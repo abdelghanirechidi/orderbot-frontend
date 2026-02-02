@@ -389,7 +389,7 @@ const DashboardPage = () => {
       ) : viewMode === 'queue' ? (
         <OrderQueue
           orders={orders.filter(o =>
-            !((['DELIVERED', 'CANCELLED'].includes(o.status)) && o.isPaid === true)
+            !['DELIVERED', 'CANCELLED'].includes(o.status)
           )}
           onOrderClick={setSelectedOrder}
           onStatusChange={handleStatusChange}
