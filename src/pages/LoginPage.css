@@ -21,12 +21,13 @@
   --login-secondary: #ef4444;
   --login-secondary-dark: #dc2626;
 
-  /* Neutral Colors - Dark Mode Forced */
-  --login-bg-dark: #0f172a;
-  --login-bg-card: #1e293b;
-  --login-text-white: #f1f5f9;
-  --login-text-muted: #94a3b8;
-  --login-text-light: #cbd5e1;
+  /* Neutral Colors - Dark Mode (Black/Zinc like HomePage) */
+  --login-bg-dark: #09090b;
+  --login-bg-card: #18181b;
+  --login-bg-light: #27272a;
+  --login-text-white: #fafafa;
+  --login-text-muted: #a1a1aa;
+  --login-text-light: #d4d4d8;
   --login-border: rgba(255, 255, 255, 0.1);
   --login-border-light: rgba(255, 255, 255, 0.05);
 
