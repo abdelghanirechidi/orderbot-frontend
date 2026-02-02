@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import './MenuWebview.css';
@@ -16,18 +16,33 @@ export default function MenuWebview() {
   const [menuData, setMenuData] = useState(null);
   const [cart, setCart] = useState([]);
   const [showCart, setShowCart] = useState(false);
-  const [orderType, setOrderType] = useState('delivery');
-  const [deliveryAddress, setDeliveryAddress] = useState('');
-  const [customerName, setCustomerName] = useState('');
   const [showCheckout, setShowCheckout] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(false);
-  const [orderNumber, setOrderNumber] = useState('');
+  const [orderData, setOrderData] = useState(null);
+
+  // Form state
+  const [orderType, setOrderType] = useState('PICKUP');
+  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [customerName, setCustomerName] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('CASH');
+  const [notes, setNotes] = useState('');
+
+  // Search & Navigation
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState(null);
+  const categoryRefs = useRef({});
+
+  // Composition modal
+  const [composeItem, setComposeItem] = useState(null);
+  const [selectedIngredients, setSelectedIngredients] = useState([]);
+  const [selectedSauces, setSelectedSauces] = useState([]);
 
   useEffect(() => {
     const metaTags = [
       { name: 'viewport', content: 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no' },
       { name: 'mobile-web-app-capable', content: 'yes' },
       { name: 'apple-mobile-web-app-capable', content: 'yes' },
+      { name: 'theme-color', content: '#0a0a0a' },
     ];
 
     metaTags.forEach(({ name, content }) => {
@@ -48,74 +63,246 @@ export default function MenuWebview() {
       setLoading(true);
       const response = await axios.get(`${BASE_URL}/menu/${restaurantId}/data`);
       setMenuData(response.data);
+      if (response.data.categories?.length > 0) {
+        setActiveCategory(response.data.categories[0].id);
+      }
       setLoading(false);
     } catch (err) {
-      setError(err.message);
+      setError(err.response?.data?.error || err.message);
       setLoading(false);
     }
   };
 
-  const addToCart = (item) => {
-    const existingItem = cart.find(c => c.id === item.id);
-    if (existingItem) {
-      setCart(cart.map(c =>
-        c.id === item.id ? { ...c, quantity: c.quantity + 1 } : c
-      ));
+  // Cart functions
+  const addToCart = (item, customization = null) => {
+    const cartKey = customization
+      ? `${item.id}-${JSON.stringify(customization)}`
+      : item.id;
+
+    const existingIndex = cart.findIndex(c => {
+      if (customization) {
+        return c.id === item.id && JSON.stringify(c.customization) === JSON.stringify(customization);
+      }
+      return c.id === item.id && !c.customization;
+    });
+
+    if (existingIndex >= 0) {
+      const newCart = [...cart];
+      newCart[existingIndex].quantity += 1;
+      setCart(newCart);
     } else {
-      setCart([...cart, { ...item, quantity: 1 }]);
+      setCart([...cart, {
+        ...item,
+        quantity: 1,
+        customization,
+        cartKey
+      }]);
     }
   };
 
-  const updateQuantity = (itemId, newQuantity) => {
+  const updateQuantity = (cartKey, newQuantity) => {
     if (newQuantity === 0) {
-      setCart(cart.filter(c => c.id !== itemId));
+      setCart(cart.filter(c => c.cartKey !== cartKey));
     } else {
       setCart(cart.map(c =>
-        c.id === itemId ? { ...c, quantity: newQuantity } : c
+        c.cartKey === cartKey ? { ...c, quantity: newQuantity } : c
       ));
     }
-  };
-
-  const getTotalPrice = () => {
-    const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    const deliveryFee = orderType === 'delivery' ? (menuData?.restaurant?.deliveryFee || 0) : 0;
-    return subtotal + deliveryFee;
   };
 
   const getSubtotal = () => {
     return cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
   };
 
-  const createOrder = async () => {
-    try {
-      const orderData = {
-        restaurantId,
-        customerPhone: phone,
-        customerName: customerName || 'Client Web',
-        items: cart.map(item => ({
-          menuItemId: item.id,
-          quantity: item.quantity,
-          price: item.price,
-          name: item.name
-        })),
-        orderType,
-        deliveryAddress: orderType === 'delivery' ? deliveryAddress : null,
-        totalAmount: getTotalPrice(),
-        paymentMethod: 'cash',
-      };
+  const getDeliveryFee = () => {
+    return orderType === 'DELIVERY' ? (menuData?.restaurant?.deliveryFee || 0) : 0;
+  };
 
-      const response = await axios.post(`${API_URL}/orders/create-from-webview`, orderData);
+  const getTotalPrice = () => {
+    return getSubtotal() + getDeliveryFee();
+  };
 
-      setOrderNumber(response.data.order.orderNumber);
-      setOrderSuccess(true);
-      setShowCheckout(false);
-      setCart([]);
+  const getTotalItems = () => {
+    return cart.reduce((sum, item) => sum + item.quantity, 0);
+  };
 
-    } catch (err) {
-      alert('❌ Erreur: ' + (err.response?.data?.message || err.message));
+  // Handle composable item click
+  const handleItemClick = (item) => {
+    if (item.isComposable && (item.ingredients?.length > 0 || item.sauces?.length > 0)) {
+      setComposeItem(item);
+      setSelectedIngredients([]);
+      setSelectedSauces([]);
+    } else {
+      addToCart(item);
     }
   };
 
+  // Add composed item to cart
+  const addComposedToCart = () => {
+    if (!composeItem) return;
+
+    const customization = {
+      ingredients: selectedIngredients,
+      sauces: selectedSauces
+    };
+
+    addToCart(composeItem, customization);
+    setComposeItem(null);
+    setSelectedIngredients([]);
+    setSelectedSauces([]);
+  };
+
+  // Toggle ingredient/sauce selection
+  const toggleIngredient = (ing) => {
+    setSelectedIngredients(prev =>
+      prev.includes(ing) ? prev.filter(i => i !== ing) : [...prev, ing]
+    );
+  };
+
+  const toggleSauce = (sauce) => {
+    setSelectedSauces(prev =>
+      prev.includes(sauce) ? prev.filter(s => s !== sauce) : [...prev, sauce]
+    );
+  };
+
+  // Category navigation
+  const scrollToCategory = (categoryId) => {
+    setActiveCategory(categoryId);
+    const element = categoryRefs.current[categoryId];
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  // Filter items by search
+  const getFilteredCategories = () => {
+    if (!menuData?.categories) return [];
+    if (!searchQuery.trim()) return menuData.categories;
+
+    const query = searchQuery.toLowerCase();
+    return menuData.categories
+      .map(cat => ({
+        ...cat,
+        items: cat.items.filter(item =>
+          item.name.toLowerCase().includes(query) ||
+          item.description?.toLowerCase().includes(query)
+        )
+      }))
+      .filter(cat => cat.items.length > 0);
+  };
+
+  // Create order
+  const createOrder = async () => {
+    try {
+      const orderPayload = {
+        phone: phone,
+        cart: cart.map(item => ({
+          id: item.id,
+          name: item.name,
+          price: item.price,
+          quantity: item.quantity,
+          customization: item.customization || null
+        })),
+        customerName: customerName || 'Client Web',
+        deliveryType: orderType,
+        deliveryAddress: orderType === 'DELIVERY' ? deliveryAddress : '',
+        paymentMethod: paymentMethod,
+        notes: notes
+      };
+
+      const response = await axios.post(`${BASE_URL}/menu/${restaurantId}/order`, orderPayload);
+
+      if (response.data.success) {
+        setOrderData(response.data);
+        setOrderSuccess(true);
+        setShowCheckout(false);
+      } else {
+        alert('Erreur: ' + (response.data.error || 'Erreur inconnue'));
+      }
+    } catch (err) {
+      alert('Erreur: ' + (err.response?.data?.error || err.message));
+    }
+  };
+
+  // Download receipt
+  const downloadReceipt = () => {
+    if (!orderData) return;
+
+    const { order, cart: orderCart, restaurant } = orderData;
+
+    let receipt = `
+╔═══════════════════════════════════════╗
+║         CONFIRMATION DE COMMANDE        ║
+╚═══════════════════════════════════════╝
+
+Restaurant: ${restaurant.name}
+${restaurant.address ? `Adresse: ${restaurant.address}` : ''}
+
+────────────────────────────────────────
+
+VOTRE CODE CLIENT:
+    ╔═══════════════╗
+    ║     ${order.customerCode}     ║
+    ╚═══════════════╝
+
+Présentez ce code au retrait!
+
+────────────────────────────────────────
+
+Commande: ${order.orderNumber}
+Date: ${new Date(order.createdAt).toLocaleString('fr-FR')}
+
+ARTICLES:
+`;
+
+    orderCart.forEach(item => {
+      receipt += `\n  ${item.quantity}x ${item.name}`;
+      receipt += `\n     ${(item.total).toFixed(2)}€`;
+      if (item.customization) {
+        if (item.customization.ingredients?.length > 0) {
+          receipt += `\n     Ingrédients: ${item.customization.ingredients.join(', ')}`;
+        }
+        if (item.customization.sauces?.length > 0) {
+          receipt += `\n     Sauces: ${item.customization.sauces.join(', ')}`;
+        }
+      }
+    });
+
+    receipt += `
+
+────────────────────────────────────────
+
+Sous-total: ${order.subtotal.toFixed(2)}€`;
+
+    if (order.deliveryFee > 0) {
+      receipt += `\nLivraison: ${order.deliveryFee.toFixed(2)}€`;
+    }
+
+    receipt += `
+TOTAL: ${order.total.toFixed(2)}€
+
+Paiement: ${paymentMethod === 'CASH' ? 'Espèces' : 'Carte bancaire'}
+Type: ${orderType === 'DELIVERY' ? 'Livraison' : 'À emporter'}
+
+Temps estimé: ~${order.estimatedTime} minutes
+
+────────────────────────────────────────
+
+Merci pour votre commande!
+`;
+
+    const blob = new Blob([receipt], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `commande-${order.orderNumber}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  // Loading state
   if (loading) {
     return (
       <div className="webview-loader">
@@ -125,6 +312,7 @@ export default function MenuWebview() {
     );
   }
 
+  // Error state
   if (error) {
     return (
       <div className="webview-error">
@@ -138,36 +326,53 @@ export default function MenuWebview() {
   if (!menuData) return null;
 
   const { restaurant, categories } = menuData;
+  const filteredCategories = getFilteredCategories();
 
-  if (orderSuccess) {
+  // Success screen
+  if (orderSuccess && orderData) {
+    const { order } = orderData;
     return (
       <div className="order-success-screen">
         <div className="success-animation">
           <div className="success-checkmark">✓</div>
         </div>
         <h1>Commande confirmée !</h1>
-        <div className="order-number">
-          <span className="label">Numéro de commande</span>
-          <span className="number">#{orderNumber}</span>
+
+        <div className="customer-code-box">
+          <span className="customer-code-label">Votre code</span>
+          <span className="customer-code-value">{order.customerCode}</span>
+          <span className="customer-code-hint">Présentez ce code au retrait</span>
         </div>
+
+        <div className="order-number-box">
+          <span className="order-number-label">N° de commande</span>
+          <span className="order-number-value">{order.orderNumber}</span>
+        </div>
+
         <p className="success-message">
           Nous préparons votre commande avec soin.<br />
           Vous recevrez une confirmation sur WhatsApp.
         </p>
+
         <div className="success-details">
-          <div className="detail-item">
-            <span className="icon">📦</span>
-            <span>{cart.reduce((sum, item) => sum + item.quantity, 0)} articles</span>
-          </div>
-          <div className="detail-item">
+          <div className="detail-chip">
             <span className="icon">💰</span>
-            <span>{getTotalPrice().toFixed(2)}€</span>
+            <span>{order.total.toFixed(2)}€</span>
           </div>
-          <div className="detail-item">
-            <span className="icon">{orderType === 'delivery' ? '🚚' : '🏪'}</span>
-            <span>{orderType === 'delivery' ? 'Livraison' : 'À emporter'}</span>
+          <div className="detail-chip">
+            <span className="icon">{orderType === 'DELIVERY' ? '🚚' : '🏃'}</span>
+            <span>{orderType === 'DELIVERY' ? 'Livraison' : 'À emporter'}</span>
+          </div>
+          <div className="detail-chip">
+            <span className="icon">⏱️</span>
+            <span>~{order.estimatedTime} min</span>
           </div>
         </div>
+
+        <button onClick={downloadReceipt} className="download-receipt-btn">
+          <span className="download-icon">📥</span>
+          Télécharger le reçu
+        </button>
       </div>
     );
   }
@@ -189,74 +394,128 @@ export default function MenuWebview() {
         </div>
       </header>
 
+      {/* Categories Navigation */}
+      <nav className="categories-nav">
+        <div className="categories-list">
+          {categories.map((category) => (
+            <button
+              key={category.id}
+              onClick={() => scrollToCategory(category.id)}
+              className={`category-chip ${activeCategory === category.id ? 'active' : ''}`}
+            >
+              {category.name}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {/* Search Bar */}
+      <div className="search-container">
+        <div className="search-bar">
+          <span className="search-icon">🔍</span>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Rechercher un produit..."
+            className="search-input"
+          />
+        </div>
+      </div>
+
       {/* Menu Content */}
       <div className="menu-content">
-        {categories.map((category) => (
-          <section key={category.id} className="category-section">
-            <div className="category-header">
-              <h2 className="category-name">{category.name}</h2>
-              {category.description && (
-                <p className="category-description">{category.description}</p>
-              )}
-            </div>
+        {filteredCategories.length === 0 ? (
+          <div className="no-results">
+            <div className="no-results-icon">🔍</div>
+            <p className="no-results-text">Aucun produit trouvé</p>
+          </div>
+        ) : (
+          filteredCategories.map((category) => (
+            <section
+              key={category.id}
+              className="category-section"
+              ref={el => categoryRefs.current[category.id] = el}
+            >
+              <div className="category-header">
+                <h2 className="category-name">{category.name}</h2>
+                {category.description && (
+                  <p className="category-description">{category.description}</p>
+                )}
+              </div>
 
-            <div className="products-grid">
-              {category.items.map((item) => {
-                const cartItem = cart.find(c => c.id === item.id);
-                const inCart = !!cartItem;
+              <div className="products-grid">
+                {category.items.map((item) => {
+                  const cartItem = cart.find(c => c.id === item.id && !c.customization);
+                  const inCart = !!cartItem;
 
-                return (
-                  <div key={item.id} className="product-card">
-                    {item.imageUrl && (
+                  return (
+                    <div
+                      key={item.id}
+                      className="product-card"
+                      onClick={() => handleItemClick(item)}
+                    >
                       <div className="product-image-wrapper">
-                        <img
-                          src={item.imageUrl}
-                          alt={item.name}
-                          className="product-image"
-                          loading="lazy"
-                        />
-                      </div>
-                    )}
-                    <div className="product-details">
-                      <h3 className="product-name">{item.name}</h3>
-                      {item.description && (
-                        <p className="product-description">{item.description}</p>
-                      )}
-                      <div className="product-footer">
-                        <span className="product-price">{item.price.toFixed(2)}€</span>
-                        {!inCart ? (
-                          <button
-                            onClick={() => addToCart(item)}
-                            className="add-button"
-                          >
-                            <span className="add-icon">+</span>
-                            Ajouter
-                          </button>
+                        {item.imageUrl ? (
+                          <img
+                            src={item.imageUrl}
+                            alt={item.name}
+                            className="product-image"
+                            loading="lazy"
+                          />
                         ) : (
-                          <div className="quantity-controls">
-                            <button
-                              onClick={() => updateQuantity(item.id, cartItem.quantity - 1)}
-                              className="quantity-btn"
-                            >
-                              −
-                            </button>
-                            <span className="quantity-value">{cartItem.quantity}</span>
-                            <button
-                              onClick={() => updateQuantity(item.id, cartItem.quantity + 1)}
-                              className="quantity-btn"
-                            >
-                              +
-                            </button>
-                          </div>
+                          <div className="product-no-image">🍽️</div>
                         )}
                       </div>
+                      <div className="product-details">
+                        <div className="product-info">
+                          <h3 className="product-name">{item.name}</h3>
+                          {item.description && (
+                            <p className="product-description">{item.description}</p>
+                          )}
+                          {item.isComposable && (
+                            <span className="product-composable-badge">
+                              ✨ Personnalisable
+                            </span>
+                          )}
+                        </div>
+                        <div className="product-footer">
+                          <span className="product-price">{item.price.toFixed(2)}€</span>
+                          {!item.isComposable && (
+                            inCart ? (
+                              <div className="quantity-controls" onClick={e => e.stopPropagation()}>
+                                <button
+                                  onClick={() => updateQuantity(cartItem.cartKey, cartItem.quantity - 1)}
+                                  className="quantity-btn"
+                                >
+                                  −
+                                </button>
+                                <span className="quantity-value">{cartItem.quantity}</span>
+                                <button
+                                  onClick={() => updateQuantity(cartItem.cartKey, cartItem.quantity + 1)}
+                                  className="quantity-btn"
+                                >
+                                  +
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                onClick={(e) => { e.stopPropagation(); addToCart(item); }}
+                                className="add-button"
+                              >
+                                +
+                              </button>
+                            )
+                          )}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        ))}
+                  );
+                })}
+              </div>
+            </section>
+          ))
+        )}
       </div>
 
       {/* Floating Cart Button */}
@@ -265,12 +524,79 @@ export default function MenuWebview() {
           <div className="cart-button-content">
             <div className="cart-icon-wrapper">
               <span className="cart-icon">🛒</span>
-              <span className="cart-badge">{cart.reduce((sum, item) => sum + item.quantity, 0)}</span>
+              <span className="cart-badge">{getTotalItems()}</span>
             </div>
             <span className="cart-label">Voir le panier</span>
             <span className="cart-total">{getTotalPrice().toFixed(2)}€</span>
           </div>
         </button>
+      )}
+
+      {/* Composition Modal */}
+      {composeItem && (
+        <div className="modal-overlay compose-modal" onClick={() => setComposeItem(null)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>Personnaliser</h2>
+              <button onClick={() => setComposeItem(null)} className="close-button">✕</button>
+            </div>
+
+            <div className="modal-body">
+              <div className="compose-item-header">
+                {composeItem.imageUrl && (
+                  <img src={composeItem.imageUrl} alt={composeItem.name} className="compose-item-image" />
+                )}
+                <div className="compose-item-info">
+                  <h3 className="compose-item-name">{composeItem.name}</h3>
+                  <span className="compose-item-price">{composeItem.price.toFixed(2)}€</span>
+                </div>
+              </div>
+
+              {composeItem.ingredients?.length > 0 && (
+                <div className="compose-section">
+                  <h4 className="compose-section-title">🥗 Ingrédients</h4>
+                  <div className="compose-options">
+                    {composeItem.ingredients.map((ing, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => toggleIngredient(ing)}
+                        className={`compose-option ${selectedIngredients.includes(ing) ? 'selected' : ''}`}
+                      >
+                        {ing}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {composeItem.sauces?.length > 0 && (
+                <div className="compose-section">
+                  <h4 className="compose-section-title">🧂 Sauces</h4>
+                  <div className="compose-options">
+                    {composeItem.sauces.map((sauce, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => toggleSauce(sauce)}
+                        className={`compose-option ${selectedSauces.includes(sauce) ? 'selected' : ''}`}
+                      >
+                        {sauce}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="modal-footer">
+              <button
+                onClick={addComposedToCart}
+                className="add-to-cart-button"
+              >
+                Ajouter au panier - {composeItem.price.toFixed(2)}€
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Cart Modal */}
@@ -283,64 +609,85 @@ export default function MenuWebview() {
             </div>
 
             <div className="modal-body">
-              <div className="cart-items">
-                {cart.map((item) => (
-                  <div key={item.id} className="cart-item">
-                    {item.imageUrl && (
-                      <img src={item.imageUrl} alt={item.name} className="cart-item-image" />
-                    )}
-                    <div className="cart-item-details">
-                      <h4 className="cart-item-name">{item.name}</h4>
-                      <p className="cart-item-price">{item.price.toFixed(2)}€ × {item.quantity}</p>
-                    </div>
-                    <div className="cart-item-controls">
-                      <div className="quantity-controls-inline">
-                        <button
-                          onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                          className="quantity-btn-small"
-                        >
-                          −
-                        </button>
-                        <span className="quantity-value-small">{item.quantity}</span>
-                        <button
-                          onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                          className="quantity-btn-small"
-                        >
-                          +
-                        </button>
+              {cart.length === 0 ? (
+                <div className="empty-cart">
+                  <div className="empty-cart-icon">🛒</div>
+                  <p className="empty-cart-text">Votre panier est vide</p>
+                </div>
+              ) : (
+                <>
+                  <div className="cart-items">
+                    {cart.map((item) => (
+                      <div key={item.cartKey} className="cart-item">
+                        {item.imageUrl && (
+                          <img src={item.imageUrl} alt={item.name} className="cart-item-image" />
+                        )}
+                        <div className="cart-item-details">
+                          <h4 className="cart-item-name">{item.name}</h4>
+                          {item.customization && (
+                            <p className="cart-item-customization">
+                              {item.customization.ingredients?.length > 0 && (
+                                <>🥗 {item.customization.ingredients.join(', ')}<br /></>
+                              )}
+                              {item.customization.sauces?.length > 0 && (
+                                <>🧂 {item.customization.sauces.join(', ')}</>
+                              )}
+                            </p>
+                          )}
+                          <p className="cart-item-price">{item.price.toFixed(2)}€ × {item.quantity}</p>
+                        </div>
+                        <div className="cart-item-controls">
+                          <div className="quantity-controls-inline">
+                            <button
+                              onClick={() => updateQuantity(item.cartKey, item.quantity - 1)}
+                              className="quantity-btn-small"
+                            >
+                              −
+                            </button>
+                            <span className="quantity-value-small">{item.quantity}</span>
+                            <button
+                              onClick={() => updateQuantity(item.cartKey, item.quantity + 1)}
+                              className="quantity-btn-small"
+                            >
+                              +
+                            </button>
+                          </div>
+                          <p className="cart-item-subtotal">{(item.price * item.quantity).toFixed(2)}€</p>
+                        </div>
                       </div>
-                      <p className="cart-item-subtotal">{(item.price * item.quantity).toFixed(2)}€</p>
+                    ))}
+                  </div>
+
+                  <div className="cart-summary">
+                    <div className="summary-row">
+                      <span>Sous-total</span>
+                      <span>{getSubtotal().toFixed(2)}€</span>
+                    </div>
+                    {orderType === 'DELIVERY' && (
+                      <div className="summary-row">
+                        <span>Livraison</span>
+                        <span>{getDeliveryFee().toFixed(2)}€</span>
+                      </div>
+                    )}
+                    <div className="summary-row total-row">
+                      <span>Total</span>
+                      <span className="total-amount">{getTotalPrice().toFixed(2)}€</span>
                     </div>
                   </div>
-                ))}
-              </div>
-
-              <div className="cart-summary">
-                <div className="summary-row">
-                  <span>Sous-total</span>
-                  <span>{getSubtotal().toFixed(2)}€</span>
-                </div>
-                {orderType === 'delivery' && (
-                  <div className="summary-row">
-                    <span>Livraison</span>
-                    <span>{(menuData?.restaurant?.deliveryFee || 0).toFixed(2)}€</span>
-                  </div>
-                )}
-                <div className="summary-row total-row">
-                  <span>Total</span>
-                  <span className="total-amount">{getTotalPrice().toFixed(2)}€</span>
-                </div>
-              </div>
+                </>
+              )}
             </div>
 
-            <div className="modal-footer">
-              <button
-                onClick={() => { setShowCart(false); setShowCheckout(true); }}
-                className="checkout-button"
-              >
-                Passer la commande
-              </button>
-            </div>
+            {cart.length > 0 && (
+              <div className="modal-footer">
+                <button
+                  onClick={() => { setShowCart(false); setShowCheckout(true); }}
+                  className="checkout-button"
+                >
+                  Commander - {getTotalPrice().toFixed(2)}€
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -350,7 +697,7 @@ export default function MenuWebview() {
         <div className="modal-overlay" onClick={() => setShowCheckout(false)}>
           <div className="modal-content checkout-modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h2>Finaliser la commande</h2>
+              <h2>Finaliser</h2>
               <button onClick={() => setShowCheckout(false)} className="close-button">✕</button>
             </div>
 
@@ -370,23 +717,23 @@ export default function MenuWebview() {
                 <label className="checkout-label">Type de commande</label>
                 <div className="order-type-buttons">
                   <button
-                    onClick={() => setOrderType('delivery')}
-                    className={`order-type-button ${orderType === 'delivery' ? 'active' : ''}`}
+                    onClick={() => setOrderType('PICKUP')}
+                    className={`order-type-button ${orderType === 'PICKUP' ? 'active' : ''}`}
+                  >
+                    <span className="order-type-icon">🏃</span>
+                    <span className="order-type-text">À emporter</span>
+                  </button>
+                  <button
+                    onClick={() => setOrderType('DELIVERY')}
+                    className={`order-type-button ${orderType === 'DELIVERY' ? 'active' : ''}`}
                   >
                     <span className="order-type-icon">🚚</span>
                     <span className="order-type-text">Livraison</span>
                   </button>
-                  <button
-                    onClick={() => setOrderType('pickup')}
-                    className={`order-type-button ${orderType === 'pickup' ? 'active' : ''}`}
-                  >
-                    <span className="order-type-icon">🏪</span>
-                    <span className="order-type-text">À emporter</span>
-                  </button>
                 </div>
               </div>
 
-              {orderType === 'delivery' && (
+              {orderType === 'DELIVERY' && (
                 <div className="checkout-section">
                   <label className="checkout-label">Adresse de livraison</label>
                   <textarea
@@ -399,16 +746,66 @@ export default function MenuWebview() {
                 </div>
               )}
 
+              <div className="checkout-section">
+                <label className="checkout-label">Paiement</label>
+                <div className="payment-buttons">
+                  <button
+                    onClick={() => setPaymentMethod('CASH')}
+                    className={`payment-button ${paymentMethod === 'CASH' ? 'active' : ''}`}
+                  >
+                    <span className="payment-icon">💵</span>
+                    <span className="payment-text">Espèces</span>
+                  </button>
+                  <button
+                    onClick={() => setPaymentMethod('CARD')}
+                    className={`payment-button ${paymentMethod === 'CARD' ? 'active' : ''}`}
+                  >
+                    <span className="payment-icon">💳</span>
+                    <span className="payment-text">Carte</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="checkout-section">
+                <label className="checkout-label">Notes (optionnel)</label>
+                <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Instructions spéciales, allergies..."
+                  className="checkout-textarea"
+                  rows={2}
+                />
+              </div>
+
               <div className="checkout-summary-box">
                 <h3 className="summary-box-title">Récapitulatif</h3>
                 <div className="summary-items">
                   {cart.map(item => (
-                    <div key={item.id} className="summary-item">
-                      <span>{item.quantity}× {item.name}</span>
-                      <span>{(item.price * item.quantity).toFixed(2)}€</span>
+                    <div key={item.cartKey}>
+                      <div className="summary-item">
+                        <span>{item.quantity}× {item.name}</span>
+                        <span>{(item.price * item.quantity).toFixed(2)}€</span>
+                      </div>
+                      {item.customization && (
+                        <div className="summary-item-custom">
+                          {item.customization.ingredients?.length > 0 && (
+                            <>{item.customization.ingredients.join(', ')}</>
+                          )}
+                          {item.customization.ingredients?.length > 0 && item.customization.sauces?.length > 0 && ' • '}
+                          {item.customization.sauces?.length > 0 && (
+                            <>{item.customization.sauces.join(', ')}</>
+                          )}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
+                {orderType === 'DELIVERY' && (
+                  <div className="summary-item">
+                    <span>Livraison</span>
+                    <span>{getDeliveryFee().toFixed(2)}€</span>
+                  </div>
+                )}
                 <div className="summary-total">
                   <span>Total</span>
                   <span className="summary-total-amount">{getTotalPrice().toFixed(2)}€</span>
@@ -419,7 +816,7 @@ export default function MenuWebview() {
             <div className="modal-footer">
               <button
                 onClick={createOrder}
-                disabled={orderType === 'delivery' && !deliveryAddress}
+                disabled={orderType === 'DELIVERY' && !deliveryAddress}
                 className="confirm-button"
               >
                 Confirmer la commande
