@@ -314,7 +314,7 @@
   border: 1px solid var(--dashboard-border);
   display: flex;
   align-items: center;
-  justify-center;
+  justify-content: center;
   cursor: pointer;
   transition: all var(--dashboard-transition-base);
   flex-shrink: 0;
