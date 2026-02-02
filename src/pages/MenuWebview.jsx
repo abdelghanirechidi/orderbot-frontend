@@ -66,6 +66,17 @@ export default function MenuWebview() {
       if (response.data.categories?.length > 0) {
         setActiveCategory(response.data.categories[0].id);
       }
+
+      // Set default order type based on restaurant settings
+      const restaurant = response.data.restaurant;
+      if (restaurant.enablePickup !== false) {
+        setOrderType('PICKUP');
+      } else if (restaurant.enableDelivery !== false) {
+        setOrderType('DELIVERY');
+      } else if (restaurant.enableDineIn === true) {
+        setOrderType('DINE_IN');
+      }
+
       setLoading(false);
     } catch (err) {
       setError(err.response?.data?.error || err.message);
@@ -716,24 +727,37 @@ Merci pour votre commande!
               <div className="checkout-section">
                 <label className="checkout-label">Type de commande</label>
                 <div className="order-type-buttons">
-                  <button
-                    onClick={() => setOrderType('PICKUP')}
-                    className={`order-type-button ${orderType === 'PICKUP' ? 'active' : ''}`}
-                  >
-                    <span className="order-type-icon">🏃</span>
-                    <span className="order-type-text">À emporter</span>
-                  </button>
-                  <button
-                    onClick={() => setOrderType('DELIVERY')}
-                    className={`order-type-button ${orderType === 'DELIVERY' ? 'active' : ''}`}
-                  >
-                    <span className="order-type-icon">🚚</span>
-                    <span className="order-type-text">Livraison</span>
-                  </button>
+                  {menuData.restaurant.enablePickup !== false && (
+                    <button
+                      onClick={() => setOrderType('PICKUP')}
+                      className={`order-type-button ${orderType === 'PICKUP' ? 'active' : ''}`}
+                    >
+                      <span className="order-type-icon">🏃</span>
+                      <span className="order-type-text">À emporter</span>
+                    </button>
+                  )}
+                  {menuData.restaurant.enableDelivery !== false && (
+                    <button
+                      onClick={() => setOrderType('DELIVERY')}
+                      className={`order-type-button ${orderType === 'DELIVERY' ? 'active' : ''}`}
+                    >
+                      <span className="order-type-icon">🚚</span>
+                      <span className="order-type-text">Livraison</span>
+                    </button>
+                  )}
+                  {menuData.restaurant.enableDineIn === true && (
+                    <button
+                      onClick={() => setOrderType('DINE_IN')}
+                      className={`order-type-button ${orderType === 'DINE_IN' ? 'active' : ''}`}
+                    >
+                      <span className="order-type-icon">🍽️</span>
+                      <span className="order-type-text">Sur place</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
-              {orderType === 'DELIVERY' && (
+              {orderType === 'DELIVERY' && menuData.restaurant.enableDelivery !== false && (
                 <div className="checkout-section">
                   <label className="checkout-label">Adresse de livraison</label>
                   <textarea
