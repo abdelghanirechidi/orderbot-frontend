@@ -46,6 +46,7 @@ import * as settingsApi from '../api/settings';
 import * as stripeApi from '../api/stripe';
 import * as userApi from '../api/user';
 import * as catalogApi from '../api/catalog';
+import * as antiSpamApi from '../api/antiSpam';
 import { languages, changeLanguage } from '../i18n';
 import { cn } from '../utils/cn';
 
@@ -102,6 +103,7 @@ const SETTINGS_CATEGORIES = [
   { id: 'hours', label: 'Horaires', icon: Clock, description: 'Horaires d\'ouverture' },
   { id: 'orders', label: 'Commandes', icon: ShoppingBag, description: 'WhatsApp et intégrations' },
   { id: 'notifications', label: 'Notifications', icon: Bell, description: 'Alertes et sons' },
+  { id: 'security', label: 'Sécurité', icon: ShieldCheck, description: 'Anti-spam et blocages' },
   { id: 'account', label: 'Compte', icon: User, description: 'Sécurité et abonnement' },
 ];
 
@@ -155,6 +157,11 @@ const SettingsPage = () => {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState('');
 
+  // Blocked phones state (anti-spam)
+  const [blockedPhones, setBlockedPhones] = useState([]);
+  const [blockedPhonesLoading, setBlockedPhonesLoading] = useState(false);
+  const [unblockingPhone, setUnblockingPhone] = useState(null);
+
   // Email verification visibility (auto-collapse after 3 minutes)
   const [emailSectionExpanded, setEmailSectionExpanded] = useState(() => {
     const dismissedAt = sessionStorage.getItem('email_verification_dismissed');
@@ -204,6 +211,13 @@ const SettingsPage = () => {
       setTimeout(() => setPaymentStatus(null), 5000);
     }
   }, []);
+
+  // Load blocked phones when security tab is opened
+  useEffect(() => {
+    if (activeCategory === 'security') {
+      fetchBlockedPhones();
+    }
+  }, [activeCategory]);
 
   // Auto-collapse email verification after 3 minutes if not verified
   useEffect(() => {
@@ -324,6 +338,35 @@ const SettingsPage = () => {
       console.error('Failed to fetch settings:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Fetch blocked phones
+  const fetchBlockedPhones = async () => {
+    setBlockedPhonesLoading(true);
+    try {
+      const data = await antiSpamApi.getBlockedPhones();
+      setBlockedPhones(data.blockedPhones || []);
+    } catch (error) {
+      console.error('Failed to fetch blocked phones:', error);
+    } finally {
+      setBlockedPhonesLoading(false);
+    }
+  };
+
+  // Unblock a phone
+  const handleUnblockPhone = async (phone) => {
+    setUnblockingPhone(phone);
+    try {
+      await antiSpamApi.unblockPhone(phone);
+      // Refresh the list
+      await fetchBlockedPhones();
+      alert(`✅ Numéro ${phone} débloqué avec succès`);
+    } catch (error) {
+      console.error('Failed to unblock phone:', error);
+      alert(`❌ Erreur lors du déblocage de ${phone}`);
+    } finally {
+      setUnblockingPhone(null);
     }
   };
 
@@ -1207,6 +1250,100 @@ const SettingsPage = () => {
                     )}
                   </button>
                 ))}
+              </div>
+            </SettingSection>
+          </>
+        );
+
+      case 'security':
+        return (
+          <>
+            {/* Blocked Phones (Anti-Spam) */}
+            <SettingSection
+              icon={ShieldCheck}
+              title="Numéros bloqués temporairement"
+              description="Gestion des numéros bloqués par le système anti-spam"
+            >
+              <div className="space-y-4">
+                <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                  <div className="flex items-start gap-3">
+                    <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
+                        Protection anti-spam automatique
+                      </p>
+                      <p className="text-xs text-amber-600/80 dark:text-amber-400/80 mt-1">
+                        Les numéros qui envoient trop de messages sont temporairement bloqués. Vous pouvez les débloquer manuellement si nécessaire.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {blockedPhonesLoading ? (
+                  <div className="flex items-center justify-center p-8">
+                    <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                  </div>
+                ) : blockedPhones.length === 0 ? (
+                  <div className="text-center p-8 rounded-xl bg-muted/30">
+                    <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto mb-3" />
+                    <p className="text-sm text-muted-foreground">
+                      Aucun numéro bloqué actuellement
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {blockedPhones.map((blocked) => {
+                      const expiresIn = Math.floor(blocked.expiresIn / 60); // Convert to minutes
+                      const isUnblocking = unblockingPhone === blocked.phone;
+
+                      return (
+                        <div
+                          key={blocked.phone}
+                          className="flex items-center justify-between p-4 rounded-xl bg-red-500/10 border border-red-500/20"
+                        >
+                          <div className="flex-1">
+                            <p className="font-medium font-mono">{blocked.phone}</p>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              Raison: {blocked.reason}
+                            </p>
+                            <p className="text-xs text-red-600 dark:text-red-400 mt-1">
+                              Expire dans {expiresIn} minute{expiresIn > 1 ? 's' : ''}
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleUnblockPhone(blocked.phone)}
+                            disabled={isUnblocking}
+                            className="ml-4"
+                          >
+                            {isUnblocking ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <>
+                                <CheckCircle2 className="w-4 h-4 mr-2" />
+                                Débloquer
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={fetchBlockedPhones}
+                  disabled={blockedPhonesLoading}
+                  className="w-full"
+                >
+                  <RefreshCw className={cn("w-4 h-4 mr-2", blockedPhonesLoading && "animate-spin")} />
+                  Actualiser
+                </Button>
               </div>
             </SettingSection>
           </>
