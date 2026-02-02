@@ -21,14 +21,14 @@
   --login-secondary: #ef4444;
   --login-secondary-dark: #dc2626;
 
-  /* Neutral Colors */
-  --login-bg-light: #fafafa;
-  --login-bg-white: #ffffff;
-  --login-text-dark: #171717;
-  --login-text-gray: #737373;
-  --login-text-light: #a3a3a3;
-  --login-border: #e5e5e5;
-  --login-border-light: #f5f5f5;
+  /* Neutral Colors - Dark Mode Forced */
+  --login-bg-dark: #0f172a;
+  --login-bg-card: #1e293b;
+  --login-text-white: #f1f5f9;
+  --login-text-muted: #94a3b8;
+  --login-text-light: #cbd5e1;
+  --login-border: rgba(255, 255, 255, 0.1);
+  --login-border-light: rgba(255, 255, 255, 0.05);
 
   /* Shadows */
   --login-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
@@ -63,7 +63,7 @@
   min-height: 100vh;
   display: flex;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  background: var(--login-bg-light);
+  background: var(--login-bg-dark);
   overflow: hidden;
 }
 
@@ -282,7 +282,7 @@
   justify-content: center;
   padding: 1rem;
   position: relative;
-  background: var(--login-bg-light);
+  background: var(--login-bg-dark);
   overflow-y: auto;
 }
 
@@ -343,7 +343,7 @@
   font-family: 'Outfit', sans-serif;
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--login-text-dark);
+  color: var(--login-text-white);
   letter-spacing: -0.02em;
 }
 
@@ -357,13 +357,13 @@
   font-family: 'Outfit', sans-serif;
   font-size: 2rem;
   font-weight: 800;
-  color: var(--login-text-dark);
+  color: var(--login-text-white);
   margin-bottom: 0.5rem;
   letter-spacing: -0.03em;
 }
 
 .login-form-subtitle {
-  color: var(--login-text-gray);
+  color: var(--login-text-muted);
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -386,11 +386,11 @@
 .login-plan-label {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--login-text-dark);
+  color: var(--login-text-white);
 }
 
 .login-plan-label-hint {
-  color: var(--login-text-gray);
+  color: var(--login-text-muted);
   font-weight: 400;
   margin-left: 0.25rem;
   display: block;
@@ -451,7 +451,7 @@
 .login-plan-header svg {
   width: 1rem;
   height: 1rem;
-  color: var(--login-text-gray);
+  color: var(--login-text-muted);
   transition: color var(--login-transition-fast);
 }
 
@@ -463,29 +463,29 @@
   font-family: 'Outfit', sans-serif;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--login-text-gray);
+  color: var(--login-text-muted);
   transition: color var(--login-transition-fast);
 }
 
 .login-plan-card.active .login-plan-name {
-  color: var(--login-text-dark);
+  color: var(--login-text-white);
 }
 
 .login-plan-price {
   font-size: 1.125rem;
   font-weight: 700;
-  color: var(--login-text-dark);
+  color: var(--login-text-white);
 }
 
 .login-plan-price-unit {
   font-size: 0.75rem;
-  color: var(--login-text-gray);
+  color: var(--login-text-muted);
   font-weight: 400;
 }
 
 .login-plan-description {
   font-size: 0.75rem;
-  color: var(--login-text-gray);
+  color: var(--login-text-muted);
   margin-top: 0.25rem;
   display: none;
 }
@@ -538,7 +538,7 @@
 .login-input-label {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--login-text-dark);
+  color: var(--login-text-white);
 }
 
 .login-input-wrapper {
@@ -562,7 +562,7 @@
   height: 2.75rem;
   padding: 0 0.75rem 0 2.5rem;
   font-size: 0.9375rem;
-  color: var(--login-text-dark);
+  color: var(--login-text-white);
   background: var(--login-bg-light);
   border: 2px solid transparent;
   border-radius: var(--login-radius-md);
@@ -656,7 +656,7 @@
 
 .login-remember label {
   font-size: 0.875rem;
-  color: var(--login-text-gray);
+  color: var(--login-text-muted);
   cursor: pointer;
   user-select: none;
 }
@@ -775,7 +775,7 @@
 .login-toggle {
   text-align: center;
   font-size: 0.875rem;
-  color: var(--login-text-gray);
+  color: var(--login-text-muted);
   animation: fadeIn 0.6s ease-out 0.55s backwards;
 }
 
