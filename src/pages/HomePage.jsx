@@ -222,19 +222,23 @@ const HomePage = () => {
         <div className="max-w-4xl mx-auto">
           <div className="relative rounded-xl sm:rounded-2xl overflow-hidden bg-black shadow-2xl shadow-orange-500/10 border border-white/10">
             <video
-              className="w-full aspect-video"
+              className="w-full aspect-video object-cover"
               controls
-              poster="/demo-poster.jpg"
+              preload="metadata"
+              playsInline
+              webkit-playsinline="true"
               onPlay={() => setIsPlaying(true)}
               onPause={() => setIsPlaying(false)}
+              onEnded={() => setIsPlaying(false)}
+              style={{ backgroundColor: '#000' }}
             >
               <source src="/demo.mp4" type="video/mp4" />
               Votre navigateur ne supporte pas la lecture vidéo.
             </video>
             {!isPlaying && (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/40 pointer-events-none">
-                <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-orange-500 flex items-center justify-center animate-pulse">
-                  <Play className="w-6 h-6 sm:w-8 sm:h-8 text-white ml-0.5 sm:ml-1" />
+              <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm pointer-events-none transition-opacity duration-300">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center shadow-2xl shadow-orange-500/50 animate-pulse">
+                  <Play className="w-7 h-7 sm:w-9 sm:h-9 text-white ml-1" fill="white" />
                 </div>
               </div>
             )}

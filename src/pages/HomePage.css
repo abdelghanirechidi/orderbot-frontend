@@ -386,6 +386,23 @@
   background: var(--home-bg-darker);
 }
 
+/* Video Performance Optimizations */
+video {
+  /* Hardware acceleration */
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  will-change: transform;
+
+  /* Smooth rendering */
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+
+  /* Prevent layout shift */
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
 .home-video__overlay {
   position: absolute;
   inset: 0;
