@@ -553,7 +553,7 @@
   height: 2.25rem;
   display: flex;
   align-items: center;
-  justify-center;
+  justify-content: center;
   border-radius: var(--dashboard-radius-md);
   font-size: 0.875rem;
   font-weight: 700;
