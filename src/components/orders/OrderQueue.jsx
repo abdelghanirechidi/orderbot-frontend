@@ -279,11 +279,9 @@ const OrderQueue = ({ orders = [], onOrderClick, onStatusChange }) => {
     return groups;
   }, [orders]);
 
-  // Compter les commandes actives
+  // Compter les commandes actives (déjà filtrées par le parent)
   const activeCount = useMemo(() => {
-    return orders.filter(
-      (o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED'
-    ).length;
+    return orders.length;
   }, [orders]);
 
   // Gérer le drag start global

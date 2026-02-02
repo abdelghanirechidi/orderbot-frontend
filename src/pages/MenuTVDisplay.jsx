@@ -164,9 +164,12 @@ const LiveClock = () => {
 
 const MenuTVDisplay = () => {
   const navigate = useNavigate();
-  const { restaurant } = useAuthStore();
+  const { restaurant: authRestaurant } = useAuthStore();
   const { items, categories, setItems, setCategories } = useMenuStore();
   const { settings, setSettings } = useSettingsStore();
+
+  // Use restaurant from settings if available (includes logoUrl), fallback to authStore
+  const restaurant = settings?.restaurant || authRestaurant;
 
   const [currentCategoryIndex, setCurrentCategoryIndex] = useState(0);
   const [isVisible, setIsVisible] = useState(true);
