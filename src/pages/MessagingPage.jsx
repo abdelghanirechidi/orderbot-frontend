@@ -284,6 +284,9 @@ const MessagingPage = () => {
       setError(null);
       resetUnread();
     } catch (err) {
+      console.error('Error fetching conversation:', err);
+      console.error('Error response:', err.response?.data);
+      console.error('Error status:', err.response?.status);
       setError('Impossible de charger la conversation');
     } finally {
       setLoading(false);
