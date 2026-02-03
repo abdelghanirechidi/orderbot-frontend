@@ -7,9 +7,21 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000/api').replace('/api', '');
 
 export default function MenuWebview() {
-  const { restaurantId } = useParams();
+  const { restaurantId: restaurantIdParam } = useParams();
   const [searchParams] = useSearchParams();
-  const phone = searchParams.get('phone');
+
+  // Parse combined parameter: "phone_restaurantId" format
+  // Fallback to query param for backwards compatibility
+  let phone = searchParams.get('phone');
+  let restaurantId = restaurantIdParam;
+
+  if (restaurantIdParam && restaurantIdParam.includes('_')) {
+    const parts = restaurantIdParam.split('_');
+    if (parts.length === 2) {
+      phone = parts[0];
+      restaurantId = parts[1];
+    }
+  }
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
