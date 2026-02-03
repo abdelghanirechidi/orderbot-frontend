@@ -21,6 +21,7 @@ import { getOrders, updateOrderStatus } from '../api/orders';
 import useOrdersStore from '../stores/ordersStore';
 import useAuthStore from '../stores/authStore';
 import { io } from 'socket.io-client';
+import toast, { Toaster } from 'react-hot-toast';
 
 const WS_URL = import.meta.env.VITE_WS_URL || 'http://localhost:3000';
 
@@ -453,7 +454,10 @@ const CookModePage = () => {
   const handleStatusChange = async (orderId, newStatus) => {
     // Find the order to get its current status
     const order = orders.find(o => o.id === orderId);
-    if (!order) return;
+    if (!order) {
+      toast.error('Commande introuvable');
+      return;
+    }
 
     const previousStatus = order.status;
 
@@ -470,8 +474,15 @@ const CookModePage = () => {
         orderNumber: order.orderNumber,
         newStatus
       });
+
+      // Show success feedback
+      toast.success(`Commande #${order.customerCode || order.orderNumber.slice(-6)} mise à jour !`);
     } catch (error) {
       console.error('Failed to update order status:', error);
+      toast.error(`Erreur: ${error.response?.data?.error || error.message || 'Impossible de mettre à jour la commande'}`);
+
+      // Revert optimistic update if it was made
+      updateOrderInStore(orderId, { status: previousStatus });
     } finally {
       setUpdatingOrders((prev) => {
         const next = new Set(prev);
@@ -530,6 +541,31 @@ const CookModePage = () => {
 
   return (
     <div className="fixed inset-0 bg-zinc-950 text-white overflow-hidden flex flex-col">
+      {/* Toast Notifications */}
+      <Toaster
+        position="top-center"
+        toastOptions={{
+          duration: 3000,
+          style: {
+            background: '#18181b',
+            color: '#fff',
+            border: '1px solid #27272a',
+          },
+          success: {
+            iconTheme: {
+              primary: '#10b981',
+              secondary: '#fff',
+            },
+          },
+          error: {
+            iconTheme: {
+              primary: '#ef4444',
+              secondary: '#fff',
+            },
+          },
+        }}
+      />
+
       {/* Notification Sound */}
       <audio ref={audioRef} preload="auto">
         <source src="/sounds/notification.mp3" type="audio/mpeg" />
