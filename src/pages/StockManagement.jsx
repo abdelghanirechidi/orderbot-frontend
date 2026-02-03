@@ -26,6 +26,7 @@ const StockPage = () => {
   const [selectedStock, setSelectedStock] = useState(null);
   const [showConfigModal, setShowConfigModal] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showAllSuggestions, setShowAllSuggestions] = useState(false);
 
   useEffect(() => {
     fetchStocks();
@@ -242,21 +243,21 @@ const StockPage = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {suggestedStocks.slice(0, 6).map((stock) => (
+            {suggestedStocks.slice(0, showAllSuggestions ? undefined : 6).map((stock) => (
               <div
                 key={stock.id}
-                className="p-4 bg-gradient-to-br from-amber-50 to-amber-100/50 border border-amber-200 rounded-xl hover:shadow-md transition-shadow"
+                className="p-4 bg-gradient-to-br from-amber-200 to-orange-200 border border-amber-400 rounded-xl hover:shadow-md transition-shadow"
               >
                 <div className="flex items-start justify-between mb-2">
                   <div>
-                    <h3 className="font-semibold">{stock.ingredientName}</h3>
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <h3 className="font-semibold text-gray-900">{stock.ingredientName}</h3>
+                    <p className="text-xs text-gray-700 mt-1">
                       Utilisé dans {stock.usageCount} article{stock.usageCount > 1 ? 's' : ''}
                     </p>
                   </div>
                   <button
                     onClick={() => handleConfigureStock(stock)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 text-white text-sm rounded-lg hover:bg-amber-600 transition-colors"
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 text-white text-sm rounded-lg hover:bg-amber-700 transition-colors shadow-sm"
                   >
                     <Settings2 className="w-3.5 h-3.5" />
                     Configurer
@@ -267,9 +268,14 @@ const StockPage = () => {
           </div>
 
           {suggestedStocks.length > 6 && (
-            <p className="text-sm text-muted-foreground text-center">
-              +{suggestedStocks.length - 6} autres suggestions
-            </p>
+            <button
+              onClick={() => setShowAllSuggestions(!showAllSuggestions)}
+              className="w-full py-2.5 text-sm text-amber-700 font-medium bg-amber-100 hover:bg-amber-200 rounded-xl border border-amber-300 transition-colors"
+            >
+              {showAllSuggestions
+                ? 'Masquer les suggestions'
+                : `+${suggestedStocks.length - 6} autres suggestions`}
+            </button>
           )}
         </div>
       )}
