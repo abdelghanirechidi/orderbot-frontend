@@ -671,7 +671,7 @@ const CookModePage = () => {
               key={tab.id}
               onClick={() => setMobileTab(tab.id)}
               className={`
-                flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl
+                flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl
                 font-semibold text-sm transition-all duration-200 touch-target
                 ${mobileTab === tab.id
                   ? `${tab.config.color} text-white shadow-lg`
