@@ -173,13 +173,13 @@ const OrderCard = ({ order, onStatusChange, isUpdating, onDragStart, onDragEnd, 
           <span className="text-lg sm:text-2xl font-black text-white tracking-tight shrink-0">
             #{order.orderNumber}
           </span>
-          <div className={`flex items-center gap-1 ${deliveryConfig.color} bg-black/20 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full`}>
+          <div className={`flex items-center gap-1 ${deliveryConfig.color} bg-black/20 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full`}>
             <DeliveryIcon size={14} className="sm:w-4 sm:h-4" />
             <span className="text-[10px] sm:text-xs font-semibold hidden sm:inline">{deliveryConfig.label}</span>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <div className="bg-black/30 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full flex items-center gap-1">
+          <div className="bg-black/30 px-3 sm:px-4 py-0.5 sm:py-1 rounded-full flex items-center gap-1.5">
             <Clock size={12} className="sm:w-3.5 sm:h-3.5 text-white/80" />
             <span className={`text-xs sm:text-sm font-bold ${
               urgency === 'critical' ? 'text-red-300' :
@@ -681,7 +681,7 @@ const CookModePage = () => {
             >
               <span className="truncate">{tab.label}</span>
               <span className={`
-                min-w-[20px] h-5 px-1.5 rounded-full text-xs font-bold
+                min-w-[24px] h-5 px-2 rounded-full text-xs font-bold
                 flex items-center justify-center
                 ${mobileTab === tab.id ? 'bg-white/20' : 'bg-zinc-700'}
               `}>
