@@ -12,12 +12,14 @@ import {
   ImageIcon,
   Sparkles,
   CheckCircle2,
+  Archive,
 } from 'lucide-react';
 import * as messagingApi from '../api/messaging';
 import useAuthStore from '../stores/authStore';
 import useMessagingStore from '../stores/messagingStore';
 import { cn } from '../utils/cn';
 import { io } from 'socket.io-client';
+import ArchivedConversations from '../components/messaging/ArchivedConversations';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const WS_URL = API_URL.replace('/api', '');
@@ -155,6 +157,8 @@ const MessagingPage = () => {
   const [isConnected, setIsConnected] = useState(false);
   const [closedNotification, setClosedNotification] = useState(null);
   const [lightboxImage, setLightboxImage] = useState(null);
+  const [showArchives, setShowArchives] = useState(false);
+  const [archivedCount, setArchivedCount] = useState(0);
   const messagesEndRef = useRef(null);
   const messagesContainerRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -265,6 +269,7 @@ const MessagingPage = () => {
   // Fetch conversation on mount
   useEffect(() => {
     fetchConversation();
+    fetchArchivedCount();
   }, []);
 
   useEffect(() => {
@@ -282,6 +287,15 @@ const MessagingPage = () => {
       setError('Impossible de charger la conversation');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchArchivedCount = async () => {
+    try {
+      const conversations = await messagingApi.getArchivedConversations();
+      setArchivedCount(conversations?.length || 0);
+    } catch (err) {
+      console.error('Failed to fetch archived count:', err);
     }
   };
 
@@ -433,6 +447,17 @@ const MessagingPage = () => {
         </div>
 
         {/* Actions */}
+        <button
+          onClick={() => setShowArchives(true)}
+          className="relative p-2 sm:p-2.5 rounded-lg sm:rounded-xl hover:bg-muted/50 transition-colors"
+        >
+          <Archive className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-muted-foreground" />
+          {archivedCount > 0 && (
+            <span className="absolute -top-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 bg-primary text-primary-foreground text-[10px] sm:text-xs font-bold rounded-full flex items-center justify-center">
+              {archivedCount}
+            </span>
+          )}
+        </button>
         <button
           onClick={fetchConversation}
           className="p-2 sm:p-2.5 rounded-lg sm:rounded-xl hover:bg-muted/50 transition-colors"
@@ -650,6 +675,35 @@ const MessagingPage = () => {
 
       {/* Image lightbox */}
       <ImageLightbox src={lightboxImage} onClose={() => setLightboxImage(null)} />
+
+      {/* Archives modal */}
+      {showArchives && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-in fade-in">
+          <div className="relative w-full h-full sm:h-[90vh] sm:max-w-3xl sm:rounded-2xl bg-background shadow-2xl overflow-hidden animate-in slide-in-from-bottom sm:slide-in-from-bottom-4">
+            {/* Header */}
+            <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 bg-card/80 backdrop-blur-xl border-b border-border/50">
+              <div className="flex items-center gap-2">
+                <Archive className="w-5 h-5 text-primary" />
+                <h2 className="text-lg font-semibold">Archives</h2>
+              </div>
+              <button
+                onClick={() => {
+                  setShowArchives(false);
+                  fetchArchivedCount(); // Refresh count when closing
+                }}
+                className="p-2 rounded-lg hover:bg-muted/50 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Content */}
+            <div className="h-[calc(100%-60px)] overflow-y-auto">
+              <ArchivedConversations onClose={() => setShowArchives(false)} />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
