@@ -16,7 +16,6 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const DocumentationPage = lazy(() => import('./pages/DocumentationPage'));
 const MessagingPage = lazy(() => import('./pages/MessagingPage'));
 const MenuTVDisplay = lazy(() => import('./pages/MenuTVDisplay'));
-const StockManagement = lazy(() => import('./pages/StockManagement'));
 const CookModePage = lazy(() => import('./pages/CookModePage'));
 const MenuWebview = lazy(() => import('./pages/MenuWebview'));
 
@@ -206,14 +205,6 @@ const router = createBrowserRouter([
         element: (
           <Suspense fallback={<PageLoader />}>
             <MessagingPage />
-          </Suspense>
-        ),
-      },
-      {
-        path: 'stock',
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <StockManagement />
           </Suspense>
         ),
       },

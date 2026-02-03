@@ -5,8 +5,6 @@ import {
   X,
   ChefHat,
   Plus,
-  Trash2,
-  GripVertical,
 } from 'lucide-react';
 import {
   Dialog,
@@ -19,8 +17,6 @@ import { Input } from '../ui/input';
 import LoadingSpinner from '../common/LoadingSpinner';
 import { capitalize } from '../../utils/formatters';
 import { cn } from '../../utils/cn';
-import * as stockApi from '../../api/stock';
-import * as menuApi from '../../api/menu';
 
 // Sauces communes prédéfinies
 const COMMON_SAUCES = [
@@ -70,11 +66,6 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
   const [customSauce, setCustomSauce] = useState('');
   const [error, setError] = useState(null);
 
-  // Stock ingredients (recipe)
-  const [availableStocks, setAvailableStocks] = useState([]);
-  const [recipeIngredients, setRecipeIngredients] = useState([]); // [{ stockId, quantityUsed }]
-  const [loadingStocks, setLoadingStocks] = useState(false);
-
   // Reset form when modal opens or editItem changes
   useEffect(() => {
     if (open) {
@@ -109,45 +100,7 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
       setError(null);
       setCustomIngredient('');
       setCustomSauce('');
-      setRecipeIngredients([]);
     }
-  }, [open, editItem]);
-
-  // Load stocks and recipe ingredients
-  useEffect(() => {
-    const loadData = async () => {
-      if (!open) return;
-
-      try {
-        setLoadingStocks(true);
-        // Load available stocks
-        const stocks = await stockApi.getStocks();
-        const allStocks = [
-          ...(stocks.configured || []),
-          ...(stocks.suggested || [])
-        ];
-        setAvailableStocks(allStocks.filter(s => s.isConfigured));
-
-        // Load recipe ingredients if editing
-        if (editItem?.id) {
-          const ingredients = await menuApi.getItemIngredients(editItem.id);
-          setRecipeIngredients(
-            ingredients.map(ing => ({
-              stockId: ing.stockId,
-              quantityUsed: ing.quantityUsed,
-              ingredientName: ing.stock.ingredientName,
-              unit: ing.stock.unit,
-            }))
-          );
-        }
-      } catch (error) {
-        console.error('Error loading stocks:', error);
-      } finally {
-        setLoadingStocks(false);
-      }
-    };
-
-    loadData();
   }, [open, editItem]);
 
   const handleChange = (e) => {
@@ -215,34 +168,6 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
     }
   };
 
-  // Recipe ingredients handlers
-  const handleAddRecipeIngredient = (stock) => {
-    if (recipeIngredients.find(ing => ing.stockId === stock.id)) {
-      return; // Already added
-    }
-    setRecipeIngredients([
-      ...recipeIngredients,
-      {
-        stockId: stock.id,
-        ingredientName: stock.ingredientName,
-        unit: stock.unit,
-        quantityUsed: 0,
-      },
-    ]);
-  };
-
-  const handleRemoveRecipeIngredient = (stockId) => {
-    setRecipeIngredients(recipeIngredients.filter(ing => ing.stockId !== stockId));
-  };
-
-  const handleUpdateQuantity = (stockId, quantity) => {
-    setRecipeIngredients(
-      recipeIngredients.map(ing =>
-        ing.stockId === stockId ? { ...ing, quantityUsed: quantity } : ing
-      )
-    );
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
@@ -265,28 +190,7 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
         submitData.sauces = selectedSauces;
       }
 
-      const result = await onSubmit(submitData, isEditing ? editItem.id : null);
-
-      // Save recipe ingredients
-      if (recipeIngredients.length > 0) {
-        const itemId = isEditing ? editItem.id : result?.id;
-        if (itemId) {
-          try {
-            await menuApi.updateItemIngredients(
-              itemId,
-              recipeIngredients.map(ing => ({
-                stockId: ing.stockId,
-                quantityUsed: parseFloat(ing.quantityUsed),
-              }))
-            );
-          } catch (ingredientError) {
-            console.error('Error saving ingredients:', ingredientError);
-            // Don't fail the whole operation, just log it
-            // Migration might not be applied yet on Railway
-            alert('Plat sauvegardé, mais impossible de sauvegarder les ingrédients. Réessayez en éditant le plat.');
-          }
-        }
-      }
+      await onSubmit(submitData, isEditing ? editItem.id : null);
 
       onClose();
     } catch (err) {
@@ -576,92 +480,6 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
               </p>
             </div>
           )}
-
-          {/* Recipe ingredients (stock management) */}
-          <div className="space-y-3 pt-4 border-t">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-semibold flex items-center gap-2">
-                  <ChefHat className="w-4 h-4" />
-                  Ingrédients (Gestion du stock)
-                </h3>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Définir les ingrédients utilisés pour déduire automatiquement du stock lors des commandes
-                </p>
-              </div>
-            </div>
-
-            {loadingStocks ? (
-              <div className="flex justify-center py-4">
-                <LoadingSpinner size="sm" />
-              </div>
-            ) : (
-              <>
-                {/* Selected ingredients */}
-                {recipeIngredients.length > 0 && (
-                  <div className="space-y-2">
-                    {recipeIngredients.map((ingredient) => (
-                      <div
-                        key={ingredient.stockId}
-                        className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg"
-                      >
-                        <div className="flex-1">
-                          <p className="text-sm font-medium">{ingredient.ingredientName}</p>
-                        </div>
-                        <Input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          value={ingredient.quantityUsed}
-                          onChange={(e) => handleUpdateQuantity(ingredient.stockId, e.target.value)}
-                          className="w-24 h-8 text-sm"
-                          placeholder="0"
-                        />
-                        <span className="text-sm text-muted-foreground w-16">{ingredient.unit}</span>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleRemoveRecipeIngredient(ingredient.stockId)}
-                          className="h-8 w-8 p-0"
-                        >
-                          <Trash2 className="w-4 h-4 text-destructive" />
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Available stocks to add */}
-                {availableStocks.length > 0 && (
-                  <div className="space-y-2">
-                    <p className="text-xs font-medium text-muted-foreground">Ajouter un ingrédient:</p>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {availableStocks
-                        .filter(stock => !recipeIngredients.find(ing => ing.stockId === stock.id))
-                        .map((stock) => (
-                          <button
-                            key={stock.id}
-                            type="button"
-                            onClick={() => handleAddRecipeIngredient(stock)}
-                            className="p-2 text-xs text-left bg-card border border-border rounded-lg hover:bg-muted transition-colors"
-                          >
-                            <p className="font-medium truncate">{stock.ingredientName}</p>
-                            <p className="text-muted-foreground">{stock.unit}</p>
-                          </button>
-                        ))}
-                    </div>
-                  </div>
-                )}
-
-                {availableStocks.length === 0 && (
-                  <p className="text-sm text-muted-foreground text-center py-4">
-                    Aucun stock configuré. Ajoutez des ingrédients dans la gestion de stock d'abord.
-                  </p>
-                )}
-              </>
-            )}
-          </div>
 
           {error && (
             <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-md">

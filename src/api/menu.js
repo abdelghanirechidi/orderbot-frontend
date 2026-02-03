@@ -59,19 +59,3 @@ export const deleteCategory = async (id) => {
   const response = await client.delete(`/menu/categories/${id}`);
   return response.data;
 };
-
-// Menu item ingredients (recipe)
-export const getItemIngredients = async (itemId) => {
-  const response = await client.get(`/menu/items/${itemId}/ingredients`);
-  return response.data.data?.ingredients || response.data;
-};
-
-export const updateItemIngredients = async (itemId, ingredients) => {
-  const response = await client.put(`/menu/items/${itemId}/ingredients`, { ingredients });
-  return response.data.data?.ingredients || response.data;
-};
-
-export const deleteItemIngredient = async (itemId, ingredientId) => {
-  const response = await client.delete(`/menu/items/${itemId}/ingredients/${ingredientId}`);
-  return response.data;
-};

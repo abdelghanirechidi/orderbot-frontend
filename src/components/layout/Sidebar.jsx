@@ -36,7 +36,6 @@ const Sidebar = () => {
     { name: t('nav.orders'), href: '/app/dashboard', icon: ClipboardList },
     { name: t('nav.menu'), href: '/app/menu', icon: UtensilsCrossed },
     { name: t('nav.stats'), href: '/app/stats', icon: BarChart3 },
-    { name: 'Stock', href: '/app/stock', icon: Package, badge: 'BETA' },
     { name: t('nav.settings'), href: '/app/settings', icon: Settings },
     { name: 'Support', href: '/app/messaging', icon: MessageCircle },
   ];
