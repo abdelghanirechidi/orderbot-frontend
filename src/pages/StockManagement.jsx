@@ -39,9 +39,15 @@ const StockPage = () => {
     try {
       setLoading(true);
       const data = await stockApi.getStocks();
-      setStocks(data);
+      // Backend returns {configured, suggested, total} - combine into single array
+      const allStocks = [
+        ...(data.configured || []),
+        ...(data.suggested || [])
+      ];
+      setStocks(allStocks);
     } catch (error) {
       console.error('Error fetching stocks:', error);
+      setStocks([]); // Ensure stocks is always an array on error
     } finally {
       setLoading(false);
     }
@@ -60,7 +66,7 @@ const StockPage = () => {
   };
 
   const filterStocks = () => {
-    let filtered = [...stocks];
+    let filtered = [...(Array.isArray(stocks) ? stocks : [])];
 
     if (searchQuery) {
       filtered = filtered.filter((stock) =>
