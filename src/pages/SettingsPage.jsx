@@ -48,6 +48,7 @@ import * as userApi from '../api/user';
 import * as antiSpamApi from '../api/antiSpam';
 import { languages, changeLanguage } from '../i18n';
 import { cn } from '../utils/cn';
+import { getImageUrl } from '../utils/imageUrl';
 
 const SettingSection = ({ icon: Icon, title, description, children, className }) => (
   <Card className={cn('overflow-hidden', className)}>
@@ -569,7 +570,7 @@ const SettingsPage = () => {
                     <div className="relative w-20 h-20 rounded-xl overflow-hidden bg-muted flex items-center justify-center border-2 border-dashed border-muted-foreground/30">
                       {formData.restaurant.logoUrl ? (
                         <img
-                          src={formData.restaurant.logoUrl}
+                          src={getImageUrl(formData.restaurant.logoUrl)}
                           alt="Logo"
                           className="w-full h-full object-cover"
                         />

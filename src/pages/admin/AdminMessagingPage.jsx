@@ -24,6 +24,7 @@ import useAdminStore from '../../stores/adminStore';
 import * as adminApi from '../../api/admin';
 import { formatRelativeTime } from '../../utils/formatters';
 import { cn } from '../../utils/cn';
+import { getImageUrl } from '../../utils/imageUrl';
 import { io } from 'socket.io-client';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
@@ -103,7 +104,7 @@ const ConversationItem = ({ conversation, isSelected, onClick, isOnline }) => {
       <div className="relative shrink-0">
         {logoUrl ? (
           <img
-            src={logoUrl}
+            src={getImageUrl(logoUrl)}
             alt={conversation.restaurant?.name}
             className={cn(
               'w-12 h-12 rounded-xl object-cover',
@@ -204,7 +205,7 @@ const MessageBubble = ({ message, isFromAdmin, restaurantName, restaurantLogo, f
           <div className="flex items-center gap-1.5 mb-1.5">
             {restaurantLogo ? (
               <img
-                src={restaurantLogo}
+                src={getImageUrl(restaurantLogo)}
                 alt={restaurantName}
                 className="w-4 h-4 rounded-full object-cover"
               />
@@ -720,7 +721,7 @@ const AdminMessagingPage = () => {
                     <div className="relative">
                       {selectedConversation.restaurant?.logoUrl ? (
                         <img
-                          src={selectedConversation.restaurant.logoUrl}
+                          src={getImageUrl(selectedConversation.restaurant.logoUrl)}
                           alt={selectedConversation.restaurant?.name}
                           className="w-11 h-11 rounded-xl object-cover shadow-lg shadow-primary/20"
                         />
@@ -838,7 +839,7 @@ const AdminMessagingPage = () => {
                             <div className="flex items-center gap-1.5 mb-1">
                               {selectedConversation.restaurant?.logoUrl ? (
                                 <img
-                                  src={selectedConversation.restaurant.logoUrl}
+                                  src={getImageUrl(selectedConversation.restaurant.logoUrl)}
                                   alt={selectedConversation.restaurant?.name}
                                   className="w-4 h-4 rounded-full object-cover"
                                 />

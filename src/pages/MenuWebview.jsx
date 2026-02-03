@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
+import { getImageUrl } from '../utils/imageUrl';
 import './MenuWebview.css';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
@@ -406,7 +407,7 @@ Merci pour votre commande!
       <header className="webview-header">
         <div className="header-content">
           {restaurant.logoUrl && (
-            <img src={restaurant.logoUrl} alt={restaurant.name} className="restaurant-logo" />
+            <img src={getImageUrl(restaurant.logoUrl)} alt={restaurant.name} className="restaurant-logo" />
           )}
           <div className="restaurant-info">
             <h1 className="restaurant-name">{restaurant.name}</h1>
@@ -481,7 +482,7 @@ Merci pour votre commande!
                       <div className="product-image-wrapper">
                         {item.imageUrl ? (
                           <img
-                            src={item.imageUrl}
+                            src={getImageUrl(item.imageUrl)}
                             alt={item.name}
                             className="product-image"
                             loading="lazy"
@@ -567,7 +568,7 @@ Merci pour votre commande!
             <div className="modal-body">
               <div className="compose-item-header">
                 {composeItem.imageUrl && (
-                  <img src={composeItem.imageUrl} alt={composeItem.name} className="compose-item-image" />
+                  <img src={getImageUrl(composeItem.imageUrl)} alt={composeItem.name} className="compose-item-image" />
                 )}
                 <div className="compose-item-info">
                   <h3 className="compose-item-name">{composeItem.name}</h3>
@@ -643,7 +644,7 @@ Merci pour votre commande!
                     {cart.map((item) => (
                       <div key={item.cartKey} className="cart-item">
                         {item.imageUrl && (
-                          <img src={item.imageUrl} alt={item.name} className="cart-item-image" />
+                          <img src={getImageUrl(item.imageUrl)} alt={item.name} className="cart-item-image" />
                         )}
                         <div className="cart-item-details">
                           <h4 className="cart-item-name">{item.name}</h4>

@@ -8,6 +8,7 @@ import * as menuApi from '../api/menu';
 import * as settingsApi from '../api/settings';
 import { formatPrice, capitalize } from '../utils/formatters';
 import { cn } from '../utils/cn';
+import { getImageUrl } from '../utils/imageUrl';
 
 // Animation pour les cartes de menu
 const MenuItemCard = ({ item, index, isVisible }) => {
@@ -28,7 +29,7 @@ const MenuItemCard = ({ item, index, isVisible }) => {
       {item.imageUrl && (
         <div className="relative h-48 overflow-hidden">
           <img
-            src={item.imageUrl}
+            src={getImageUrl(item.imageUrl)}
             alt={item.name}
             className={cn(
               'w-full h-full object-cover transition-all duration-700',
@@ -290,7 +291,7 @@ const MenuTVDisplay = () => {
           <div className="flex items-center gap-6">
             {restaurant?.logoUrl ? (
               <img
-                src={restaurant.logoUrl}
+                src={getImageUrl(restaurant.logoUrl)}
                 alt={restaurant.name}
                 className="w-20 h-20 rounded-2xl object-cover shadow-2xl shadow-black/50 ring-2 ring-white/20"
               />
