@@ -51,3 +51,17 @@ export const uploadImage = async (imageFile) => {
   });
   return response.data;
 };
+
+// Get archived conversations for current restaurant
+export const getArchivedConversations = async () => {
+  const response = await client.get('/messaging/archived');
+  return response.data;
+};
+
+// Download conversation as PDF
+export const downloadConversationPDF = async (conversationId) => {
+  const response = await client.get(`/messaging/conversation/${conversationId}/pdf`, {
+    responseType: 'blob',
+  });
+  return response.data;
+};
