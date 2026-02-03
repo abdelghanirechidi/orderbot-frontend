@@ -271,13 +271,20 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
       if (recipeIngredients.length > 0) {
         const itemId = isEditing ? editItem.id : result?.id;
         if (itemId) {
-          await menuApi.updateItemIngredients(
-            itemId,
-            recipeIngredients.map(ing => ({
-              stockId: ing.stockId,
-              quantityUsed: parseFloat(ing.quantityUsed),
-            }))
-          );
+          try {
+            await menuApi.updateItemIngredients(
+              itemId,
+              recipeIngredients.map(ing => ({
+                stockId: ing.stockId,
+                quantityUsed: parseFloat(ing.quantityUsed),
+              }))
+            );
+          } catch (ingredientError) {
+            console.error('Error saving ingredients:', ingredientError);
+            // Don't fail the whole operation, just log it
+            // Migration might not be applied yet on Railway
+            alert('Plat sauvegardé, mais impossible de sauvegarder les ingrédients. Réessayez en éditant le plat.');
+          }
         }
       }
 
