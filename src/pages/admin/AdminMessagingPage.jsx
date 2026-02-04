@@ -32,7 +32,7 @@ const WS_URL = API_URL.replace('/api', '');
 
 // Format badge count - max "9+"
 const formatBadgeCount = (count) => {
-  if (count <= 0) return null;
+  if (!count || count <= 0) return null;
   if (count > 9) return '9+';
   return count.toString();
 };
