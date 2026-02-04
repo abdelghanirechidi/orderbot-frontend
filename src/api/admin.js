@@ -168,6 +168,11 @@ export const updateConversationStatus = async (id, status) => {
   return response.data;
 };
 
+export const getArchivedConversations = async () => {
+  const response = await adminApi.get('/conversations/archived');
+  return response.data;
+};
+
 // ==================== WHATSAPP CONFIG ====================
 
 export const updateRestaurantWhatsApp = async (restaurantId, phoneNumberId, businessAccountId) => {

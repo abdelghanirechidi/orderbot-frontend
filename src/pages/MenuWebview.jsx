@@ -251,6 +251,16 @@ export default function MenuWebview() {
       return;
     }
 
+    if (!customerName.trim()) {
+      alert('Veuillez entrer votre prénom');
+      return;
+    }
+
+    if (orderType === 'DELIVERY' && !deliveryAddress.trim()) {
+      alert('Veuillez entrer votre adresse de livraison');
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -765,10 +775,11 @@ Merci pour votre commande!
 
             <div className="modal-body">
               <div className="checkout-section">
-                <label className="checkout-label">Votre nom</label>
+                <label className="checkout-label">Votre prénom <span style={{ color: '#ef4444' }}>*</span></label>
                 <input
                   type="text"
                   value={customerName}
+                  required
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="Ex: Jean Dupont"
                   className="checkout-input"
@@ -810,7 +821,7 @@ Merci pour votre commande!
 
               {orderType === 'DELIVERY' && menuData.restaurant.enableDelivery !== false && (
                 <div className="checkout-section">
-                  <label className="checkout-label">Adresse de livraison</label>
+                  <label className="checkout-label">Adresse de livraison <span style={{ color: '#ef4444' }}>*</span></label>
                   <textarea
                     value={deliveryAddress}
                     onChange={(e) => setDeliveryAddress(e.target.value)}
@@ -891,7 +902,7 @@ Merci pour votre commande!
             <div className="modal-footer">
               <button
                 onClick={createOrder}
-                disabled={isSubmitting || (orderType === 'DELIVERY' && !deliveryAddress)}
+                disabled={isSubmitting || !customerName.trim() || (orderType === 'DELIVERY' && !deliveryAddress.trim())}
                 className="confirm-button"
                 style={isSubmitting ? { opacity: 0.6 } : {}}
               >

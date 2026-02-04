@@ -60,7 +60,7 @@ const ArchivedConversations = ({ onClose }) => {
 
   const calculateTimeRemaining = (archivedAt) => {
     const archived = new Date(archivedAt);
-    const expiresAt = new Date(archived.getTime() + (7 * 24 * 60 * 60 * 1000)); // 7 days
+    const expiresAt = new Date(archived.getTime() + (14 * 24 * 60 * 60 * 1000)); // 14 days
     const now = new Date();
     const remaining = expiresAt - now;
 
@@ -115,7 +115,7 @@ const ArchivedConversations = ({ onClose }) => {
         </div>
         <h3 className="font-semibold text-lg mb-2">Aucune conversation archivée</h3>
         <p className="text-sm text-muted-foreground max-w-sm">
-          Les conversations résolues par le support sont automatiquement archivées pendant 7 jours avant suppression.
+          Les conversations résolues par le support sont automatiquement archivées pendant 14 jours avant suppression.
         </p>
       </div>
     );
@@ -127,7 +127,7 @@ const ArchivedConversations = ({ onClose }) => {
         <div>
           <h2 className="text-lg font-semibold">Conversations archivées</h2>
           <p className="text-sm text-muted-foreground">
-            {conversations.length} conversation{conversations.length > 1 ? 's' : ''} • Suppression automatique après 7 jours
+            {conversations.length} conversation{conversations.length > 1 ? 's' : ''} • Suppression automatique après 14 jours
           </p>
         </div>
       </div>

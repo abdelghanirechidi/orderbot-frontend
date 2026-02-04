@@ -234,7 +234,7 @@ const MessagingPage = () => {
         setClosedNotification(data.message);
         setConversation(prev => prev ? { ...prev, status: data.status } : prev);
 
-        // If shouldReset is true, reload to get a fresh conversation after a delay
+        // Reload to get a fresh conversation after a delay
         if (data.shouldReset) {
           setTimeout(async () => {
             try {
@@ -242,10 +242,13 @@ const MessagingPage = () => {
               setConversation(freshData);
               setMessages(freshData.messages || []);
               setClosedNotification(null);
+              // Refresh archived count since old conversation is now archived
+              const archived = await messagingApi.getArchivedConversations();
+              setArchivedCount(archived?.length || 0);
             } catch (err) {
               console.error('Failed to fetch fresh conversation:', err);
             }
-          }, 3000); // 3 second delay to let user see the closing message
+          }, 3000);
         }
       }
     });

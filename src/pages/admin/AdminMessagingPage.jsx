@@ -273,6 +273,7 @@ const AdminMessagingPage = () => {
   const [onlineRestaurants, setOnlineRestaurants] = useState(new Set());
   const [isConnected, setIsConnected] = useState(false);
   const [activeFilter, setActiveFilter] = useState('all');
+  const [archivedConversations, setArchivedConversations] = useState([]);
   const [lightboxImage, setLightboxImage] = useState(null);
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -380,6 +381,18 @@ const AdminMessagingPage = () => {
       setIsConnected(false);
     });
 
+    // Sync conversation status changes across admin tabs
+    socket.on('conversation_status_changed', (data) => {
+      if (data.status === 'CLOSED' || data.status === 'ARCHIVED') {
+        setConversations(prev => prev.filter(c => c.id !== data.conversationId));
+        const currentSelected = selectedConversationRef.current;
+        if (currentSelected?.id === data.conversationId) {
+          setSelectedConversation(null);
+          setMessages([]);
+        }
+      }
+    });
+
     socketRef.current = socket;
 
     const statusInterval = setInterval(() => {
@@ -478,12 +491,34 @@ const AdminMessagingPage = () => {
     if (!selectedConversation) return;
     try {
       await adminApi.updateConversationStatus(selectedConversation.id, status);
-      setConversations(prev => prev.map(c =>
-        c.id === selectedConversation.id ? { ...c, status } : c
-      ));
-      setSelectedConversation(prev => ({ ...prev, status }));
+
+      if (status === 'CLOSED' || status === 'ARCHIVED') {
+        // Remove from active list, deselect, clear messages
+        setConversations(prev => prev.filter(c => c.id !== selectedConversation.id));
+        setSelectedConversation(null);
+        setMessages([]);
+        // Refresh archived list if on that tab
+        if (activeFilter === 'archived') {
+          fetchArchivedConversations();
+        }
+      } else {
+        // Just update status in place (OPEN/reopen)
+        setConversations(prev => prev.map(c =>
+          c.id === selectedConversation.id ? { ...c, status } : c
+        ));
+        setSelectedConversation(prev => ({ ...prev, status }));
+      }
     } catch (error) {
       console.error('Failed to update status:', error);
+    }
+  };
+
+  const fetchArchivedConversations = async () => {
+    try {
+      const data = await adminApi.getArchivedConversations();
+      setArchivedConversations(data);
+    } catch (error) {
+      console.error('Failed to fetch archived conversations:', error);
     }
   };
 
@@ -538,13 +573,17 @@ const AdminMessagingPage = () => {
   };
 
   // Filter conversations
-  const filteredConversations = conversations.filter(c => {
-    const matchesSearch = c.restaurant?.name?.toLowerCase().includes(searchTerm.toLowerCase());
-    if (activeFilter === 'all') return matchesSearch;
-    if (activeFilter === 'open') return matchesSearch && c.status === 'OPEN';
-    if (activeFilter === 'unread') return matchesSearch && c.unreadCount > 0;
-    return matchesSearch;
-  });
+  const filteredConversations = activeFilter === 'archived'
+    ? archivedConversations.filter(c =>
+        c.restaurant?.name?.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    : conversations.filter(c => {
+        const matchesSearch = c.restaurant?.name?.toLowerCase().includes(searchTerm.toLowerCase());
+        if (activeFilter === 'all') return matchesSearch;
+        if (activeFilter === 'open') return matchesSearch && c.status === 'OPEN';
+        if (activeFilter === 'unread') return matchesSearch && c.unreadCount > 0;
+        return matchesSearch;
+      });
 
   const totalUnread = conversations.reduce((acc, c) => acc + (c.unreadCount || 0), 0);
   const totalUnreadBadge = formatBadgeCount(totalUnread);
@@ -645,10 +684,14 @@ const AdminMessagingPage = () => {
                   { id: 'all', label: 'Tous' },
                   { id: 'open', label: 'Ouverts' },
                   { id: 'unread', label: 'Non lus' },
+                  { id: 'archived', label: 'Archives' },
                 ].map((filter) => (
                   <button
                     key={filter.id}
-                    onClick={() => setActiveFilter(filter.id)}
+                    onClick={() => {
+                      setActiveFilter(filter.id);
+                      if (filter.id === 'archived') fetchArchivedConversations();
+                    }}
                     className={cn(
                       'px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
                       activeFilter === filter.id
