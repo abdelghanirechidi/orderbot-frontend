@@ -1,0 +1,343 @@
+import { useState, useRef, useCallback, useEffect } from 'react';
+
+/**
+ * Ultra-optimized WebRTC voice call hook (P2P, zero infrastructure cost)
+ * - Uses free STUN servers (Google/Mozilla)
+ * - Audio-only for minimal bandwidth
+ * - Opus codec for best compression
+ * - Echo cancellation & noise suppression enabled
+ */
+
+// Free STUN servers
+const ICE_SERVERS = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun.services.mozilla.com:3478' },
+  ],
+};
+
+// Optimized audio constraints
+const AUDIO_CONSTRAINTS = {
+  audio: {
+    echoCancellation: true,
+    noiseSuppression: true,
+    autoGainControl: true,
+    sampleRate: 48000, // Opus optimal rate
+    channelCount: 1, // Mono to save bandwidth
+  },
+  video: false,
+};
+
+export const useVoiceCall = (socket, user) => {
+  const [callState, setCallState] = useState('idle'); // idle, initiating, ringing, connecting, connected, ended
+  const [isMuted, setIsMuted] = useState(false);
+  const [error, setError] = useState(null);
+  const [remoteUser, setRemoteUser] = useState(null);
+
+  const peerConnectionRef = useRef(null);
+  const localStreamRef = useRef(null);
+  const remoteStreamRef = useRef(null);
+  const targetIdRef = useRef(null);
+
+  // Cleanup function
+  const cleanup = useCallback(() => {
+    if (localStreamRef.current) {
+      localStreamRef.current.getTracks().forEach(track => track.stop());
+      localStreamRef.current = null;
+    }
+
+    if (peerConnectionRef.current) {
+      peerConnectionRef.current.close();
+      peerConnectionRef.current = null;
+    }
+
+    remoteStreamRef.current = null;
+    targetIdRef.current = null;
+    setCallState('idle');
+    setIsMuted(false);
+    setError(null);
+    setRemoteUser(null);
+  }, []);
+
+  // Initialize peer connection
+  const createPeerConnection = useCallback(async () => {
+    try {
+      const pc = new RTCPeerConnection(ICE_SERVERS);
+
+      // Get local audio stream with optimization
+      const stream = await navigator.mediaDevices.getUserMedia(AUDIO_CONSTRAINTS);
+      localStreamRef.current = stream;
+
+      // Add local tracks to peer connection
+      stream.getTracks().forEach(track => {
+        pc.addTrack(track, stream);
+      });
+
+      // Handle remote stream
+      pc.ontrack = (event) => {
+        remoteStreamRef.current = event.streams[0];
+      };
+
+      // Handle ICE candidates
+      pc.onicecandidate = (event) => {
+        if (event.candidate && socket && targetIdRef.current) {
+          socket.emit('voice_call_ice_candidate', {
+            targetId: targetIdRef.current,
+            candidate: event.candidate,
+          });
+        }
+      };
+
+      // Connection state changes
+      pc.onconnectionstatechange = () => {
+        console.log('[WebRTC] Connection state:', pc.connectionState);
+
+        if (pc.connectionState === 'connected') {
+          setCallState('connected');
+        } else if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+          setError('Connection failed');
+          cleanup();
+        }
+      };
+
+      // ICE connection state changes
+      pc.oniceconnectionstatechange = () => {
+        console.log('[WebRTC] ICE state:', pc.iceConnectionState);
+
+        if (pc.iceConnectionState === 'failed') {
+          setError('Connection failed. Please check your network.');
+          cleanup();
+        }
+      };
+
+      peerConnectionRef.current = pc;
+      return pc;
+    } catch (err) {
+      console.error('[WebRTC] Failed to create peer connection:', err);
+      setError('Failed to access microphone. Please check permissions.');
+      setCallState('idle');
+      throw err;
+    }
+  }, [socket, cleanup]);
+
+  // Initiate call (restaurant -> admin)
+  const initiateCall = useCallback(async () => {
+    if (!socket) {
+      setError('Not connected to server');
+      return;
+    }
+
+    try {
+      setCallState('initiating');
+      setError(null);
+
+      // Request permission and create peer connection
+      await createPeerConnection();
+
+      // Send initiate signal to server
+      socket.emit('voice_call_initiate');
+    } catch (err) {
+      console.error('[Call] Failed to initiate:', err);
+      setError(err.message || 'Failed to start call');
+      cleanup();
+    }
+  }, [socket, createPeerConnection, cleanup]);
+
+  // Accept call (admin)
+  const acceptCall = useCallback(async (callerId, callerInfo) => {
+    if (!socket || !callerId) return;
+
+    try {
+      setCallState('connecting');
+      setError(null);
+      setRemoteUser(callerInfo);
+      targetIdRef.current = callerId;
+
+      // Create peer connection
+      await createPeerConnection();
+
+      // Notify caller
+      socket.emit('voice_call_accept', { callerId });
+    } catch (err) {
+      console.error('[Call] Failed to accept:', err);
+      setError(err.message || 'Failed to accept call');
+      cleanup();
+    }
+  }, [socket, createPeerConnection, cleanup]);
+
+  // Reject call (admin)
+  const rejectCall = useCallback((callerId) => {
+    if (!socket || !callerId) return;
+
+    socket.emit('voice_call_reject', { callerId });
+    setCallState('idle');
+  }, [socket]);
+
+  // End call
+  const endCall = useCallback(() => {
+    if (socket && targetIdRef.current) {
+      socket.emit('voice_call_end', { targetId: targetIdRef.current });
+    }
+    cleanup();
+  }, [socket, cleanup]);
+
+  // Toggle mute
+  const toggleMute = useCallback(() => {
+    if (localStreamRef.current) {
+      const audioTrack = localStreamRef.current.getAudioTracks()[0];
+      if (audioTrack) {
+        audioTrack.enabled = !audioTrack.enabled;
+        setIsMuted(!audioTrack.enabled);
+      }
+    }
+  }, []);
+
+  // Get remote audio stream
+  const getRemoteStream = useCallback(() => remoteStreamRef.current, []);
+
+  // Socket event handlers
+  useEffect(() => {
+    if (!socket) return;
+
+    // Call initiated successfully
+    const handleInitiated = () => {
+      setCallState('ringing');
+    };
+
+    // Call accepted by admin
+    const handleAccepted = async (data) => {
+      try {
+        setCallState('connecting');
+        targetIdRef.current = data.adminId;
+
+        const pc = peerConnectionRef.current;
+        if (!pc) throw new Error('No peer connection');
+
+        // Create offer
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+
+        // Send offer to admin
+        socket.emit('voice_call_offer', {
+          targetId: data.adminId,
+          offer,
+        });
+      } catch (err) {
+        console.error('[Call] Failed to create offer:', err);
+        setError('Failed to establish connection');
+        cleanup();
+      }
+    };
+
+    // Received call offer
+    const handleOffer = async (data) => {
+      try {
+        const pc = peerConnectionRef.current;
+        if (!pc) throw new Error('No peer connection');
+
+        await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+
+        // Create answer
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+
+        // Send answer back
+        socket.emit('voice_call_answer', {
+          targetId: data.callerId,
+          answer,
+        });
+
+        setCallState('connected');
+      } catch (err) {
+        console.error('[Call] Failed to handle offer:', err);
+        setError('Failed to answer call');
+        cleanup();
+      }
+    };
+
+    // Received call answer
+    const handleAnswer = async (data) => {
+      try {
+        const pc = peerConnectionRef.current;
+        if (!pc) throw new Error('No peer connection');
+
+        await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+        setCallState('connected');
+      } catch (err) {
+        console.error('[Call] Failed to handle answer:', err);
+        setError('Failed to complete connection');
+        cleanup();
+      }
+    };
+
+    // Received ICE candidate
+    const handleIceCandidate = async (data) => {
+      try {
+        const pc = peerConnectionRef.current;
+        if (pc && data.candidate) {
+          await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+        }
+      } catch (err) {
+        console.error('[Call] Failed to add ICE candidate:', err);
+      }
+    };
+
+    // Call rejected
+    const handleRejected = (data) => {
+      setError(data.reason || 'Call rejected');
+      cleanup();
+    };
+
+    // Call ended
+    const handleEnded = () => {
+      cleanup();
+    };
+
+    // Call error
+    const handleError = (data) => {
+      setError(data.error || 'Call failed');
+      cleanup();
+    };
+
+    socket.on('voice_call_initiated', handleInitiated);
+    socket.on('voice_call_accepted', handleAccepted);
+    socket.on('voice_call_offer', handleOffer);
+    socket.on('voice_call_answer', handleAnswer);
+    socket.on('voice_call_ice_candidate', handleIceCandidate);
+    socket.on('voice_call_rejected', handleRejected);
+    socket.on('voice_call_ended', handleEnded);
+    socket.on('voice_call_error', handleError);
+
+    return () => {
+      socket.off('voice_call_initiated', handleInitiated);
+      socket.off('voice_call_accepted', handleAccepted);
+      socket.off('voice_call_offer', handleOffer);
+      socket.off('voice_call_answer', handleAnswer);
+      socket.off('voice_call_ice_candidate', handleIceCandidate);
+      socket.off('voice_call_rejected', handleRejected);
+      socket.off('voice_call_ended', handleEnded);
+      socket.off('voice_call_error', handleError);
+    };
+  }, [socket, cleanup]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      cleanup();
+    };
+  }, [cleanup]);
+
+  return {
+    callState,
+    isMuted,
+    error,
+    remoteUser,
+    initiateCall,
+    acceptCall,
+    rejectCall,
+    endCall,
+    toggleMute,
+    getRemoteStream,
+  };
+};
