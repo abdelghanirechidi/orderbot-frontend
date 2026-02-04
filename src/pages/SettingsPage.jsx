@@ -90,7 +90,7 @@ const PLANS = [
   {
     code: 'ULTRA',
     name: 'Ultra',
-    price: 179,
+    price: 129,
     icon: Crown,
     color: 'border-purple-500 bg-purple-500/10',
     description: 'Support dédié',

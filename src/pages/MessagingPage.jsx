@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   Archive,
   Phone,
+  Moon,
 } from 'lucide-react';
 import * as messagingApi from '../api/messaging';
 import useAuthStore from '../stores/authStore';
@@ -121,6 +122,28 @@ const MessageBubble = ({ message, isFromAdmin, formatTime, getImageSrc, onImageC
   );
 };
 
+// Call history item component
+const CallHistoryItem = ({ message, formatTime }) => {
+  // Extract duration from message content
+  const durationMatch = message.content?.match(/durée:\s*(.+?)\)/);
+  const duration = durationMatch ? durationMatch[1] : 'Inconnue';
+
+  return (
+    <div className="flex items-center gap-3 p-3 sm:p-4 mb-2 bg-card/50 border border-border/50 rounded-xl hover:bg-card transition-colors">
+      <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+        <Phone className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <h3 className="font-semibold text-sm sm:text-base text-foreground">Appel vocal</h3>
+        <p className="text-xs sm:text-sm text-muted-foreground">Durée: {duration}</p>
+      </div>
+      <div className="text-right">
+        <p className="text-xs text-muted-foreground">{formatTime(message.createdAt)}</p>
+      </div>
+    </div>
+  );
+};
+
 // Image lightbox component
 const ImageLightbox = ({ src, onClose }) => {
   if (!src) return null;
@@ -160,11 +183,13 @@ const MessagingPage = () => {
   const [error, setError] = useState(null);
   const [isAdminTyping, setIsAdminTyping] = useState(false);
   const [isAdminOnline, setIsAdminOnline] = useState(false);
+  const [isAdminAFK, setIsAdminAFK] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
   const [closedNotification, setClosedNotification] = useState(null);
   const [lightboxImage, setLightboxImage] = useState(null);
   const [showArchives, setShowArchives] = useState(false);
   const [archivedCount, setArchivedCount] = useState(0);
+  const [currentTab, setCurrentTab] = useState('messages'); // 'messages' or 'calls'
   const [socket, setSocket] = useState(null);
   const [incomingCall, setIncomingCall] = useState(null);
   const messagesEndRef = useRef(null);
@@ -236,6 +261,7 @@ const MessagingPage = () => {
     });
 
     newSocket.on('admin_online_status', (data) => setIsAdminOnline(data.isOnline));
+    newSocket.on('admin_afk_status', (data) => setIsAdminAFK(data.isAFK));
     newSocket.on('connect_error', (err) => {
       console.log('Socket connection error:', err.message);
       setIsConnected(false);
@@ -433,7 +459,13 @@ const MessagingPage = () => {
     return null;
   };
 
-  const groupedMessages = groupMessagesByDate(messages);
+  // Filter messages based on current tab
+  const filteredMessages = messages.filter(msg => {
+    const isCallMessage = msg.senderType === 'SYSTEM' && msg.content?.includes('📞 Appel vocal');
+    return currentTab === 'calls' ? isCallMessage : !isCallMessage;
+  });
+
+  const groupedMessages = groupMessagesByDate(filteredMessages);
 
   if (loading) {
     return (
@@ -466,9 +498,15 @@ const MessagingPage = () => {
             <Headphones className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
           </div>
           <span className={cn(
-            'absolute -bottom-0.5 -right-0.5 w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border-2 sm:border-[2.5px] border-card transition-all duration-300',
-            isAdminOnline ? 'bg-emerald-500 shadow-lg shadow-emerald-500/50' : 'bg-zinc-400'
-          )} />
+            'absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full border-2 sm:border-[2.5px] border-card transition-all duration-300',
+            isAdminAFK
+              ? 'w-4 h-4 sm:w-5 sm:h-5 bg-amber-500 shadow-lg shadow-amber-500/50'
+              : isAdminOnline
+                ? 'w-3 h-3 sm:w-3.5 sm:h-3.5 bg-emerald-500 shadow-lg shadow-emerald-500/50'
+                : 'w-3 h-3 sm:w-3.5 sm:h-3.5 bg-zinc-400'
+          )}>
+            {isAdminAFK && <Moon className="w-2 h-2 sm:w-2.5 sm:h-2.5 text-white" />}
+          </span>
         </div>
 
         {/* Info */}
@@ -483,9 +521,9 @@ const MessagingPage = () => {
             ) : (
               <span className={cn(
                 'text-[11px] sm:text-xs font-medium',
-                isAdminOnline ? 'text-emerald-500' : 'text-muted-foreground'
+                isAdminAFK ? 'text-amber-500' : isAdminOnline ? 'text-emerald-500' : 'text-muted-foreground'
               )}>
-                {isAdminOnline ? 'En ligne' : 'Hors ligne'}
+                {isAdminAFK ? 'Absent' : isAdminOnline ? 'En ligne' : 'Hors ligne'}
               </span>
             )}
           </div>
@@ -526,6 +564,34 @@ const MessagingPage = () => {
         </button>
       </div>
 
+      {/* Tabs */}
+      <div className="flex gap-1 px-3 sm:px-4 py-2 bg-card/50 border-b border-border/50">
+        <button
+          onClick={() => setCurrentTab('messages')}
+          className={cn(
+            'flex-1 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all',
+            currentTab === 'messages'
+              ? 'bg-primary text-primary-foreground shadow-sm'
+              : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+          )}
+        >
+          <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 inline mr-1.5" />
+          Messages
+        </button>
+        <button
+          onClick={() => setCurrentTab('calls')}
+          className={cn(
+            'flex-1 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all',
+            currentTab === 'calls'
+              ? 'bg-primary text-primary-foreground shadow-sm'
+              : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+          )}
+        >
+          <Phone className="w-3.5 h-3.5 sm:w-4 sm:h-4 inline mr-1.5" />
+          Appels
+        </button>
+      </div>
+
       {/* Connection banner */}
       {!isConnected && (
         <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/20">
@@ -545,19 +611,31 @@ const MessagingPage = () => {
           backgroundSize: '24px 24px',
         }}
       >
-        {messages.length === 0 ? (
+        {filteredMessages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center px-6">
             <div className="relative mb-6">
               <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-primary/20 via-orange-400/20 to-amber-400/20 flex items-center justify-center">
-                <Sparkles className="w-10 h-10 text-primary" />
+                {currentTab === 'calls' ? (
+                  <Phone className="w-10 h-10 text-primary" />
+                ) : (
+                  <Sparkles className="w-10 h-10 text-primary" />
+                )}
               </div>
               <div className="absolute -bottom-2 -right-2 w-10 h-10 rounded-xl bg-card border border-border flex items-center justify-center">
-                <MessageCircle className="w-5 h-5 text-muted-foreground" />
+                {currentTab === 'calls' ? (
+                  <Phone className="w-5 h-5 text-muted-foreground" />
+                ) : (
+                  <MessageCircle className="w-5 h-5 text-muted-foreground" />
+                )}
               </div>
             </div>
-            <h3 className="font-display font-semibold text-xl mb-2">Bienvenue !</h3>
+            <h3 className="font-display font-semibold text-xl mb-2">
+              {currentTab === 'calls' ? 'Aucun appel' : 'Bienvenue !'}
+            </h3>
             <p className="text-muted-foreground text-sm max-w-[280px] leading-relaxed">
-              Notre équipe est là pour vous aider. Envoyez-nous un message et nous vous répondrons rapidement.
+              {currentTab === 'calls'
+                ? 'Votre historique d\'appels avec le support apparaîtra ici.'
+                : 'Notre équipe est là pour vous aider. Envoyez-nous un message et nous vous répondrons rapidement.'}
             </p>
           </div>
         ) : (
@@ -570,6 +648,17 @@ const MessagingPage = () => {
                       {formatDateSeparator(item.date)}
                     </span>
                   </div>
+                );
+              }
+
+              // Use CallHistoryItem for calls tab, MessageBubble for messages tab
+              if (currentTab === 'calls') {
+                return (
+                  <CallHistoryItem
+                    key={item.id}
+                    message={item}
+                    formatTime={formatTime}
+                  />
                 );
               }
 

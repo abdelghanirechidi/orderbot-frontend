@@ -67,6 +67,28 @@ const ImageLightbox = ({ src, onClose }) => {
   );
 };
 
+// Call history item component
+const CallHistoryItem = ({ message, formatTime }) => {
+  // Extract duration from message content
+  const durationMatch = message.content?.match(/durée:\s*(.+?)\)/);
+  const duration = durationMatch ? durationMatch[1] : 'Inconnue';
+
+  return (
+    <div className="flex items-center gap-3 p-4 mb-2 bg-card/50 border border-border/50 rounded-xl hover:bg-card transition-colors">
+      <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+        <Phone className="w-6 h-6 text-white" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <h3 className="font-semibold text-base text-foreground">Appel vocal</h3>
+        <p className="text-sm text-muted-foreground">Durée: {duration}</p>
+      </div>
+      <div className="text-right">
+        <p className="text-xs text-muted-foreground">{formatTime(message.createdAt)}</p>
+      </div>
+    </div>
+  );
+};
+
 // Typing indicator
 const TypingIndicator = () => (
   <div className="flex items-center gap-1">
@@ -284,6 +306,7 @@ const AdminMessagingPage = () => {
   const [restaurantSearchTerm, setRestaurantSearchTerm] = useState('');
   const [restaurants, setRestaurants] = useState([]);
   const [loadingRestaurants, setLoadingRestaurants] = useState(false);
+  const [currentTab, setCurrentTab] = useState('messages'); // 'messages' or 'calls'
   const [socket, setSocket] = useState(null); // Socket state for voice call hook
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -669,7 +692,14 @@ const AdminMessagingPage = () => {
   const totalUnread = conversations.reduce((acc, c) => acc + (c.unreadCount || 0), 0);
   const totalUnreadBadge = formatBadgeCount(totalUnread);
   const onlineCount = onlineRestaurants.size;
-  const groupedMessages = groupMessagesByDate(messages);
+
+  // Filter messages based on current tab
+  const filteredMessages = messages.filter(msg => {
+    const isCallMessage = msg.senderType === 'SYSTEM' && msg.content?.includes('📞 Appel vocal');
+    return currentTab === 'calls' ? isCallMessage : !isCallMessage;
+  });
+
+  const groupedMessages = groupMessagesByDate(filteredMessages);
   const selectedRestaurantOnline = selectedConversation
     ? onlineRestaurants.has(selectedConversation.restaurantId)
     : false;
@@ -896,7 +926,7 @@ const AdminMessagingPage = () => {
                   {/* Actions */}
                   <div className="flex items-center gap-2">
                     {/* Voice call button - only if restaurant has PRO or ULTRA subscription */}
-                    {['ULTRA', 'PRO'].includes(selectedConversation.restaurant?.subscription?.plan?.code) && selectedRestaurantOnline && (
+                    {['ULTRA', 'PRO'].includes(selectedConversation.restaurant?.subscription?.plan?.code) && (
                       <button
                         onClick={() => {
                           // Initiate call to this specific restaurant
@@ -941,6 +971,34 @@ const AdminMessagingPage = () => {
                   </div>
                 </div>
 
+                {/* Tabs */}
+                <div className="flex gap-1 px-4 py-2 bg-card/50 border-b border-border/50">
+                  <button
+                    onClick={() => setCurrentTab('messages')}
+                    className={cn(
+                      'flex-1 px-3 py-2 text-sm font-medium rounded-lg transition-all',
+                      currentTab === 'messages'
+                        ? 'bg-primary text-primary-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                    )}
+                  >
+                    <MessageCircle className="w-4 h-4 inline mr-1.5" />
+                    Messages
+                  </button>
+                  <button
+                    onClick={() => setCurrentTab('calls')}
+                    className={cn(
+                      'flex-1 px-3 py-2 text-sm font-medium rounded-lg transition-all',
+                      currentTab === 'calls'
+                        ? 'bg-primary text-primary-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                    )}
+                  >
+                    <Phone className="w-4 h-4 inline mr-1.5" />
+                    Appels
+                  </button>
+                </div>
+
                 {/* Messages */}
                 <div
                   className="flex-1 overflow-y-auto px-4 py-4 scrollbar-thin"
@@ -949,14 +1007,22 @@ const AdminMessagingPage = () => {
                     backgroundSize: '24px 24px',
                   }}
                 >
-                  {messages.length === 0 ? (
+                  {filteredMessages.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-full text-center">
                       <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
-                        <MessageCircle className="w-8 h-8 text-primary" />
+                        {currentTab === 'calls' ? (
+                          <Phone className="w-8 h-8 text-primary" />
+                        ) : (
+                          <MessageCircle className="w-8 h-8 text-primary" />
+                        )}
                       </div>
-                      <p className="text-muted-foreground font-medium">Aucun message</p>
+                      <p className="text-muted-foreground font-medium">
+                        {currentTab === 'calls' ? 'Aucun appel' : 'Aucun message'}
+                      </p>
                       <p className="text-muted-foreground/70 text-sm mt-1">
-                        Commencez la conversation avec {selectedConversation.restaurant?.name}
+                        {currentTab === 'calls'
+                          ? `Historique d'appels avec ${selectedConversation.restaurant?.name}`
+                          : `Commencez la conversation avec ${selectedConversation.restaurant?.name}`}
                       </p>
                     </div>
                   ) : (
@@ -969,6 +1035,17 @@ const AdminMessagingPage = () => {
                                 {formatDateSeparator(item.date)}
                               </span>
                             </div>
+                          );
+                        }
+
+                        // Use CallHistoryItem for calls tab, MessageBubble for messages tab
+                        if (currentTab === 'calls') {
+                          return (
+                            <CallHistoryItem
+                              key={item.id}
+                              message={item}
+                              formatTime={formatTime}
+                            />
                           );
                         }
 

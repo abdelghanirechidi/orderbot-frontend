@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Phone, PhoneOff, Mic, MicOff, Loader2, AlertCircle } from 'lucide-react';
+import { Phone, PhoneOff, Mic, MicOff, Loader2, AlertCircle, Minimize2, Maximize2 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
 const VoiceCallModal = ({
@@ -12,6 +12,7 @@ const VoiceCallModal = ({
   getRemoteStream,
 }) => {
   const audioRef = useRef(null);
+  const [isMinimized, setIsMinimized] = useState(false);
 
   // Play remote audio stream
   useEffect(() => {
@@ -33,6 +34,104 @@ const VoiceCallModal = ({
   const isRinging = callState === 'ringing' || callState === 'initiating';
   const isConnecting = callState === 'connecting';
 
+  // Minimized floating widget
+  if (isMinimized) {
+    return (
+      <div className="fixed bottom-4 right-4 z-50">
+        <div className="relative bg-gradient-to-br from-card to-card/95 overflow-hidden rounded-2xl shadow-2xl border border-border/50 w-80">
+          {/* Animated background */}
+          <div className={cn(
+            'absolute inset-0 opacity-10',
+            isConnected && 'bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-500',
+            isRinging && 'bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 animate-pulse',
+            isConnecting && 'bg-gradient-to-br from-amber-500 via-orange-500 to-red-500'
+          )} />
+
+          <div className="relative p-4 flex items-center gap-3">
+            {/* Avatar */}
+            <div
+              onClick={() => setIsMinimized(false)}
+              className="cursor-pointer flex-shrink-0"
+            >
+              <div className={cn(
+                'w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-sm',
+                'bg-gradient-to-br shadow-lg ring-2 transition-all hover:scale-105',
+                isConnected && 'from-emerald-500 to-teal-500 ring-emerald-500/30',
+                isRinging && 'from-blue-500 to-purple-500 ring-blue-500/30',
+                isConnecting && 'from-amber-500 to-orange-500 ring-amber-500/30'
+              )}>
+                {isRinging || isConnecting ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <Phone className="w-5 h-5" />
+                )}
+              </div>
+            </div>
+
+            {/* Info */}
+            <div
+              onClick={() => setIsMinimized(false)}
+              className="flex-1 min-w-0 cursor-pointer"
+            >
+              <p className="text-sm font-bold text-foreground truncate">
+                {remoteUser?.restaurantName || 'Support Admin'}
+              </p>
+              <p className={cn(
+                'text-xs font-semibold',
+                isConnected && 'text-emerald-500',
+                isRinging && 'text-blue-500',
+                isConnecting && 'text-amber-500'
+              )}>
+                {isConnected ? <CallDuration /> : isRinging ? 'Appel en cours...' : 'Connexion...'}
+              </p>
+            </div>
+
+            {/* Controls */}
+            <div className="flex items-center gap-2">
+              {isConnected && (
+                <button
+                  onClick={onToggleMute}
+                  className={cn(
+                    'w-9 h-9 rounded-full flex items-center justify-center transition-all',
+                    'hover:scale-110 active:scale-95',
+                    isMuted
+                      ? 'bg-red-500/20 text-red-500'
+                      : 'bg-muted/80 text-foreground hover:bg-muted'
+                  )}
+                >
+                  {isMuted ? (
+                    <MicOff className="w-4 h-4" />
+                  ) : (
+                    <Mic className="w-4 h-4" />
+                  )}
+                </button>
+              )}
+
+              <button
+                onClick={onEndCall}
+                className="w-9 h-9 rounded-full bg-gradient-to-r from-red-600 to-rose-600 text-white flex items-center justify-center hover:scale-110 active:scale-95 transition-all"
+              >
+                <PhoneOff className="w-4 h-4" />
+              </button>
+
+              <button
+                onClick={() => setIsMinimized(false)}
+                className="w-9 h-9 rounded-full bg-muted/80 text-foreground flex items-center justify-center hover:bg-muted hover:scale-110 active:scale-95 transition-all"
+                title="Agrandir"
+              >
+                <Maximize2 className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Hidden audio element */}
+        <audio ref={audioRef} autoPlay playsInline />
+      </div>
+    );
+  }
+
+  // Full modal view
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
       <div className="relative w-full max-w-md mx-4">
@@ -111,6 +210,17 @@ const VoiceCallModal = ({
 
             {/* Controls */}
             <div className="flex items-center gap-4">
+              {/* Minimize button (only when connected or ringing) */}
+              {(isConnected || isRinging) && (
+                <button
+                  onClick={() => setIsMinimized(true)}
+                  className="w-14 h-14 rounded-full bg-muted/80 text-foreground flex items-center justify-center hover:bg-muted hover:scale-110 active:scale-95 transition-all shadow-lg"
+                  title="Réduire"
+                >
+                  <Minimize2 className="w-6 h-6" />
+                </button>
+              )}
+
               {/* Mute button (only when connected) */}
               {isConnected && (
                 <button

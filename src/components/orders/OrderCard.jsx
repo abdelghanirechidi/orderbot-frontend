@@ -150,12 +150,12 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
       )} />
 
       {/* Status corner badge */}
-      <div className="absolute -top-1 -right-1 z-20">
+      <div className="absolute top-2 right-2 z-20">
         {isNew && (
           <div className="relative">
             <div className="absolute inset-0 blur-md bg-gradient-to-r from-amber-500 to-orange-500 opacity-60 animate-pulse" />
-            <div className="relative flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-black rounded-full shadow-lg tracking-wide">
-              <Clock className="w-3.5 h-3.5 animate-spin-slow" />
+            <div className="relative flex items-center gap-1.5 px-2.5 py-1 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[11px] font-black rounded-full shadow-lg tracking-wide">
+              <Clock className="w-3 h-3 animate-spin-slow" />
               NOUVEAU
             </div>
           </div>
@@ -163,21 +163,21 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
         {isReady && (
           <div className="relative">
             <div className="absolute inset-0 blur-md bg-gradient-to-r from-emerald-500 to-teal-500 opacity-60 animate-pulse" />
-            <div className="relative flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs font-black rounded-full shadow-lg tracking-wide">
-              <CheckCircle2 className="w-3.5 h-3.5" />
+            <div className="relative flex items-center gap-1.5 px-2.5 py-1 bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-[11px] font-black rounded-full shadow-lg tracking-wide">
+              <CheckCircle2 className="w-3 h-3" />
               PRÊT
             </div>
           </div>
         )}
         {isPreparing && (
-          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-blue-500 to-cyan-500 text-white text-xs font-bold rounded-full shadow-lg tracking-wide">
-            <ChefHat className="w-3.5 h-3.5" />
+          <div className="flex items-center gap-1.5 px-2.5 py-1 bg-gradient-to-r from-blue-500 to-cyan-500 text-white text-[11px] font-bold rounded-full shadow-lg tracking-wide">
+            <ChefHat className="w-3 h-3" />
             EN COURS
           </div>
         )}
       </div>
 
-      <CardContent className="relative p-5 flex flex-col flex-1 gap-4">
+      <CardContent className="relative p-3.5 flex flex-col flex-1 gap-3">
         {/* Header: Order number + Code + Price */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-1 min-w-0 flex-1">
