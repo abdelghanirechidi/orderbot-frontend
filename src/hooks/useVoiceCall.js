@@ -319,8 +319,13 @@ export const useVoiceCall = (socket, user) => {
 
     // Call error
     const handleError = (data) => {
-      setError(data.error || 'Call failed');
-      cleanup();
+      const errorMessage = data.error || 'Call failed';
+      setError(errorMessage);
+
+      // Keep error visible for 5 seconds before cleanup
+      setTimeout(() => {
+        cleanup();
+      }, 5000);
     };
 
     socket.on('voice_call_initiated', handleInitiated);

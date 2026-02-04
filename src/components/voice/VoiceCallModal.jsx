@@ -26,7 +26,8 @@ const VoiceCallModal = ({
     }
   }, [callState, getRemoteStream]);
 
-  if (callState === 'idle') return null;
+  // Show modal for active call states OR if there's an error to display
+  if (callState === 'idle' && !error) return null;
 
   const isConnected = callState === 'connected';
   const isRinging = callState === 'ringing' || callState === 'initiating';
@@ -53,7 +54,8 @@ const VoiceCallModal = ({
                 'absolute -inset-4 rounded-full blur-xl',
                 isConnected && 'bg-emerald-500/40 animate-pulse',
                 isRinging && 'bg-blue-500/40 animate-ping',
-                isConnecting && 'bg-amber-500/40 animate-pulse'
+                isConnecting && 'bg-amber-500/40 animate-pulse',
+                error && 'bg-red-500/40'
               )} />
 
               <div className={cn(
@@ -64,7 +66,9 @@ const VoiceCallModal = ({
                 isConnecting && 'from-amber-500 to-orange-500 ring-amber-500/30',
                 error && 'from-red-500 to-rose-500 ring-red-500/30'
               )}>
-                {isRinging || isConnecting ? (
+                {error ? (
+                  <AlertCircle className="w-10 h-10" />
+                ) : isRinging || isConnecting ? (
                   <Loader2 className="w-10 h-10 animate-spin" />
                 ) : (
                   <Phone className="w-10 h-10" />
@@ -85,21 +89,23 @@ const VoiceCallModal = ({
                 isConnecting && 'text-amber-500',
                 error && 'text-red-500'
               )}>
-                {error && error}
-                {!error && isConnected && 'En communication'}
-                {!error && isRinging && 'Appel en cours...'}
-                {!error && isConnecting && 'Connexion...'}
+                {error ? error : isConnected ? 'En communication' : isRinging ? 'Appel en cours...' : 'Connexion...'}
               </p>
 
               {/* Call duration (only when connected) */}
               {isConnected && <CallDuration />}
             </div>
 
-            {/* Error message */}
+            {/* Error message - More prominent */}
             {error && (
-              <div className="flex items-center gap-2 px-4 py-2 bg-red-500/10 border border-red-500/30 rounded-lg text-red-500 text-sm">
-                <AlertCircle className="w-4 h-4" />
-                <span>{error}</span>
+              <div className="flex flex-col items-center gap-2 px-6 py-4 bg-red-500/20 border-2 border-red-500/50 rounded-xl text-red-500 text-center max-w-sm">
+                <AlertCircle className="w-6 h-6" />
+                <p className="font-semibold text-base">{error}</p>
+                {error.includes('offline') && (
+                  <p className="text-sm text-red-400 mt-1">
+                    Le support n'est pas disponible pour le moment. Réessayez plus tard.
+                  </p>
+                )}
               </div>
             )}
 
