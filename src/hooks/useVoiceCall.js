@@ -121,8 +121,8 @@ export const useVoiceCall = (socket, user) => {
     }
   }, [socket, cleanup]);
 
-  // Initiate call (restaurant -> admin)
-  const initiateCall = useCallback(() => {
+  // Initiate call (restaurant -> admin OR admin -> restaurant)
+  const initiateCall = useCallback((restaurantId = null, restaurantName = null) => {
     if (!socket) {
       console.error('[Call] No socket connection');
       setError('Not connected to server');
@@ -135,9 +135,17 @@ export const useVoiceCall = (socket, user) => {
       setCallState('ringing');
       setError(null);
 
+      // If restaurantId provided, it's an admin calling a restaurant
+      const data = restaurantId ? { restaurantId, restaurantName } : {};
+
       // Send initiate signal to server FIRST (before mic access)
-      console.log('[Call] Emitting voice_call_initiate');
-      socket.emit('voice_call_initiate');
+      console.log('[Call] Emitting voice_call_initiate', data);
+      socket.emit('voice_call_initiate', data);
+
+      // Store remote user info if calling a restaurant
+      if (restaurantId) {
+        setRemoteUser({ restaurantName, restaurantId });
+      }
 
       // Mic access will happen when admin accepts (in handleAccepted)
     } catch (err) {

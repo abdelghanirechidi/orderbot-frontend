@@ -900,8 +900,7 @@ const AdminMessagingPage = () => {
                       <button
                         onClick={() => {
                           // Initiate call to this specific restaurant
-                          // Note: This requires backend support to route call to specific restaurant
-                          voiceCall.initiateCall();
+                          voiceCall.initiateCall(selectedConversation.restaurant.id, selectedConversation.restaurant.name);
                         }}
                         disabled={voiceCall.callState !== 'idle'}
                         className={cn(

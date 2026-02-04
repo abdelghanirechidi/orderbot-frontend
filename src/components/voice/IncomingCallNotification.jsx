@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Phone, PhoneOff } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
@@ -7,6 +8,60 @@ import { cn } from '../../utils/cn';
  */
 
 const IncomingCallNotification = ({ caller, onAccept, onReject }) => {
+  const audioContextRef = useRef(null);
+  const oscillatorRef = useRef(null);
+  const gainNodeRef = useRef(null);
+
+  // Create chill ringtone using Web Audio API
+  useEffect(() => {
+    if (!caller) return;
+
+    try {
+      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      audioContextRef.current = audioContext;
+
+      // Create a gentle, pleasant ringtone (C-E-G-C major chord arpeggio)
+      const playRingtone = () => {
+        const now = audioContext.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+        const duration = 0.3;
+        const gap = 0.1;
+
+        notes.forEach((freq, i) => {
+          const osc = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+
+          osc.type = 'sine'; // Soft sine wave
+          osc.frequency.value = freq;
+
+          // Smooth envelope (fade in/out)
+          gain.gain.setValueAtTime(0, now + i * (duration + gap));
+          gain.gain.linearRampToValueAtTime(0.15, now + i * (duration + gap) + 0.05);
+          gain.gain.linearRampToValueAtTime(0, now + i * (duration + gap) + duration);
+
+          osc.connect(gain);
+          gain.connect(audioContext.destination);
+
+          osc.start(now + i * (duration + gap));
+          osc.stop(now + i * (duration + gap) + duration);
+        });
+      };
+
+      // Play immediately and repeat every 2 seconds
+      playRingtone();
+      const interval = setInterval(playRingtone, 2000);
+
+      return () => {
+        clearInterval(interval);
+        if (audioContext.state !== 'closed') {
+          audioContext.close();
+        }
+      };
+    } catch (err) {
+      console.error('[Ringtone] Failed to create audio:', err);
+    }
+  }, [caller]);
+
   if (!caller) return null;
 
   return (
@@ -57,12 +112,6 @@ const IncomingCallNotification = ({ caller, onAccept, onReject }) => {
             </div>
           </div>
         </div>
-
-        {/* Ringtone audio (browser will play) */}
-        <audio autoPlay loop>
-          <source
-            src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBDGH0fPTgjMGHm7A7+OZSA0PVKzn77BdGAg+ltryxXcsB" />
-        </audio>
       </div>
 
       <style jsx>{`

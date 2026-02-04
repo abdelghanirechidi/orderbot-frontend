@@ -23,6 +23,7 @@ import { cn } from '../utils/cn';
 import { io } from 'socket.io-client';
 import ArchivedConversations from '../components/messaging/ArchivedConversations';
 import VoiceCallModal from '../components/voice/VoiceCallModal';
+import IncomingCallNotification from '../components/voice/IncomingCallNotification';
 import { useVoiceCall } from '../hooks/useVoiceCall';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
@@ -165,6 +166,7 @@ const MessagingPage = () => {
   const [showArchives, setShowArchives] = useState(false);
   const [archivedCount, setArchivedCount] = useState(0);
   const [socket, setSocket] = useState(null);
+  const [incomingCall, setIncomingCall] = useState(null);
   const messagesEndRef = useRef(null);
   const messagesContainerRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -266,6 +268,15 @@ const MessagingPage = () => {
       }
     });
 
+    // Voice call: Incoming call from admin
+    newSocket.on('voice_call_incoming', (data) => {
+      console.log('[Restaurant] Incoming call from admin:', data);
+      setIncomingCall({
+        callerId: data.callerId,
+        caller: data.caller || { name: 'Support Admin', isAdmin: true },
+      });
+    });
+
     // socketRef already set;
 
     const statusInterval = setInterval(() => {
@@ -359,6 +370,21 @@ const MessagingPage = () => {
       setError("Impossible d'envoyer le message");
     } finally {
       setSending(false);
+    }
+  };
+
+  // Voice call handlers
+  const handleAcceptCall = () => {
+    if (incomingCall) {
+      voiceCall.acceptCall(incomingCall.callerId, incomingCall.caller);
+      setIncomingCall(null);
+    }
+  };
+
+  const handleRejectCall = () => {
+    if (incomingCall) {
+      voiceCall.rejectCall(incomingCall.callerId);
+      setIncomingCall(null);
     }
   };
 
@@ -737,6 +763,15 @@ const MessagingPage = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Incoming Call Notification */}
+      {incomingCall && (
+        <IncomingCallNotification
+          caller={incomingCall.caller}
+          onAccept={handleAcceptCall}
+          onReject={handleRejectCall}
+        />
       )}
 
       {/* Voice Call Modal */}
