@@ -32,25 +32,6 @@ const PageLoader = () => (
   </div>
 );
 
-// Temporary debug component - shows URL before redirecting to home
-const DebugCatchAll = () => {
-  const url = window.location.href;
-  const path = window.location.pathname;
-  // Log for backend tracking and show visually for mobile debugging
-  console.log('404 catch-all hit:', { url, path });
-  // Auto-redirect after 5 seconds, but show URL for debugging
-  setTimeout(() => { window.location.href = '/'; }, 5000);
-  return (
-    <div style={{ padding: '40px', textAlign: 'center', fontFamily: 'sans-serif' }}>
-      <h2 style={{ color: '#e74c3c' }}>Page non trouvée</h2>
-      <p style={{ color: '#666', marginTop: '10px' }}>Redirection dans 5 secondes...</p>
-      <div style={{ background: '#f5f5f5', padding: '15px', borderRadius: '8px', marginTop: '20px', wordBreak: 'break-all', fontSize: '12px', textAlign: 'left' }}>
-        <strong>URL:</strong> {url}<br />
-        <strong>Path:</strong> {path}
-      </div>
-    </div>
-  );
-};
 
 const router = createBrowserRouter([
   // Home page (public landing page)
@@ -74,6 +55,7 @@ const router = createBrowserRouter([
   },
 
   // Public Menu WebView (for WhatsApp orders)
+  // Format 1: CTA fallback URL with query params - /menu/{restaurantId}/webview?phone=xxx
   {
     path: '/menu/:restaurantId/webview',
     element: (
@@ -82,7 +64,26 @@ const router = createBrowserRouter([
       </Suspense>
     ),
   },
-  // Fallback: WhatsApp template URL buttons may strip /webview suffix
+  // Format 2: WhatsApp appends param to end - /menu/{literal {{1}}}/{suffix with param}
+  // e.g. /menu/%7B%7B1%7D%7D/webview33749493584_restaurantId
+  {
+    path: '/menu/:_placeholder/:suffix',
+    element: (
+      <Suspense fallback={<PageLoader />}>
+        <MenuWebview />
+      </Suspense>
+    ),
+  },
+  // Format 3: Future correct template - /menu/webview/{combinedParam}
+  {
+    path: '/menu/webview/:combinedParam',
+    element: (
+      <Suspense fallback={<PageLoader />}>
+        <MenuWebview />
+      </Suspense>
+    ),
+  },
+  // Format 4: Simple fallback - /menu/{combinedParam}
   {
     path: '/menu/:restaurantId',
     element: (
@@ -262,10 +263,10 @@ const router = createBrowserRouter([
     element: <Navigate to="/app/profile" replace />,
   },
 
-  // Catch all - temporary debug then redirect
+  // Catch all - redirect to home
   {
     path: '*',
-    element: <DebugCatchAll />,
+    element: <Navigate to="/" replace />,
   },
 ]);
 

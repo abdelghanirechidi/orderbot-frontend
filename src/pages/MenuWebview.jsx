@@ -8,22 +8,46 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000/api').replace('/api', '');
 
 export default function MenuWebview() {
-  const { restaurantId: restaurantIdParam } = useParams();
+  const params = useParams();
   const [searchParams] = useSearchParams();
 
-  // Parse combined parameter: "phone_restaurantId" format
-  // Fallback to query param for backwards compatibility
+  // Parse phone and restaurantId from multiple possible URL formats:
+  // Format 1: /menu/{restaurantId}/webview?phone=xxx (CTA fallback)
+  // Format 2: /menu/%7B%7B1%7D%7D/webview{phone}_{restaurantId} (WhatsApp broken template)
+  // Format 3: /menu/webview/{phone}_{restaurantId} (future correct template)
+  // Format 4: /menu/{phone}_{restaurantId} (simple fallback)
   let phone = searchParams.get('phone');
-  let restaurantId = restaurantIdParam;
+  let restaurantId = null;
+  let combinedParam = null;
 
-  if (restaurantIdParam && restaurantIdParam.includes('_')) {
-    // Split only on first underscore to handle edge cases
-    const separatorIndex = restaurantIdParam.indexOf('_');
-    phone = restaurantIdParam.substring(0, separatorIndex);
-    restaurantId = restaurantIdParam.substring(separatorIndex + 1);
+  if (params.combinedParam) {
+    // Format 3: /menu/webview/:combinedParam
+    combinedParam = params.combinedParam;
+  } else if (params.suffix) {
+    // Format 2: /menu/:_placeholder/:suffix
+    // suffix = "webview33749493584_992afb05-..." → strip "webview" prefix
+    const suffix = params.suffix;
+    if (suffix.startsWith('webview')) {
+      combinedParam = suffix.substring(7); // Remove "webview" prefix
+    } else {
+      combinedParam = suffix;
+    }
+  } else if (params.restaurantId) {
+    // Format 1 or 4
+    combinedParam = params.restaurantId;
   }
 
-  console.log('🔗 MenuWebview params:', { restaurantIdParam, phone, restaurantId });
+  // Parse combinedParam: "phone_restaurantId" format
+  if (combinedParam && combinedParam.includes('_')) {
+    const separatorIndex = combinedParam.indexOf('_');
+    phone = phone || combinedParam.substring(0, separatorIndex);
+    restaurantId = combinedParam.substring(separatorIndex + 1);
+  } else if (combinedParam) {
+    // No underscore - treat as restaurantId directly
+    restaurantId = combinedParam;
+  }
+
+  console.log('🔗 MenuWebview params:', { rawParams: params, phone, restaurantId, combinedParam });
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
