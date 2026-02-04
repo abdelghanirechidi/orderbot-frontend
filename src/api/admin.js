@@ -46,8 +46,10 @@ export const getOverview = async () => {
 };
 
 // Restaurants
-export const getRestaurants = async () => {
-  const response = await adminApi.get('/restaurants');
+export const getRestaurants = async (search = '') => {
+  const response = await adminApi.get('/restaurants', {
+    params: search ? { search } : {}
+  });
   return response.data;
 };
 
@@ -170,6 +172,11 @@ export const updateConversationStatus = async (id, status) => {
 
 export const getArchivedConversations = async () => {
   const response = await adminApi.get('/conversations/archived');
+  return response.data;
+};
+
+export const startConversation = async (restaurantId) => {
+  const response = await adminApi.post('/conversations/start', { restaurantId });
   return response.data;
 };
 

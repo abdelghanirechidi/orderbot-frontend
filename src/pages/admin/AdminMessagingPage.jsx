@@ -19,6 +19,7 @@ import {
   Store,
   Inbox,
   ChevronRight,
+  Plus,
 } from 'lucide-react';
 import useAdminStore from '../../stores/adminStore';
 import * as adminApi from '../../api/admin';
@@ -275,6 +276,10 @@ const AdminMessagingPage = () => {
   const [activeFilter, setActiveFilter] = useState('all');
   const [archivedConversations, setArchivedConversations] = useState([]);
   const [lightboxImage, setLightboxImage] = useState(null);
+  const [showRestaurantSearch, setShowRestaurantSearch] = useState(false);
+  const [restaurantSearchTerm, setRestaurantSearchTerm] = useState('');
+  const [restaurants, setRestaurants] = useState([]);
+  const [loadingRestaurants, setLoadingRestaurants] = useState(false);
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
   const socketRef = useRef(null);
@@ -525,6 +530,41 @@ const AdminMessagingPage = () => {
     }
   };
 
+  const searchRestaurants = async (search = '') => {
+    setLoadingRestaurants(true);
+    try {
+      const data = await adminApi.getRestaurants(search);
+      setRestaurants(data);
+    } catch (error) {
+      console.error('Failed to search restaurants:', error);
+    } finally {
+      setLoadingRestaurants(false);
+    }
+  };
+
+  const handleStartConversation = async (restaurantId) => {
+    try {
+      const conversation = await adminApi.startConversation(restaurantId);
+
+      // Add to conversations list if not already there
+      setConversations(prev => {
+        const exists = prev.find(c => c.id === conversation.id);
+        if (exists) return prev;
+        return [conversation, ...prev];
+      });
+
+      // Select the conversation
+      setSelectedConversation(conversation);
+      setMessages(conversation.messages || []);
+
+      // Close search modal
+      setShowRestaurantSearch(false);
+      setRestaurantSearchTerm('');
+    } catch (error) {
+      console.error('Failed to start conversation:', error);
+    }
+  };
+
   const handleLogout = () => {
     logout();
     navigate('/admin/login');
@@ -643,6 +683,17 @@ const AdminMessagingPage = () => {
                   Connexion...
                 </span>
               )}
+              <button
+                onClick={() => {
+                  setShowRestaurantSearch(true);
+                  searchRestaurants('');
+                }}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 transition-colors"
+                title="Nouveau message"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Nouveau</span>
+              </button>
               <button
                 onClick={fetchConversations}
                 className="p-2.5 rounded-xl hover:bg-muted/50 transition-colors"
@@ -1026,6 +1077,91 @@ const AdminMessagingPage = () => {
           </div>
         </div>
       </div>
+
+      {/* Restaurant search modal */}
+      {showRestaurantSearch && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+          onClick={() => setShowRestaurantSearch(false)}
+        >
+          <div
+            className="bg-card rounded-2xl shadow-xl border border-border max-w-md w-full max-h-[80vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between p-4 border-b border-border">
+              <h2 className="font-semibold text-lg">Contacter un restaurant</h2>
+              <button
+                onClick={() => setShowRestaurantSearch(false)}
+                className="p-2 rounded-lg hover:bg-muted/50 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Search */}
+            <div className="p-4 border-b border-border">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <input
+                  type="text"
+                  placeholder="Rechercher un restaurant..."
+                  value={restaurantSearchTerm}
+                  onChange={(e) => {
+                    setRestaurantSearchTerm(e.target.value);
+                    searchRestaurants(e.target.value);
+                  }}
+                  className="w-full pl-10 pr-4 py-2.5 bg-muted/50 border border-border/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
+                  autoFocus
+                />
+              </div>
+            </div>
+
+            {/* Results */}
+            <div className="flex-1 overflow-y-auto p-2">
+              {loadingRestaurants ? (
+                <div className="flex items-center justify-center h-32">
+                  <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                </div>
+              ) : restaurants.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-32 text-center p-4">
+                  <Store className="w-8 h-8 text-muted-foreground/50 mb-2" />
+                  <p className="text-sm text-muted-foreground">
+                    {restaurantSearchTerm ? 'Aucun restaurant trouvé' : 'Aucun restaurant'}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  {restaurants.map((restaurant) => (
+                    <button
+                      key={restaurant.id}
+                      onClick={() => handleStartConversation(restaurant.id)}
+                      className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
+                    >
+                      {restaurant.logoUrl ? (
+                        <img
+                          src={getImageUrl(restaurant.logoUrl)}
+                          alt={restaurant.name}
+                          className="w-10 h-10 rounded-lg object-cover"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center text-white font-bold">
+                          {restaurant.name.charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-sm truncate">{restaurant.name}</p>
+                        <p className="text-xs text-muted-foreground truncate">{restaurant.email}</p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Image lightbox */}
       <ImageLightbox src={lightboxImage} onClose={() => setLightboxImage(null)} />
