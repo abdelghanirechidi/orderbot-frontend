@@ -6,6 +6,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
  * - Audio-only for minimal bandwidth
  * - Opus codec for best compression
  * - Echo cancellation & noise suppression enabled
+ * Version: 1.1.0 - Added bidirectional calling + call history
  */
 
 // Free STUN servers
