@@ -32,6 +32,26 @@ const PageLoader = () => (
   </div>
 );
 
+// Temporary debug component - shows URL before redirecting to home
+const DebugCatchAll = () => {
+  const url = window.location.href;
+  const path = window.location.pathname;
+  // Log for backend tracking and show visually for mobile debugging
+  console.log('404 catch-all hit:', { url, path });
+  // Auto-redirect after 5 seconds, but show URL for debugging
+  setTimeout(() => { window.location.href = '/'; }, 5000);
+  return (
+    <div style={{ padding: '40px', textAlign: 'center', fontFamily: 'sans-serif' }}>
+      <h2 style={{ color: '#e74c3c' }}>Page non trouvée</h2>
+      <p style={{ color: '#666', marginTop: '10px' }}>Redirection dans 5 secondes...</p>
+      <div style={{ background: '#f5f5f5', padding: '15px', borderRadius: '8px', marginTop: '20px', wordBreak: 'break-all', fontSize: '12px', textAlign: 'left' }}>
+        <strong>URL:</strong> {url}<br />
+        <strong>Path:</strong> {path}
+      </div>
+    </div>
+  );
+};
+
 const router = createBrowserRouter([
   // Home page (public landing page)
   {
@@ -56,6 +76,15 @@ const router = createBrowserRouter([
   // Public Menu WebView (for WhatsApp orders)
   {
     path: '/menu/:restaurantId/webview',
+    element: (
+      <Suspense fallback={<PageLoader />}>
+        <MenuWebview />
+      </Suspense>
+    ),
+  },
+  // Fallback: WhatsApp template URL buttons may strip /webview suffix
+  {
+    path: '/menu/:restaurantId',
     element: (
       <Suspense fallback={<PageLoader />}>
         <MenuWebview />
@@ -233,10 +262,10 @@ const router = createBrowserRouter([
     element: <Navigate to="/app/profile" replace />,
   },
 
-  // Catch all - redirect to home
+  // Catch all - temporary debug then redirect
   {
     path: '*',
-    element: <Navigate to="/" replace />,
+    element: <DebugCatchAll />,
   },
 ]);
 
