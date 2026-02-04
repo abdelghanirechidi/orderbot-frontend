@@ -164,6 +164,7 @@ const MessagingPage = () => {
   const [lightboxImage, setLightboxImage] = useState(null);
   const [showArchives, setShowArchives] = useState(false);
   const [archivedCount, setArchivedCount] = useState(0);
+  const [socket, setSocket] = useState(null);
   const messagesEndRef = useRef(null);
   const messagesContainerRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -174,7 +175,7 @@ const MessagingPage = () => {
   const conversationIdRef = useRef(null);
 
   // Voice call hook
-  const voiceCall = useVoiceCall(socketRef.current, restaurant);
+  const voiceCall = useVoiceCall(socket, restaurant);
 
   // Keep conversationIdRef in sync
   useEffect(() => {
@@ -184,7 +185,7 @@ const MessagingPage = () => {
   // Socket connection - separate from data fetching
   useEffect(() => {
     // SECURITY: Token is now in httpOnly cookie, socket.io receives it automatically
-    const socket = io(WS_URL, {
+    const newSocket = io(WS_URL, {
       auth: { token: 'cookie' }, // Placeholder - real token sent via cookie
       withCredentials: true, // Include httpOnly cookie
       transports: ['websocket', 'polling'],
@@ -193,19 +194,23 @@ const MessagingPage = () => {
       reconnectionDelay: 1000,
     });
 
-    socket.on('connect', () => {
+    newSocket.on('connect', () => {
       console.log('Socket connected');
       setIsConnected(true);
-      socket.emit('user_online', { restaurantId: restaurant?.id });
+      newSocket.emit('user_online', { restaurantId: restaurant?.id });
     });
 
-    socket.on('disconnect', () => {
+    // Make socket available to voice call hook
+    setSocket(newSocket);
+    socketRef.current = newSocket;
+
+    newSocket.on('disconnect', () => {
       console.log('Socket disconnected');
       setIsConnected(false);
     });
 
     // Use functional update to avoid stale closure
-    socket.on('new_admin_message', (data) => {
+    newSocket.on('new_admin_message', (data) => {
       console.log('Received admin message:', data);
       // Accept message if it's for our conversation or if we don't have one yet
       const currentConvId = conversationIdRef.current;
@@ -219,7 +224,7 @@ const MessagingPage = () => {
       }
     });
 
-    socket.on('admin_typing', (data) => {
+    newSocket.on('admin_typing', (data) => {
       const currentConvId = conversationIdRef.current;
       if (data.conversationId === currentConvId || !currentConvId) {
         setIsAdminTyping(true);
@@ -228,14 +233,14 @@ const MessagingPage = () => {
       }
     });
 
-    socket.on('admin_online_status', (data) => setIsAdminOnline(data.isOnline));
-    socket.on('connect_error', (err) => {
+    newSocket.on('admin_online_status', (data) => setIsAdminOnline(data.isOnline));
+    newSocket.on('connect_error', (err) => {
       console.log('Socket connection error:', err.message);
       setIsConnected(false);
     });
 
     // Listen for conversation closed by admin
-    socket.on('conversation_closed', (data) => {
+    newSocket.on('conversation_closed', (data) => {
       console.log('Conversation closed:', data);
       const currentConvId = conversationIdRef.current;
       if (data.conversationId === currentConvId || !currentConvId) {
@@ -261,11 +266,11 @@ const MessagingPage = () => {
       }
     });
 
-    socketRef.current = socket;
+    // socketRef already set;
 
     const statusInterval = setInterval(() => {
-      if (socket.connected) {
-        socket.emit('check_admin_status');
+      if (newSocket.connected) {
+        newSocket.emit('check_admin_status');
       }
     }, 30000);
 
@@ -273,7 +278,7 @@ const MessagingPage = () => {
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
       if (userTypingTimeoutRef.current) clearTimeout(userTypingTimeoutRef.current);
       clearInterval(statusInterval);
-      socket.disconnect();
+      newSocket.disconnect();
     };
   }, [token, restaurant?.id]);
 
