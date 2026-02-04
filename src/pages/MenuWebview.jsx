@@ -17,12 +17,13 @@ export default function MenuWebview() {
   let restaurantId = restaurantIdParam;
 
   if (restaurantIdParam && restaurantIdParam.includes('_')) {
-    const parts = restaurantIdParam.split('_');
-    if (parts.length === 2) {
-      phone = parts[0];
-      restaurantId = parts[1];
-    }
+    // Split only on first underscore to handle edge cases
+    const separatorIndex = restaurantIdParam.indexOf('_');
+    phone = restaurantIdParam.substring(0, separatorIndex);
+    restaurantId = restaurantIdParam.substring(separatorIndex + 1);
   }
+
+  console.log('🔗 MenuWebview params:', { restaurantIdParam, phone, restaurantId });
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
