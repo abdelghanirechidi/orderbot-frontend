@@ -390,6 +390,9 @@ const AdminMessagingPage = () => {
           setSelectedConversation(null);
           setMessages([]);
         }
+      } else if (data.status === 'OPEN' && data.wasReopenedByRestaurant) {
+        // Restaurant reopened an archived conversation - refresh list
+        fetchConversations();
       }
     });
 
