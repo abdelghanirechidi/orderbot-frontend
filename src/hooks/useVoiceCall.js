@@ -122,27 +122,30 @@ export const useVoiceCall = (socket, user) => {
   }, [socket, cleanup]);
 
   // Initiate call (restaurant -> admin)
-  const initiateCall = useCallback(async () => {
+  const initiateCall = useCallback(() => {
     if (!socket) {
+      console.error('[Call] No socket connection');
       setError('Not connected to server');
       return;
     }
 
+    console.log('[Call] Initiating call, socket connected:', socket.connected);
+
     try {
-      setCallState('initiating');
+      setCallState('ringing');
       setError(null);
 
-      // Request permission and create peer connection
-      await createPeerConnection();
-
-      // Send initiate signal to server
+      // Send initiate signal to server FIRST (before mic access)
+      console.log('[Call] Emitting voice_call_initiate');
       socket.emit('voice_call_initiate');
+
+      // Mic access will happen when admin accepts (in handleAccepted)
     } catch (err) {
       console.error('[Call] Failed to initiate:', err);
       setError(err.message || 'Failed to start call');
       cleanup();
     }
-  }, [socket, createPeerConnection, cleanup]);
+  }, [socket, cleanup]);
 
   // Accept call (admin)
   const acceptCall = useCallback(async (callerId, callerInfo) => {
@@ -200,19 +203,23 @@ export const useVoiceCall = (socket, user) => {
   useEffect(() => {
     if (!socket) return;
 
-    // Call initiated successfully
+    // Call initiated successfully (confirmation from server)
     const handleInitiated = () => {
-      setCallState('ringing');
+      console.log('[Call] Server confirmed call initiated');
+      // Already set to ringing in initiateCall, keep it
     };
 
     // Call accepted by admin
     const handleAccepted = async (data) => {
       try {
+        console.log('[Call] Admin accepted, getting mic access...');
         setCallState('connecting');
         targetIdRef.current = data.adminId;
 
-        const pc = peerConnectionRef.current;
-        if (!pc) throw new Error('No peer connection');
+        // NOW request microphone permission and create peer connection
+        const pc = await createPeerConnection();
+
+        console.log('[Call] Mic access granted, creating offer...');
 
         // Create offer
         const offer = await pc.createOffer();
@@ -225,7 +232,14 @@ export const useVoiceCall = (socket, user) => {
         });
       } catch (err) {
         console.error('[Call] Failed to create offer:', err);
-        setError('Failed to establish connection');
+        setError(err.message || 'Failed to access microphone');
+
+        // Notify admin that we failed to get mic access
+        socket.emit('voice_call_error', {
+          targetId: data.adminId,
+          error: 'Microphone access denied or unavailable',
+        });
+
         cleanup();
       }
     };
