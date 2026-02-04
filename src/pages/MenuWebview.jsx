@@ -216,7 +216,18 @@ export default function MenuWebview() {
   };
 
   // Create order
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const createOrder = async () => {
+    if (isSubmitting) return;
+
+    if (cart.length === 0) {
+      alert('Votre panier est vide');
+      return;
+    }
+
+    setIsSubmitting(true);
+
     try {
       const orderPayload = {
         phone: phone,
@@ -242,9 +253,11 @@ export default function MenuWebview() {
         setShowCheckout(false);
       } else {
         alert('Erreur: ' + (response.data.error || 'Erreur inconnue'));
+        setIsSubmitting(false);
       }
     } catch (err) {
       alert('Erreur: ' + (err.response?.data?.error || err.message));
+      setIsSubmitting(false);
     }
   };
 
@@ -853,10 +866,11 @@ Merci pour votre commande!
             <div className="modal-footer">
               <button
                 onClick={createOrder}
-                disabled={orderType === 'DELIVERY' && !deliveryAddress}
+                disabled={isSubmitting || (orderType === 'DELIVERY' && !deliveryAddress)}
                 className="confirm-button"
+                style={isSubmitting ? { opacity: 0.6 } : {}}
               >
-                Confirmer la commande
+                {isSubmitting ? 'Envoi en cours...' : 'Confirmer la commande'}
               </button>
             </div>
           </div>
