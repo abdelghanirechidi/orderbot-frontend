@@ -24,7 +24,16 @@
     "price": "Price",
     "total": "Total",
     "quantity": "Quantity",
-    "description": "Description"
+    "description": "Description",
+    "online": "Online",
+    "offline": "Offline",
+    "myRestaurant": "My Restaurant",
+    "logout": "Logout",
+    "confirm": "Confirm",
+    "actions": "Actions",
+    "status": "Status",
+    "date": "Date",
+    "time": "Time"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -188,6 +197,32 @@
     "mostPopular": "Most popular",
     "manualOrders": "Manual orders",
     "whatsappIncluded": "WhatsApp included",
-    "dedicatedSupport": "Dedicated support"
+    "dedicatedSupport": "Dedicated support",
+    "basicPlan": "Basic Plan",
+    "proPlan": "Pro Plan",
+    "ultraPlan": "Ultra Plan",
+    "basicDescription": "Essential features",
+    "proDescription": "WhatsApp orders included",
+    "ultraDescription": "All features"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "noNewOrders": "No new orders",
+    "viewAll": "View all orders",
+    "hideNotification": "Hide this notification",
+    "customer": "Customer",
+    "admin": "Admin",
+    "lightMode": "Light mode",
+    "darkMode": "Dark mode",
+    "notificationsDisabled": "Notifications disabled",
+    "enableNotificationsMessage": "Enable them to be notified of new orders",
+    "enableNotifications": "Enable notifications",
+    "notificationsBlocked": "Notifications blocked",
+    "notificationsBlockedMessage": "To enable them, change your browser settings",
+    "soundEnabled": "Sound enabled",
+    "soundDisabled": "Sound disabled",
+    "disableSound": "Disable sound",
+    "enableSound": "Enable sound",
+    "test": "Test"
   }
 }

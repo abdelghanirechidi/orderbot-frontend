@@ -24,7 +24,16 @@
     "price": "Prix",
     "total": "Total",
     "quantity": "Quantité",
-    "description": "Description"
+    "description": "Description",
+    "online": "En ligne",
+    "offline": "Hors ligne",
+    "myRestaurant": "Mon Restaurant",
+    "logout": "Déconnexion",
+    "confirm": "Confirmer",
+    "actions": "Actions",
+    "status": "Statut",
+    "date": "Date",
+    "time": "Heure"
   },
   "nav": {
     "dashboard": "Tableau de bord",
@@ -188,6 +197,32 @@
     "mostPopular": "Plus populaire",
     "manualOrders": "Commandes manuelles",
     "whatsappIncluded": "WhatsApp inclus",
-    "dedicatedSupport": "Support dédié"
+    "dedicatedSupport": "Support dédié",
+    "basicPlan": "Plan Basique",
+    "proPlan": "Plan Pro",
+    "ultraPlan": "Plan Ultra",
+    "basicDescription": "Fonctionnalités essentielles",
+    "proDescription": "Commandes WhatsApp incluses",
+    "ultraDescription": "Toutes les fonctionnalités"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "noNewOrders": "Aucune nouvelle commande",
+    "viewAll": "Voir toutes les commandes",
+    "hideNotification": "Masquer cette notification",
+    "customer": "Client",
+    "admin": "Admin",
+    "lightMode": "Mode clair",
+    "darkMode": "Mode sombre",
+    "notificationsDisabled": "Notifications désactivées",
+    "enableNotificationsMessage": "Activez-les pour être prévenu des nouvelles commandes",
+    "enableNotifications": "Activer les notifications",
+    "notificationsBlocked": "Notifications bloquées",
+    "notificationsBlockedMessage": "Pour les activer, modifiez les paramètres de votre navigateur",
+    "soundEnabled": "Son activé",
+    "soundDisabled": "Son désactivé",
+    "disableSound": "Désactiver le son",
+    "enableSound": "Activer le son",
+    "test": "Tester"
   }
 }

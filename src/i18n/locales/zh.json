@@ -24,7 +24,16 @@
     "price": "Price",
     "total": "Total",
     "quantity": "Quantity",
-    "description": "Description"
+    "description": "Description",
+    "online": "在线",
+    "offline": "离线",
+    "myRestaurant": "我的餐厅",
+    "logout": "登出",
+    "confirm": "确认",
+    "actions": "操作",
+    "status": "状态",
+    "date": "日期",
+    "time": "时间"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -188,6 +197,32 @@
     "mostPopular": "Most popular",
     "manualOrders": "Manual orders",
     "whatsappIncluded": "WhatsApp included",
-    "dedicatedSupport": "Dedicated support"
+    "dedicatedSupport": "Dedicated support",
+    "basicPlan": "基础套餐",
+    "proPlan": "专业套餐",
+    "ultraPlan": "旗舰套餐",
+    "basicDescription": "基本功能",
+    "proDescription": "包含WhatsApp订单",
+    "ultraDescription": "所有功能"
+  },
+  "notifications": {
+    "title": "通知",
+    "noNewOrders": "没有新订单",
+    "viewAll": "查看所有订单",
+    "hideNotification": "隐藏此通知",
+    "customer": "客户",
+    "admin": "管理员",
+    "lightMode": "浅色模式",
+    "darkMode": "深色模式",
+    "notificationsDisabled": "通知已禁用",
+    "enableNotificationsMessage": "启用通知以接收新订单提醒",
+    "enableNotifications": "启用通知",
+    "notificationsBlocked": "通知已阻止",
+    "notificationsBlockedMessage": "要启用通知，请更改浏览器设置",
+    "soundEnabled": "声音已启用",
+    "soundDisabled": "声音已禁用",
+    "disableSound": "禁用声音",
+    "enableSound": "启用声音",
+    "test": "测试"
   }
 }

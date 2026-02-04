@@ -24,7 +24,16 @@
     "price": "Price",
     "total": "Total",
     "quantity": "Quantity",
-    "description": "Description"
+    "description": "Description",
+    "online": "متصل",
+    "offline": "غير متصل",
+    "myRestaurant": "مطعمي",
+    "logout": "تسجيل الخروج",
+    "confirm": "تأكيد",
+    "actions": "إجراءات",
+    "status": "الحالة",
+    "date": "التاريخ",
+    "time": "الوقت"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -188,6 +197,32 @@
     "mostPopular": "Most popular",
     "manualOrders": "Manual orders",
     "whatsappIncluded": "WhatsApp included",
-    "dedicatedSupport": "Dedicated support"
+    "dedicatedSupport": "Dedicated support",
+    "basicPlan": "الخطة الأساسية",
+    "proPlan": "الخطة الاحترافية",
+    "ultraPlan": "الخطة الشاملة",
+    "basicDescription": "الميزات الأساسية",
+    "proDescription": "طلبات WhatsApp متضمنة",
+    "ultraDescription": "جميع الميزات"
+  },
+  "notifications": {
+    "title": "الإشعارات",
+    "noNewOrders": "لا توجد طلبات جديدة",
+    "viewAll": "عرض جميع الطلبات",
+    "hideNotification": "إخفاء هذا الإشعار",
+    "customer": "العميل",
+    "admin": "المشرف",
+    "lightMode": "الوضع الفاتح",
+    "darkMode": "الوضع الداكن",
+    "notificationsDisabled": "الإشعارات معطلة",
+    "enableNotificationsMessage": "قم بتفعيلها للحصول على إشعارات الطلبات الجديدة",
+    "enableNotifications": "تفعيل الإشعارات",
+    "notificationsBlocked": "الإشعارات محظورة",
+    "notificationsBlockedMessage": "لتفعيلها، قم بتغيير إعدادات المتصفح",
+    "soundEnabled": "الصوت مفعل",
+    "soundDisabled": "الصوت معطل",
+    "disableSound": "تعطيل الصوت",
+    "enableSound": "تفعيل الصوت",
+    "test": "اختبار"
   }
 }

@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Bell, User, Moon, Sun, X, BellOff, BellRing } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import useAuthStore from '../../stores/authStore';
 import useOrdersStore from '../../stores/ordersStore';
 import useThemeStore from '../../stores/themeStore';
@@ -12,6 +13,7 @@ import * as ordersApi from '../../api/orders';
 import { cn } from '../../utils/cn';
 
 const Header = ({ title }) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { user } = useAuthStore();
 
@@ -139,7 +141,7 @@ const Header = ({ title }) => {
           <button
             onClick={toggleTheme}
             className="relative p-2.5 text-muted-foreground hover:text-foreground bg-muted/30 hover:bg-muted/50 rounded-xl transition-all duration-300 group"
-            title={theme === 'dark' ? 'Mode clair' : 'Mode sombre'}
+            title={theme === 'dark' ? t('notifications.lightMode') : t('notifications.darkMode')}
           >
             {theme === 'dark' ? (
               <Sun className="w-5 h-5 transition-transform duration-300 group-hover:rotate-45" />
@@ -169,7 +171,7 @@ const Header = ({ title }) => {
                 <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/30">
                   <div className="flex items-center gap-2">
                     <Bell className="w-4 h-4 text-primary" />
-                    <span className="font-semibold">Notifications</span>
+                    <span className="font-semibold">{t('notifications.title')}</span>
                   </div>
                   <button
                     onClick={() => setShowNotifications(false)}
@@ -186,16 +188,16 @@ const Header = ({ title }) => {
                       <BellOff className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
                       <div className="flex-1">
                         <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
-                          Notifications desactivees
+                          {t('notifications.notificationsDisabled')}
                         </p>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                          Activez-les pour etre prevenu des nouvelles commandes
+                          {t('notifications.enableNotificationsMessage')}
                         </p>
                         <button
                           onClick={handleEnableNotifications}
                           className="mt-2 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-medium rounded-lg transition-colors"
                         >
-                          Activer les notifications
+                          {t('notifications.enableNotifications')}
                         </button>
                       </div>
                     </div>
@@ -208,10 +210,10 @@ const Header = ({ title }) => {
                       <BellOff className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
                       <div className="flex-1">
                         <p className="text-sm font-medium text-red-700 dark:text-red-400">
-                          Notifications bloquees
+                          {t('notifications.notificationsBlocked')}
                         </p>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                          Pour les activer, modifiez les parametres de votre navigateur
+                          {t('notifications.notificationsBlockedMessage')}
                         </p>
                       </div>
                     </div>
@@ -228,19 +230,19 @@ const Header = ({ title }) => {
                           'p-1.5 rounded-lg transition-colors',
                           soundEnabled ? 'bg-primary/10 text-primary' : 'bg-muted/50 text-muted-foreground'
                         )}
-                        title={soundEnabled ? 'Desactiver le son' : 'Activer le son'}
+                        title={soundEnabled ? t('notifications.disableSound') : t('notifications.enableSound')}
                       >
                         {soundEnabled ? <BellRing className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
                       </button>
                       <span className="text-xs text-muted-foreground">
-                        Son {soundEnabled ? 'active' : 'desactive'}
+                        {soundEnabled ? t('notifications.soundEnabled') : t('notifications.soundDisabled')}
                       </span>
                     </div>
                     <button
                       onClick={testNotification}
                       className="text-xs text-primary hover:underline"
                     >
-                      Tester
+                      {t('notifications.test')}
                     </button>
                   </div>
                 )}
@@ -249,7 +251,7 @@ const Header = ({ title }) => {
                   {visibleNewOrders.length === 0 ? (
                     <div className="px-4 py-10 text-center text-muted-foreground">
                       <Bell className="w-10 h-10 mx-auto mb-3 text-muted-foreground/30" />
-                      <p className="text-sm">Aucune nouvelle commande</p>
+                      <p className="text-sm">{t('notifications.noNewOrders')}</p>
                     </div>
                   ) : (
                     visibleNewOrders.slice(0, 5).map((order, index) => (
@@ -274,7 +276,7 @@ const Header = ({ title }) => {
                                 )}
                               </div>
                               <p className="text-xs text-muted-foreground mt-0.5 truncate">
-                                {order.customerName || 'Client'}
+                                {order.customerName || t('notifications.customer')}
                               </p>
                             </div>
                             <div className="text-right shrink-0">
@@ -291,7 +293,7 @@ const Header = ({ title }) => {
                         <button
                           onClick={(e) => handleDismissNotification(e, order.id)}
                           className="absolute top-2 right-2 p-1.5 bg-muted/50 hover:bg-red-500/20 hover:text-red-500 rounded-lg opacity-0 group-hover:opacity-100 transition-all"
-                          title="Masquer cette notification"
+                          title={t('notifications.hideNotification')}
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -308,7 +310,7 @@ const Header = ({ title }) => {
                       }}
                       className="w-full py-2 text-sm font-medium text-primary hover:text-primary/80 transition-colors"
                     >
-                      Voir toutes les commandes →
+                      {t('notifications.viewAll')} →
                     </button>
                   </div>
                 )}
@@ -322,7 +324,7 @@ const Header = ({ title }) => {
             className="flex items-center gap-3 ml-1 px-2 py-1.5 rounded-xl hover:bg-muted/30 transition-all duration-300 group"
           >
             <div className="hidden sm:block text-right">
-              <p className="text-sm font-medium group-hover:text-foreground transition-colors">{user?.firstName || 'Admin'}</p>
+              <p className="text-sm font-medium group-hover:text-foreground transition-colors">{user?.firstName || t('notifications.admin')}</p>
               <p className="text-[10px] text-muted-foreground">{user?.email}</p>
             </div>
             <div className="relative">

@@ -35,9 +35,9 @@ const Sidebar = () => {
   const navigation = [
     { name: t('nav.orders'), href: '/app/dashboard', icon: ClipboardList },
     { name: t('nav.menu'), href: '/app/menu', icon: UtensilsCrossed },
-    { name: t('nav.stats'), href: '/app/stats', icon: BarChart3 },
+    { name: t('nav.statistics'), href: '/app/stats', icon: BarChart3 },
     { name: t('nav.settings'), href: '/app/settings', icon: Settings },
-    { name: 'Support', href: '/app/messaging', icon: MessageCircle },
+    { name: t('nav.support'), href: '/app/messaging', icon: MessageCircle },
   ];
   const newOrdersCount = useOrdersStore((state) => state.getNewOrdersCount());
   const { unreadCount: unreadMessagesCount, fetchUnreadCount } = useMessagingStore();
@@ -60,24 +60,24 @@ const Sidebar = () => {
       gradient: 'from-gray-500/10 via-slate-500/10 to-gray-500/10',
       border: 'border-gray-500/20',
       iconColor: 'text-gray-400',
-      label: 'Plan Basique',
-      description: 'Fonctionnalités essentielles',
+      label: t('plans.basicPlan'),
+      description: t('plans.basicDescription'),
     },
     PRO: {
       icon: Sparkles,
       gradient: 'from-orange-500/10 via-yellow-500/10 to-orange-500/10',
       border: 'border-orange-500/20',
       iconColor: 'text-yellow-400',
-      label: 'Plan Pro',
-      description: 'Commandes WhatsApp incluses',
+      label: t('plans.proPlan'),
+      description: t('plans.proDescription'),
     },
     ULTRA: {
       icon: Crown,
       gradient: 'from-purple-500/10 via-pink-500/10 to-purple-500/10',
       border: 'border-purple-500/20',
       iconColor: 'text-purple-400',
-      label: 'Plan Ultra',
-      description: 'Toutes les fonctionnalités',
+      label: t('plans.ultraPlan'),
+      description: t('plans.ultraDescription'),
     },
   };
 
@@ -107,9 +107,9 @@ const Sidebar = () => {
       <div className="relative px-6 py-4 border-b border-sidebar-border">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 bg-emerald-500 rounded-full pulse-live" />
-          <p className="text-[10px] font-semibold text-emerald-400 uppercase tracking-widest">En ligne</p>
+          <p className="text-[10px] font-semibold text-emerald-400 uppercase tracking-widest">{t('common.online')}</p>
         </div>
-        <p className="font-semibold text-foreground truncate mt-1.5">{restaurant?.name || 'Mon Restaurant'}</p>
+        <p className="font-semibold text-foreground truncate mt-1.5">{restaurant?.name || t('common.myRestaurant')}</p>
       </div>
 
       {/* Navigation */}

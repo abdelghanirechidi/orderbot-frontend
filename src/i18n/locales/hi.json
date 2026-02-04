@@ -19,7 +19,14 @@
     "close": "बंद करें",
     "refresh": "रिफ्रेश",
     "logout": "लॉग आउट",
-    "settings": "सेटिंग्स"
+    "settings": "सेटिंग्स",
+    "online": "ऑनलाइन",
+    "offline": "ऑफ़लाइन",
+    "myRestaurant": "मेरा रेस्तरां",
+    "actions": "क्रियाएँ",
+    "status": "स्थिति",
+    "date": "तारीख",
+    "time": "समय"
   },
   "auth": {
     "login": "लॉगिन",
@@ -215,7 +222,13 @@
     "perMonth": "/महीना",
     "choosePlan": "यह योजना चुनें",
     "upgrade": "इस योजना में अपग्रेड करें",
-    "downgrade": "डाउनग्रेड करें"
+    "downgrade": "डाउनग्रेड करें",
+    "basicPlan": "बेसिक प्लान",
+    "proPlan": "प्रो प्लान",
+    "ultraPlan": "अल्ट्रा प्लान",
+    "basicDescription": "आवश्यक सुविधाएँ",
+    "proDescription": "WhatsApp ऑर्डर शामिल",
+    "ultraDescription": "सभी सुविधाएँ"
   },
   "home": {
     "heroTitle": "अपने ऑर्डर स्वचालित करें",
@@ -251,5 +264,25 @@
     "hoursAgo": "{{count}} घंटे पहले",
     "today": "आज",
     "yesterday": "कल"
+  },
+  "notifications": {
+    "title": "सूचनाएं",
+    "noNewOrders": "कोई नए ऑर्डर नहीं",
+    "viewAll": "सभी ऑर्डर देखें",
+    "hideNotification": "इस सूचना को छिपाएं",
+    "customer": "ग्राहक",
+    "admin": "व्यवस्थापक",
+    "lightMode": "लाइट मोड",
+    "darkMode": "डार्क मोड",
+    "notificationsDisabled": "सूचनाएं अक्षम हैं",
+    "enableNotificationsMessage": "नए ऑर्डर की सूचनाएं प्राप्त करने के लिए इन्हें सक्षम करें",
+    "enableNotifications": "सूचनाएं सक्षम करें",
+    "notificationsBlocked": "सूचनाएं अवरुद्ध हैं",
+    "notificationsBlockedMessage": "इन्हें सक्षम करने के लिए, अपने ब्राउज़र सेटिंग्स बदलें",
+    "soundEnabled": "ध्वनि सक्षम है",
+    "soundDisabled": "ध्वनि अक्षम है",
+    "disableSound": "ध्वनि अक्षम करें",
+    "enableSound": "ध्वनि सक्षम करें",
+    "test": "परीक्षण"
   }
 }

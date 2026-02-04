@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   ClipboardList,
   UtensilsCrossed,
@@ -19,20 +20,21 @@ const formatBadgeCount = (count) => {
   return count.toString();
 };
 
-const navigation = [
-  { name: 'Commandes', href: '/app/dashboard', icon: ClipboardList },
-  { name: 'Menu', href: '/app/menu', icon: UtensilsCrossed },
-  { name: 'Stats', href: '/app/stats', icon: BarChart3 },
-  { name: 'Support', href: '/app/messaging', icon: MessageCircle },
-  { name: 'Config', href: '/app/settings', icon: Settings },
-];
-
 const MobileNav = () => {
+  const { t } = useTranslation();
   const location = useLocation();
   const { user } = useAuthStore();
   const newOrdersCount = useOrdersStore((state) => state.getNewOrdersCount());
   const { unreadCount: unreadMessagesCount, fetchUnreadCount } = useMessagingStore();
   const showEmailAlert = user && !user.emailVerified;
+
+  const navigation = [
+    { name: t('nav.orders'), href: '/app/dashboard', icon: ClipboardList },
+    { name: t('nav.menu'), href: '/app/menu', icon: UtensilsCrossed },
+    { name: t('nav.statistics'), href: '/app/stats', icon: BarChart3 },
+    { name: t('nav.support'), href: '/app/messaging', icon: MessageCircle },
+    { name: t('nav.settings'), href: '/app/settings', icon: Settings },
+  ];
 
   // Fetch unread messages count on mount
   useEffect(() => {

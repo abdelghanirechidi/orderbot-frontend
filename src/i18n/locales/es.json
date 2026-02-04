@@ -24,7 +24,16 @@
     "price": "Price",
     "total": "Total",
     "quantity": "Quantity",
-    "description": "Description"
+    "description": "Description",
+    "online": "En línea",
+    "offline": "Desconectado",
+    "myRestaurant": "Mi Restaurante",
+    "logout": "Cerrar sesión",
+    "confirm": "Confirmar",
+    "actions": "Acciones",
+    "status": "Estado",
+    "date": "Fecha",
+    "time": "Hora"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -188,6 +197,32 @@
     "mostPopular": "Most popular",
     "manualOrders": "Manual orders",
     "whatsappIncluded": "WhatsApp included",
-    "dedicatedSupport": "Dedicated support"
+    "dedicatedSupport": "Dedicated support",
+    "basicPlan": "Plan Básico",
+    "proPlan": "Plan Pro",
+    "ultraPlan": "Plan Ultra",
+    "basicDescription": "Funciones esenciales",
+    "proDescription": "Pedidos WhatsApp incluidos",
+    "ultraDescription": "Todas las funciones"
+  },
+  "notifications": {
+    "title": "Notificaciones",
+    "noNewOrders": "No hay nuevos pedidos",
+    "viewAll": "Ver todos los pedidos",
+    "hideNotification": "Ocultar esta notificación",
+    "customer": "Cliente",
+    "admin": "Administrador",
+    "lightMode": "Modo claro",
+    "darkMode": "Modo oscuro",
+    "notificationsDisabled": "Notificaciones desactivadas",
+    "enableNotificationsMessage": "Actívalas para recibir notificaciones de nuevos pedidos",
+    "enableNotifications": "Activar notificaciones",
+    "notificationsBlocked": "Notificaciones bloqueadas",
+    "notificationsBlockedMessage": "Para activarlas, cambia la configuración de tu navegador",
+    "soundEnabled": "Sonido activado",
+    "soundDisabled": "Sonido desactivado",
+    "disableSound": "Desactivar sonido",
+    "enableSound": "Activar sonido",
+    "test": "Probar"
   }
 }
