@@ -7,6 +7,8 @@ import en from './locales/en.json';
 import ar from './locales/ar.json';
 import hi from './locales/hi.json';
 import zh from './locales/zh.json';
+import es from './locales/es.json';
+import de from './locales/de.json';
 
 const resources = {
   fr: { translation: fr },
@@ -14,6 +16,8 @@ const resources = {
   ar: { translation: ar },
   hi: { translation: hi },
   zh: { translation: zh },
+  es: { translation: es },
+  de: { translation: de },
 };
 
 i18n
@@ -45,9 +49,11 @@ export default i18n;
 export const languages = [
   { code: 'fr', name: 'Français', flag: '🇫🇷' },
   { code: 'en', name: 'English', flag: '🇬🇧' },
-  { code: 'ar', name: 'العربية', flag: '🇸🇦' },
+  { code: 'ar', name: 'العربية', flag: '🇸🇦', rtl: true },
   { code: 'hi', name: 'हिन्दी', flag: '🇮🇳' },
   { code: 'zh', name: '中文', flag: '🇨🇳' },
+  { code: 'es', name: 'Español', flag: '🇪🇸' },
+  { code: 'de', name: 'Deutsch', flag: '🇩🇪' },
 ];
 
 // Helper to change language
