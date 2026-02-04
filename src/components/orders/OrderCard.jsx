@@ -133,177 +133,151 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
 
   return (
     <Card className={cn(
-      'group relative overflow-hidden transition-all duration-300 h-full flex flex-col border-0',
-      'bg-gradient-to-br from-card/95 to-card shadow-lg hover:shadow-xl',
-      isNew && 'ring-2 ring-amber-400/40 shadow-amber-500/20 animate-pulse-slow',
-      isReady && 'ring-2 ring-emerald-400/40 shadow-emerald-500/20',
-      isPreparing && 'ring-2 ring-blue-400/30 shadow-blue-500/15',
+      'group relative overflow-hidden transition-all duration-300 h-full flex flex-col',
+      'bg-card shadow-md hover:shadow-lg border border-border/50',
       isChanging && 'opacity-60 pointer-events-none scale-98'
     )}>
-      {/* Decorative gradient overlay */}
-      <div className={cn(
-        'absolute inset-0 opacity-5 pointer-events-none',
-        isNew && 'bg-gradient-to-br from-amber-500 to-orange-500',
-        isReady && 'bg-gradient-to-br from-emerald-500 to-teal-500',
-        isPreparing && 'bg-gradient-to-br from-blue-500 to-cyan-500',
-        !isNew && !isReady && !isPreparing && 'bg-gradient-to-br from-primary to-orange-400'
-      )} />
+      {/* Status bar at top - clean and visible */}
+      {(isNew || isReady || isPreparing) && (
+        <div className={cn(
+          'flex items-center justify-center gap-1.5 px-3 py-2 text-white text-xs font-bold tracking-wide',
+          isNew && 'bg-gradient-to-r from-amber-500 to-orange-500',
+          isReady && 'bg-gradient-to-r from-emerald-500 to-teal-600',
+          isPreparing && 'bg-gradient-to-r from-blue-500 to-cyan-600'
+        )}>
+          {isNew && (
+            <>
+              <Clock className="w-3.5 h-3.5 animate-spin-slow" />
+              NOUVELLE COMMANDE
+            </>
+          )}
+          {isReady && (
+            <>
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              PRÊTE
+            </>
+          )}
+          {isPreparing && (
+            <>
+              <ChefHat className="w-3.5 h-3.5" />
+              EN PRÉPARATION
+            </>
+          )}
+        </div>
+      )}
 
-      {/* Status corner badge */}
-      <div className="absolute top-2 right-2 z-20">
-        {isNew && (
-          <div className="relative">
-            <div className="absolute inset-0 blur-md bg-gradient-to-r from-amber-500 to-orange-500 opacity-60 animate-pulse" />
-            <div className="relative flex items-center gap-1.5 px-2.5 py-1 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[11px] font-black rounded-full shadow-lg tracking-wide">
-              <Clock className="w-3 h-3 animate-spin-slow" />
-              NOUVEAU
-            </div>
-          </div>
-        )}
-        {isReady && (
-          <div className="relative">
-            <div className="absolute inset-0 blur-md bg-gradient-to-r from-emerald-500 to-teal-500 opacity-60 animate-pulse" />
-            <div className="relative flex items-center gap-1.5 px-2.5 py-1 bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-[11px] font-black rounded-full shadow-lg tracking-wide">
-              <CheckCircle2 className="w-3 h-3" />
-              PRÊT
-            </div>
-          </div>
-        )}
-        {isPreparing && (
-          <div className="flex items-center gap-1.5 px-2.5 py-1 bg-gradient-to-r from-blue-500 to-cyan-500 text-white text-[11px] font-bold rounded-full shadow-lg tracking-wide">
-            <ChefHat className="w-3 h-3" />
-            EN COURS
-          </div>
-        )}
-      </div>
-
-      <CardContent className="relative p-3.5 flex flex-col flex-1 gap-3">
-        {/* Header: Order number + Code + Price */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-1 min-w-0 flex-1">
-            {/* Customer code - large and prominent */}
+      <CardContent className="relative p-3 flex flex-col flex-1 gap-2.5">
+        {/* Header: Customer Code + Price - Clean and spaced */}
+        <div className="flex items-center justify-between gap-3 pb-2 border-b border-border/30">
+          <div className="flex items-center gap-2">
+            {/* Customer code - compact */}
             {order.customerCode && (
-              <div className="inline-flex w-fit">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-primary via-orange-500 to-amber-500 text-white rounded-lg shadow-lg shadow-primary/25">
-                  <UtensilsCrossed className="w-4 h-4" />
-                  <span className="text-lg font-black tracking-tight">#{order.customerCode}</span>
-                </span>
-              </div>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-primary/10 text-primary rounded-md">
+                <UtensilsCrossed className="w-3.5 h-3.5" />
+                <span className="text-base font-black">#{order.customerCode}</span>
+              </span>
             )}
-            {/* Order number - subtle */}
-            <span className="text-[11px] text-muted-foreground/70 font-medium tracking-wide uppercase">
+            {/* Order number */}
+            <span className="text-[10px] text-muted-foreground/60 font-medium uppercase">
               {order.orderNumber}
             </span>
           </div>
 
-          {/* Price + Timer */}
-          <div className="flex flex-col items-end gap-1.5 shrink-0">
-            <span className="text-2xl font-black bg-gradient-to-r from-primary to-orange-500 bg-clip-text text-transparent">
+          {/* Price - large and visible */}
+          <div className="flex flex-col items-end gap-0.5">
+            <span className="text-xl font-black text-foreground">
               {formatPrice(order.total)}
             </span>
             <OrderTimer createdAt={order.createdAt} status={order.status} compact />
           </div>
         </div>
 
-        {/* Status row - refined badges */}
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge status={order.status} size="sm" />
-
+        {/* Info badges - clean and readable */}
+        <div className="flex flex-wrap items-center gap-1.5">
           {/* Delivery type */}
           <div className={cn(
-            'inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold rounded-lg tracking-wide',
-            'transition-all duration-200',
+            'inline-flex items-center gap-1 px-2 py-1 text-[10px] font-semibold rounded border',
             isDelivery
-              ? 'bg-gradient-to-r from-sky-500 to-blue-500 text-white shadow-sm shadow-sky-500/20'
-              : 'bg-gradient-to-r from-fuchsia-500 to-pink-500 text-white shadow-sm shadow-fuchsia-500/20'
+              ? 'bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300'
+              : 'bg-purple-50 dark:bg-purple-950/30 border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300'
           )}>
-            {isDelivery ? <Bike className="w-3.5 h-3.5" /> : <ShoppingBag className="w-3.5 h-3.5" />}
-            {isDelivery ? 'LIVRAISON' : 'EMPORTER'}
+            {isDelivery ? <Bike className="w-3 h-3" /> : <ShoppingBag className="w-3 h-3" />}
+            {isDelivery ? 'Livraison' : 'Emporter'}
           </div>
 
           {/* Payment status */}
           <div className={cn(
-            'inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold rounded-lg tracking-wide',
-            'transition-all duration-200',
+            'inline-flex items-center gap-1 px-2 py-1 text-[10px] font-semibold rounded border',
             order.isPaid
-              ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-sm shadow-emerald-500/20'
-              : 'bg-gradient-to-r from-red-500 to-rose-500 text-white shadow-sm shadow-red-500/20 animate-pulse-slow'
+              ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+              : 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300'
           )}>
-            <CreditCard className="w-3.5 h-3.5" />
-            {order.isPaid ? 'PAYÉ' : 'NON PAYÉ'}
+            <CreditCard className="w-3 h-3" />
+            {order.isPaid ? 'Payé' : 'Non payé'}
           </div>
         </div>
 
-        {/* Customer info - refined card */}
-        <div className="relative p-3.5 bg-gradient-to-br from-muted/60 to-muted/40 backdrop-blur-sm rounded-xl border border-border/40">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="flex-shrink-0 w-9 h-9 rounded-full bg-gradient-to-br from-primary/20 to-orange-500/20 flex items-center justify-center">
-              <User className="w-4.5 h-4.5 text-primary" />
+        {/* Customer info - compact */}
+        <div className="relative p-2.5 bg-muted/40 rounded-lg border border-border/30">
+          <div className="flex items-center gap-2">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center">
+              <User className="w-3.5 h-3.5 text-primary" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-bold text-sm text-foreground truncate">
+              <p className="font-semibold text-xs text-foreground truncate">
                 {order.customerName || 'Client'}
               </p>
             </div>
             {order.customerPhone && (
               <a
                 href={`tel:${order.customerPhone}`}
-                className="flex-shrink-0 w-9 h-9 rounded-full bg-primary/15 hover:bg-primary/25 flex items-center justify-center transition-all duration-200 hover:scale-110"
+                className="flex-shrink-0 w-7 h-7 rounded-full bg-primary/10 hover:bg-primary/20 flex items-center justify-center transition-all"
                 title={formatPhone(order.customerPhone)}
               >
-                <Phone className="w-4 h-4 text-primary" />
+                <Phone className="w-3 h-3 text-primary" />
               </a>
             )}
           </div>
 
           {order.deliveryAddress && (
-            <div className="flex items-start gap-2.5 text-xs text-muted-foreground pt-2 border-t border-border/30">
-              <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-primary/60" />
-              <span className="line-clamp-2 leading-relaxed">{order.deliveryAddress}</span>
+            <div className="flex items-start gap-2 text-[10px] text-muted-foreground mt-2 pt-2 border-t border-border/20">
+              <MapPin className="w-3 h-3 mt-0.5 shrink-0 text-primary/50" />
+              <span className="line-clamp-1 leading-snug">{order.deliveryAddress}</span>
             </div>
           )}
         </div>
 
-        {/* Items list - clean typography */}
-        <div className="space-y-2 flex-1">
+        {/* Items list - compact */}
+        <div className="space-y-1.5 flex-1">
           {order.items?.slice(0, 3).map((item, idx) => (
-            <div key={idx} className="group/item">
-              <div className="flex justify-between items-start gap-3">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-baseline gap-2">
-                    <span className="inline-flex items-center justify-center min-w-[24px] h-5 px-1.5 bg-primary/15 text-primary text-xs font-black rounded">
-                      {item.quantity}×
-                    </span>
-                    <span className="text-sm font-medium text-foreground truncate">
-                      {item.menuItem?.name || 'Article'}
-                    </span>
-                  </div>
-                  {item.notes && (
-                    <p className="text-xs text-orange-600 dark:text-orange-400 mt-1 ml-8 line-clamp-1 italic">
-                      → {item.notes}
-                    </p>
-                  )}
-                </div>
-                <span className="text-sm font-bold text-foreground shrink-0 tabular-nums">
-                  {formatPrice(item.total)}
+            <div key={idx} className="flex justify-between items-center gap-2 text-xs">
+              <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                <span className="inline-flex items-center justify-center min-w-[20px] h-4 px-1 bg-primary/10 text-primary text-[10px] font-bold rounded">
+                  {item.quantity}×
+                </span>
+                <span className="font-medium text-foreground truncate">
+                  {item.menuItem?.name || 'Article'}
                 </span>
               </div>
+              <span className="font-bold text-foreground shrink-0 tabular-nums">
+                {formatPrice(item.total)}
+              </span>
             </div>
           ))}
 
           {order.items?.length > 3 && (
             <button
               onClick={() => onViewDetails?.(order)}
-              className="text-xs text-primary hover:text-primary/80 font-semibold flex items-center gap-1 transition-colors"
+              className="text-[10px] text-primary hover:text-primary/80 font-semibold flex items-center gap-0.5 mt-1"
             >
-              <span>+{order.items.length - 3} autres articles</span>
-              <ChevronRight className="w-3 h-3" />
+              +{order.items.length - 3} autres
+              <ChevronRight className="w-2.5 h-2.5" />
             </button>
           )}
         </div>
 
-        {/* Actions footer - elevated design */}
-        <div className="flex items-center gap-2 pt-4 border-t border-border/50 mt-auto">
+        {/* Actions footer - compact */}
+        <div className="flex items-center gap-1.5 pt-2.5 border-t border-border/30 mt-auto">
           {/* Undo button */}
           {canUndo && (
             <Button
@@ -311,19 +285,19 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
               variant="ghost"
               onClick={handleUndo}
               disabled={isChanging}
-              className="h-11 w-11 p-0 rounded-xl hover:bg-muted/60 border border-border/40 shrink-0 transition-all hover:scale-105"
-              title="Revenir au statut précédent"
+              className="h-9 w-9 p-0 rounded-lg hover:bg-muted border border-border/30 shrink-0"
+              title="Annuler"
             >
-              <Undo2 className="w-4.5 h-4.5" />
+              <Undo2 className="w-3.5 h-3.5" />
             </Button>
           )}
 
           {/* Main action button */}
           {showAction && actionConfig && (
             isBlockedByPayment ? (
-              <div className="flex-1 flex items-center gap-2.5 px-4 py-3 bg-gradient-to-r from-red-50 to-rose-50 dark:from-red-950/30 dark:to-rose-950/30 border border-red-200/50 dark:border-red-800/50 text-red-700 dark:text-red-400 rounded-xl text-xs font-bold">
-                <AlertCircle className="w-4.5 h-4.5 shrink-0" />
-                <span>Paiement requis pour finaliser</span>
+              <div className="flex-1 flex items-center gap-2 px-3 py-2 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/50 text-red-700 dark:text-red-400 rounded-lg text-[10px] font-semibold">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>Paiement requis</span>
               </div>
             ) : (
               <Button
@@ -331,15 +305,14 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
                 onClick={handleStatusChange}
                 disabled={isChanging}
                 className={cn(
-                  'flex-1 h-11 rounded-xl font-bold tracking-wide text-sm',
-                  'bg-gradient-to-r text-white shadow-lg',
-                  'transition-all duration-200 hover:scale-[1.02] active:scale-98',
-                  'disabled:opacity-50 disabled:hover:scale-100',
-                  actionConfig.gradient,
-                  actionConfig.shadow
+                  'flex-1 h-9 rounded-lg font-semibold text-xs',
+                  'bg-gradient-to-r text-white shadow-sm',
+                  'transition-all hover:scale-[1.01]',
+                  'disabled:opacity-50',
+                  actionConfig.gradient
                 )}
               >
-                <actionConfig.icon className="w-4.5 h-4.5 mr-2" />
+                <actionConfig.icon className="w-3.5 h-3.5 mr-1.5" />
                 <span className="hidden sm:inline">{isChanging ? 'Chargement...' : actionConfig.label}</span>
                 <span className="sm:hidden">{isChanging ? '...' : actionConfig.shortLabel}</span>
               </Button>
@@ -351,10 +324,9 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
             size="sm"
             variant="outline"
             onClick={() => onViewDetails?.(order)}
-            className="h-11 px-4 rounded-xl font-semibold border-border/40 hover:bg-muted/60 transition-all hover:scale-105"
+            className="h-9 px-3 rounded-lg font-medium text-xs border-border/40 hover:bg-muted"
           >
-            <span className="hidden sm:inline">Détails</span>
-            <ChevronRight className="w-4.5 h-4.5 sm:ml-1" />
+            <ChevronRight className="w-3.5 h-3.5" />
           </Button>
         </div>
       </CardContent>
