@@ -889,8 +889,8 @@ const AdminMessagingPage = () => {
 
                   {/* Actions */}
                   <div className="flex items-center gap-2">
-                    {/* Voice call button - only if restaurant has ULTRA subscription */}
-                    {selectedConversation.restaurant?.subscription?.planCode === 'ULTRA' && selectedRestaurantOnline && (
+                    {/* Voice call button - only if restaurant has PRO or ULTRA subscription */}
+                    {['ULTRA', 'PRO'].includes(selectedConversation.restaurant?.subscription?.planCode) && selectedRestaurantOnline && (
                       <button
                         onClick={() => {
                           // Initiate call to this specific restaurant

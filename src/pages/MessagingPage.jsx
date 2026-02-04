@@ -459,7 +459,7 @@ const MessagingPage = () => {
         </div>
 
         {/* Actions */}
-        {restaurant?.subscription?.planCode === 'ULTRA' && (
+        {['ULTRA', 'PRO'].includes(restaurant?.subscription?.planCode) && (
           <button
             onClick={() => voiceCall.initiateCall()}
             disabled={voiceCall.callState !== 'idle'}
