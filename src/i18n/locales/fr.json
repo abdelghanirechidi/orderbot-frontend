@@ -57,7 +57,18 @@
     "activeOrders": "commandes actives",
     "totalOrders": "Total",
     "revenue": "Chiffre d'affaires",
-    "welcome": "Bienvenue"
+    "welcome": "Bienvenue",
+    "cookMode": "Cuisine",
+    "newOrders": "Nouvelles commandes",
+    "preparing": "En préparation",
+    "readyToServe": "Prêtes à servir",
+    "delivering": "En livraison",
+    "activeOrderSingular": "commande active",
+    "activeOrdersPlural": "commandes actives",
+    "viewAll": "Voir tout",
+    "list": "Liste",
+    "kanban": "Kanban",
+    "addManualOrder": "Ajouter une commande manuelle"
   },
   "orders": {
     "title": "Commandes",

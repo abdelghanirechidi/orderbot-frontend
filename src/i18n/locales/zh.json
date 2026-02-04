@@ -53,11 +53,22 @@
     "welcomeBack": "Welcome back!"
   },
   "dashboard": {
-    "title": "Dashboard",
-    "activeOrders": "active orders",
-    "totalOrders": "Total",
-    "revenue": "Revenue",
-    "welcome": "Welcome"
+    "title": "仪表板",
+    "activeOrders": "活跃订单",
+    "totalOrders": "总计",
+    "revenue": "收入",
+    "welcome": "欢迎",
+    "cookMode": "厨房",
+    "newOrders": "新订单",
+    "preparing": "准备中",
+    "readyToServe": "准备就绪",
+    "delivering": "配送中",
+    "activeOrderSingular": "活跃订单",
+    "activeOrdersPlural": "活跃订单",
+    "viewAll": "查看全部",
+    "list": "列表",
+    "kanban": "看板",
+    "addManualOrder": "添加手动订单"
   },
   "orders": {
     "title": "Orders",

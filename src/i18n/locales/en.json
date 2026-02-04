@@ -57,7 +57,18 @@
     "activeOrders": "active orders",
     "totalOrders": "Total",
     "revenue": "Revenue",
-    "welcome": "Welcome"
+    "welcome": "Welcome",
+    "cookMode": "Kitchen",
+    "newOrders": "New orders",
+    "preparing": "In preparation",
+    "readyToServe": "Ready to serve",
+    "delivering": "Delivering",
+    "activeOrderSingular": "active order",
+    "activeOrdersPlural": "active orders",
+    "viewAll": "View all",
+    "list": "List",
+    "kanban": "Kanban",
+    "addManualOrder": "Add manual order"
   },
   "orders": {
     "title": "Orders",

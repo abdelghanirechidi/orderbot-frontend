@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   RefreshCw,
   LayoutGrid,
@@ -47,6 +48,7 @@ const StatusCard = ({ icon: Icon, label, count, variant, isActive, onClick, puls
 };
 
 const DashboardPage = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const {
     orders,
@@ -213,7 +215,7 @@ const DashboardPage = () => {
           <div className="status-cards-grid">
             <StatusCard
               icon={Zap}
-              label="Nouvelles"
+              label={t('orders.status.new')}
               count={statusCounts.NEW}
               variant="new"
               isActive={statusFilter === 'NEW'}
@@ -222,7 +224,7 @@ const DashboardPage = () => {
             />
             <StatusCard
               icon={ChefHat}
-              label="En cours"
+              label={t('orders.inCourse')}
               count={statusCounts.PREPARING}
               variant="preparing"
               isActive={statusFilter === 'PREPARING'}
@@ -230,7 +232,7 @@ const DashboardPage = () => {
             />
             <StatusCard
               icon={Package}
-              label="Prêtes"
+              label={t('orders.ready')}
               count={statusCounts.READY}
               variant="ready"
               isActive={statusFilter === 'READY'}
@@ -238,7 +240,7 @@ const DashboardPage = () => {
             />
             <StatusCard
               icon={Truck}
-              label="Livraison"
+              label={t('orders.status.delivering')}
               count={statusCounts.DELIVERING}
               variant="delivering"
               isActive={statusFilter === 'DELIVERING'}
@@ -257,7 +259,7 @@ const DashboardPage = () => {
               className="cook-mode-button"
             >
               <ChefHat />
-              <span>Cuisine</span>
+              <span>{t('dashboard.cookMode')}</span>
             </button>
 
             {/* Refresh Button */}
@@ -281,14 +283,14 @@ const DashboardPage = () => {
             <h2 className="page-title">
               {statusFilter ? (
                 <>
-                  {statusFilter === 'NEW' && 'Nouvelles commandes'}
-                  {statusFilter === 'PREPARING' && 'En préparation'}
-                  {statusFilter === 'READY' && 'Prêtes à servir'}
-                  {statusFilter === 'DELIVERING' && 'En livraison'}
+                  {statusFilter === 'NEW' && t('dashboard.newOrders')}
+                  {statusFilter === 'PREPARING' && t('dashboard.preparing')}
+                  {statusFilter === 'READY' && t('dashboard.readyToServe')}
+                  {statusFilter === 'DELIVERING' && t('dashboard.delivering')}
                 </>
               ) : (
                 <>
-                  {statusCounts.total} commande{statusCounts.total > 1 ? 's' : ''} active{statusCounts.total > 1 ? 's' : ''}
+                  {statusCounts.total} {statusCounts.total > 1 ? t('dashboard.activeOrdersPlural') : t('dashboard.activeOrderSingular')}
                 </>
               )}
             </h2>
@@ -298,7 +300,7 @@ const DashboardPage = () => {
               onClick={() => setStatusFilter(null)}
               className="clear-filter-button"
             >
-              Voir tout
+              {t('dashboard.viewAll')}
             </button>
           )}
         </div>
@@ -310,21 +312,21 @@ const DashboardPage = () => {
             className={`view-mode-button ${viewMode === 'list' ? 'view-mode-button--active' : ''}`}
           >
             <LayoutGrid />
-            <span className="view-mode-label">Liste</span>
+            <span className="view-mode-label">{t('dashboard.list')}</span>
           </button>
           <button
             onClick={() => setViewMode('queue')}
             className={`view-mode-button ${viewMode === 'queue' ? 'view-mode-button--active' : ''}`}
           >
             <Columns3 />
-            <span className="view-mode-label">Kanban</span>
+            <span className="view-mode-label">{t('dashboard.kanban')}</span>
           </button>
           <button
             onClick={() => setViewMode('archives')}
             className={`view-mode-button ${viewMode === 'archives' ? 'view-mode-button--active' : ''}`}
           >
             <Archive />
-            <span className="view-mode-label">Archives</span>
+            <span className="view-mode-label">{t('messaging.archives')}</span>
           </button>
         </div>
       </div>
@@ -411,7 +413,7 @@ const DashboardPage = () => {
       <button
         onClick={() => setAddOrderModal(true)}
         className="floating-add-button"
-        title="Ajouter une commande manuelle"
+        title={t('dashboard.addManualOrder')}
       >
         <Plus strokeWidth={2.5} />
       </button>

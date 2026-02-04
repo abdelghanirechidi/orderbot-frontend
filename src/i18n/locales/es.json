@@ -53,11 +53,22 @@
     "welcomeBack": "Welcome back!"
   },
   "dashboard": {
-    "title": "Dashboard",
-    "activeOrders": "active orders",
+    "title": "Panel",
+    "activeOrders": "pedidos activos",
     "totalOrders": "Total",
-    "revenue": "Revenue",
-    "welcome": "Welcome"
+    "revenue": "Ingresos",
+    "welcome": "Bienvenido",
+    "cookMode": "Cocina",
+    "newOrders": "Nuevos pedidos",
+    "preparing": "En preparación",
+    "readyToServe": "Listas para servir",
+    "delivering": "En entrega",
+    "activeOrderSingular": "pedido activo",
+    "activeOrdersPlural": "pedidos activos",
+    "viewAll": "Ver todo",
+    "list": "Lista",
+    "kanban": "Kanban",
+    "addManualOrder": "Añadir pedido manual"
   },
   "orders": {
     "title": "Orders",

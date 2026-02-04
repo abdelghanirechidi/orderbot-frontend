@@ -53,11 +53,22 @@
     "welcomeBack": "Welcome back!"
   },
   "dashboard": {
-    "title": "Dashboard",
-    "activeOrders": "active orders",
-    "totalOrders": "Total",
-    "revenue": "Revenue",
-    "welcome": "Welcome"
+    "title": "لوحة التحكم",
+    "activeOrders": "الطلبات النشطة",
+    "totalOrders": "الإجمالي",
+    "revenue": "الإيرادات",
+    "welcome": "مرحباً",
+    "cookMode": "المطبخ",
+    "newOrders": "طلبات جديدة",
+    "preparing": "قيد التحضير",
+    "readyToServe": "جاهزة للتقديم",
+    "delivering": "قيد التوصيل",
+    "activeOrderSingular": "طلب نشط",
+    "activeOrdersPlural": "طلبات نشطة",
+    "viewAll": "عرض الكل",
+    "list": "قائمة",
+    "kanban": "كانبان",
+    "addManualOrder": "إضافة طلب يدوي"
   },
   "orders": {
     "title": "Orders",
