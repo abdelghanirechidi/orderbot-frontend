@@ -18,6 +18,7 @@ import {
 import * as messagingApi from '../api/messaging';
 import useAuthStore from '../stores/authStore';
 import useMessagingStore from '../stores/messagingStore';
+import useSubscriptionStore from '../stores/subscriptionStore';
 import { cn } from '../utils/cn';
 import { io } from 'socket.io-client';
 import ArchivedConversations from '../components/messaging/ArchivedConversations';
@@ -147,6 +148,7 @@ const ImageLightbox = ({ src, onClose }) => {
 const MessagingPage = () => {
   const { restaurant, token } = useAuthStore();
   const { resetUnread } = useMessagingStore();
+  const { plan } = useSubscriptionStore();
   const [conversation, setConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -459,7 +461,7 @@ const MessagingPage = () => {
         </div>
 
         {/* Actions */}
-        {['ULTRA', 'PRO'].includes(restaurant?.subscription?.planCode) && (
+        {['ULTRA', 'PRO'].includes(plan?.code) && (
           <button
             onClick={() => voiceCall.initiateCall()}
             disabled={voiceCall.callState !== 'idle'}
