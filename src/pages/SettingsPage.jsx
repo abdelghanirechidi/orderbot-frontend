@@ -42,6 +42,7 @@ import useSettingsStore from '../stores/settingsStore';
 import useNotificationStore from '../stores/notificationStore';
 import useSubscriptionStore from '../stores/subscriptionStore';
 import useAuthStore from '../stores/authStore';
+import useThemeStore from '../stores/themeStore';
 import * as settingsApi from '../api/settings';
 import * as stripeApi from '../api/stripe';
 import * as userApi from '../api/user';
@@ -69,42 +70,42 @@ const SettingSection = ({ icon: Icon, title, description, children, className })
   </Card>
 );
 
-const PLANS = [
+const PLANS = (t) => [
   {
     code: 'BASIC',
-    name: 'Basique',
+    name: t('plans.basic', 'Basique'),
     price: 39,
     icon: Star,
     color: 'border-slate-400 bg-slate-500/10',
-    description: 'Commandes manuelles',
+    description: t('plans.manualOrders', 'Commandes manuelles'),
   },
   {
     code: 'PRO',
-    name: 'Pro',
+    name: t('plans.pro', 'Pro'),
     price: 89,
     icon: Zap,
     color: 'border-orange-500 bg-orange-500/10',
     popular: true,
-    description: 'WhatsApp inclus',
+    description: t('plans.whatsappIncluded', 'WhatsApp inclus'),
   },
   {
     code: 'ULTRA',
-    name: 'Ultra',
+    name: t('plans.ultra', 'Ultra'),
     price: 129,
     icon: Crown,
     color: 'border-purple-500 bg-purple-500/10',
-    description: 'Support dédié',
+    description: t('plans.dedicatedSupport', 'Support dédié'),
   },
 ];
 
 // Catégories de paramètres
-const SETTINGS_CATEGORIES = [
-  { id: 'restaurant', label: 'Restaurant', icon: Store, description: 'Informations et livraison' },
-  { id: 'hours', label: 'Horaires', icon: Clock, description: 'Horaires d\'ouverture' },
-  { id: 'orders', label: 'Commandes', icon: ShoppingBag, description: 'WhatsApp et intégrations' },
-  { id: 'notifications', label: 'Notifications', icon: Bell, description: 'Alertes et sons' },
-  { id: 'security', label: 'Sécurité', icon: ShieldCheck, description: 'Anti-spam et blocages' },
-  { id: 'account', label: 'Compte', icon: User, description: 'Sécurité et abonnement' },
+const SETTINGS_CATEGORIES = (t) => [
+  { id: 'restaurant', label: t('settings.restaurant', 'Restaurant'), icon: Store, description: t('settings.restaurantDescription', 'Informations et livraison') },
+  { id: 'hours', label: t('settings.hours', 'Horaires'), icon: Clock, description: t('settings.hoursDescription', 'Horaires d\'ouverture') },
+  { id: 'orders', label: t('settings.orders', 'Commandes'), icon: ShoppingBag, description: t('settings.ordersDescription', 'WhatsApp et intégrations') },
+  { id: 'notifications', label: t('settings.notifications', 'Notifications'), icon: Bell, description: t('settings.notificationsDescription', 'Alertes et sons') },
+  { id: 'security', label: t('settings.security', 'Sécurité'), icon: ShieldCheck, description: t('settings.securityDescription', 'Anti-spam et blocages') },
+  { id: 'account', label: t('settings.account', 'Compte'), icon: User, description: t('settings.accountDescription', 'Sécurité et abonnement') },
 ];
 
 // Default opening hours
@@ -118,15 +119,15 @@ const DEFAULT_OPENING_HOURS = {
   sunday: { open: '11:00', close: '22:00', isOpen: true },
 };
 
-const DAY_NAMES = {
-  monday: 'Lundi',
-  tuesday: 'Mardi',
-  wednesday: 'Mercredi',
-  thursday: 'Jeudi',
-  friday: 'Vendredi',
-  saturday: 'Samedi',
-  sunday: 'Dimanche',
-};
+const DAY_NAMES = (t) => ({
+  monday: t('settings.days.monday', 'Lundi'),
+  tuesday: t('settings.days.tuesday', 'Mardi'),
+  wednesday: t('settings.days.wednesday', 'Mercredi'),
+  thursday: t('settings.days.thursday', 'Jeudi'),
+  friday: t('settings.days.friday', 'Vendredi'),
+  saturday: t('settings.days.saturday', 'Samedi'),
+  sunday: t('settings.days.sunday', 'Dimanche'),
+});
 
 const SettingsPage = () => {
   const { t, i18n } = useTranslation();
@@ -134,6 +135,7 @@ const SettingsPage = () => {
   const { soundEnabled, setSoundEnabled, testNotification, requestPermission, permissionGranted } = useNotificationStore();
   const { getPlanCode, getPlanName, isPlanAtLeast } = useSubscriptionStore();
   const { user, setUser, logout } = useAuthStore();
+  const { theme, setTheme } = useThemeStore();
   const [searchParams] = useSearchParams();
   const [upgradeLoading, setUpgradeLoading] = useState(null);
   const [portalLoading, setPortalLoading] = useState(false);
@@ -253,7 +255,7 @@ const SettingsPage = () => {
       }
     } catch (error) {
       console.error('Failed to change plan:', error);
-      alert('Erreur lors du changement de plan');
+      alert(t('settings.planChangeError', 'Erreur lors du changement de plan'));
     } finally {
       setUpgradeLoading(null);
     }
@@ -266,7 +268,7 @@ const SettingsPage = () => {
       window.location.href = result.url;
     } catch (error) {
       console.error('Failed to open portal:', error);
-      alert('Erreur lors de l\'ouverture du portail de gestion');
+      alert(t('settings.portalError', 'Erreur lors de l\'ouverture du portail de gestion'));
     } finally {
       setPortalLoading(false);
     }
@@ -356,11 +358,11 @@ const SettingsPage = () => {
       await antiSpamApi.unblockPhone(phone);
       // Refresh the list
       await fetchBlockedPhones();
-      setUnblockNotification({ type: 'success', message: `Numéro ${phone} débloqué avec succès` });
+      setUnblockNotification({ type: 'success', message: t('settings.unblockSuccess', { phone }, `Numéro ${phone} débloqué avec succès`) });
       setTimeout(() => setUnblockNotification(null), 3000);
     } catch (error) {
       console.error('Failed to unblock phone:', error);
-      setUnblockNotification({ type: 'error', message: `Erreur lors du déblocage de ${phone}` });
+      setUnblockNotification({ type: 'error', message: t('settings.unblockError', { phone }, `Erreur lors du déblocage de ${phone}`) });
       setTimeout(() => setUnblockNotification(null), 3000);
     } finally {
       setUnblockingPhone(null);
@@ -452,14 +454,14 @@ const SettingsPage = () => {
       await userApi.sendVerificationEmail();
       setEmailVerificationStep('code_sent');
     } catch (error) {
-      setVerificationError('Erreur lors de l\'envoi du code. Réessayez.');
+      setVerificationError(t('settings.sendCodeError', 'Erreur lors de l\'envoi du code. Réessayez.'));
       setEmailVerificationStep('idle');
     }
   };
 
   const handleVerifyEmail = async () => {
     if (verificationCode.length !== 6) {
-      setVerificationError('Le code doit contenir 6 chiffres');
+      setVerificationError(t('settings.codeLength', 'Le code doit contenir 6 chiffres'));
       return;
     }
     setEmailVerificationStep('verifying');
@@ -471,19 +473,20 @@ const SettingsPage = () => {
       setEmailVerificationStep('idle');
       setVerificationCode('');
     } catch (error) {
-      setVerificationError(error.response?.data?.error || 'Code invalide ou expiré');
+      setVerificationError(error.response?.data?.error || t('settings.invalidCode', 'Code invalide ou expiré'));
       setEmailVerificationStep('code_sent');
     }
   };
 
   // Delete account handler
   const handleDeleteAccount = async () => {
-    if (deleteConfirmation !== 'SUPPRIMER MON COMPTE') {
-      setDeleteError('Tapez exactement "SUPPRIMER MON COMPTE" pour confirmer');
+    const confirmText = t('settings.deleteConfirmText', 'SUPPRIMER MON COMPTE');
+    if (deleteConfirmation !== confirmText) {
+      setDeleteError(t('settings.deleteConfirmError', { confirmText }, `Tapez exactement "${confirmText}" pour confirmer`));
       return;
     }
     if (!deletePassword) {
-      setDeleteError('Mot de passe requis');
+      setDeleteError(t('settings.passwordRequired', 'Mot de passe requis'));
       return;
     }
 
@@ -495,7 +498,7 @@ const SettingsPage = () => {
       logout();
       window.location.href = '/';
     } catch (error) {
-      setDeleteError(error.response?.data?.error || 'Erreur lors de la suppression du compte');
+      setDeleteError(error.response?.data?.error || t('settings.deleteAccountError', 'Erreur lors de la suppression du compte'));
     } finally {
       setDeleteLoading(false);
     }
@@ -533,7 +536,7 @@ const SettingsPage = () => {
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (error) {
       console.error('Failed to save settings:', error);
-      alert('Erreur lors de la sauvegarde');
+      alert(t('settings.saveError', 'Erreur lors de la sauvegarde'));
     } finally {
       setSaving(false);
     }
@@ -556,15 +559,15 @@ const SettingsPage = () => {
             {/* Restaurant info */}
             <SettingSection
               icon={Store}
-              title="Informations du restaurant"
-              description="Les informations de base de votre établissement"
+              title={t('settings.restaurantInfo', 'Informations du restaurant')}
+              description={t('settings.restaurantInfoDesc', 'Les informations de base de votre établissement')}
             >
               <div className="space-y-4">
                 {/* Logo upload */}
                 <div>
                   <label className="flex items-center gap-2 text-sm font-medium mb-2">
                     <Image className="w-4 h-4 text-muted-foreground" />
-                    Logo du restaurant
+                    {t('settings.restaurantLogo', 'Logo du restaurant')}
                   </label>
                   <div className="flex items-center gap-4">
                     <div className="relative w-20 h-20 rounded-xl overflow-hidden bg-muted flex items-center justify-center border-2 border-dashed border-muted-foreground/30">
@@ -588,7 +591,7 @@ const SettingsPage = () => {
                           const file = e.target.files?.[0];
                           if (file) {
                             if (file.size > 2 * 1024 * 1024) {
-                              alert('L\'image ne doit pas dépasser 2MB');
+                              alert(t('settings.imageSizeError', 'L\'image ne doit pas dépasser 2MB'));
                               return;
                             }
                             const reader = new FileReader();
@@ -613,7 +616,7 @@ const SettingsPage = () => {
                         onClick={() => document.getElementById('logo-upload').click()}
                       >
                         <Image className="w-4 h-4 mr-2" />
-                        Changer le logo
+                        {t('settings.changeLogo', 'Changer le logo')}
                       </Button>
                       {formData.restaurant.logoUrl && (
                         <Button
@@ -633,27 +636,27 @@ const SettingsPage = () => {
                         </Button>
                       )}
                       <p className="text-xs text-muted-foreground mt-1">
-                        JPG, PNG ou GIF. Max 2MB.
+                        {t('settings.imageFormats', 'JPG, PNG ou GIF. Max 2MB.')}
                       </p>
                     </div>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-2">Nom du restaurant</label>
+                  <label className="block text-sm font-medium mb-2">{t('settings.restaurantName', 'Nom du restaurant')}</label>
                   <Input
                     name="restaurant.name"
                     value={formData.restaurant.name}
                     onChange={handleChange}
                     className="h-11"
-                    placeholder="Chez Mario"
+                    placeholder={t('settings.restaurantNamePlaceholder', 'Chez Mario')}
                   />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label className="flex items-center gap-2 text-sm font-medium mb-2">
                       <Phone className="w-4 h-4 text-muted-foreground" />
-                      Téléphone
+                      {t('common.phone', 'Téléphone')}
                     </label>
                     <Input
                       name="restaurant.phone"
@@ -666,7 +669,7 @@ const SettingsPage = () => {
                   <div>
                     <label className="flex items-center gap-2 text-sm font-medium mb-2">
                       <Phone className="w-4 h-4 text-green-500" />
-                      Numéro WhatsApp
+                      {t('settings.whatsappNumber', 'Numéro WhatsApp')}
                     </label>
                     <Input
                       name="restaurant.whatsappNumber"
@@ -680,20 +683,20 @@ const SettingsPage = () => {
                 <div>
                   <label className="flex items-center gap-2 text-sm font-medium mb-2">
                     <MapPin className="w-4 h-4 text-muted-foreground" />
-                    Adresse
+                    {t('common.address', 'Adresse')}
                   </label>
                   <Input
                     name="restaurant.address"
                     value={formData.restaurant.address}
                     onChange={handleChange}
                     className="h-11"
-                    placeholder="15 rue de la Paix, 75001 Paris"
+                    placeholder={t('settings.addressPlaceholder', '15 rue de la Paix, 75001 Paris')}
                   />
                 </div>
                 <div>
                   <label className="flex items-center gap-2 text-sm font-medium mb-2">
                     <Mail className="w-4 h-4 text-muted-foreground" />
-                    Email
+                    {t('common.email', 'Email')}
                   </label>
                   <Input
                     name="restaurant.email"
@@ -701,7 +704,7 @@ const SettingsPage = () => {
                     value={formData.restaurant.email}
                     onChange={handleChange}
                     className="h-11"
-                    placeholder="contact@restaurant.fr"
+                    placeholder={t('settings.emailPlaceholder', 'contact@restaurant.fr')}
                   />
                 </div>
               </div>
@@ -710,8 +713,8 @@ const SettingsPage = () => {
             {/* Delivery settings */}
             <SettingSection
               icon={Truck}
-              title="Livraison"
-              description="Configurez vos options de livraison et retrait"
+              title={t('settings.delivery', 'Livraison')}
+              description={t('settings.deliveryDesc', 'Configurez vos options de livraison et retrait')}
             >
               <div className="space-y-6">
                 {/* Delivery toggle */}
@@ -719,8 +722,8 @@ const SettingsPage = () => {
                   <div className="flex items-center gap-3">
                     <Truck className="w-5 h-5 text-primary" />
                     <div>
-                      <p className="font-medium">Livraison à domicile</p>
-                      <p className="text-sm text-muted-foreground">Activez la livraison pour vos clients</p>
+                      <p className="font-medium">{t('settings.homeDelivery', 'Livraison à domicile')}</p>
+                      <p className="text-sm text-muted-foreground">{t('settings.enableDelivery', 'Activez la livraison pour vos clients')}</p>
                     </div>
                   </div>
                   <Switch
@@ -734,7 +737,7 @@ const SettingsPage = () => {
                     <div>
                       <label className="flex items-center gap-2 text-sm font-medium mb-2">
                         <MapPin className="w-4 h-4 text-muted-foreground" />
-                        Rayon de livraison (km)
+                        {t('settings.deliveryRadius', 'Rayon de livraison (km)')}
                       </label>
                       <Input
                         name="deliveryRadius"
@@ -749,7 +752,7 @@ const SettingsPage = () => {
                     <div>
                       <label className="flex items-center gap-2 text-sm font-medium mb-2">
                         <CreditCard className="w-4 h-4 text-muted-foreground" />
-                        Frais de livraison
+                        {t('settings.deliveryFee', 'Frais de livraison')}
                       </label>
                       <Input
                         name="deliveryFee"
@@ -764,7 +767,7 @@ const SettingsPage = () => {
                     <div>
                       <label className="flex items-center gap-2 text-sm font-medium mb-2">
                         <CreditCard className="w-4 h-4 text-muted-foreground" />
-                        Commande minimum
+                        {t('settings.minimumOrder', 'Commande minimum')}
                       </label>
                       <Input
                         name="minimumOrder"
@@ -779,7 +782,7 @@ const SettingsPage = () => {
                     <div>
                       <label className="flex items-center gap-2 text-sm font-medium mb-2">
                         <Clock className="w-4 h-4 text-muted-foreground" />
-                        Temps estimé (min)
+                        {t('settings.estimatedTime', 'Temps estimé (min)')}
                       </label>
                       <Input
                         name="estimatedDeliveryTime"
@@ -798,8 +801,8 @@ const SettingsPage = () => {
                   <div className="flex items-center gap-3">
                     <Store className="w-5 h-5 text-purple-500" />
                     <div>
-                      <p className="font-medium">Click & Collect</p>
-                      <p className="text-sm text-muted-foreground">Permettez le retrait sur place</p>
+                      <p className="font-medium">{t('settings.clickCollect', 'Click & Collect')}</p>
+                      <p className="text-sm text-muted-foreground">{t('settings.enablePickup', 'Permettez le retrait sur place')}</p>
                     </div>
                   </div>
                   <Switch
@@ -812,7 +815,7 @@ const SettingsPage = () => {
                   <div className="sm:w-1/2 pl-4 border-l-2 border-purple-500/20">
                     <label className="flex items-center gap-2 text-sm font-medium mb-2">
                       <Clock className="w-4 h-4 text-muted-foreground" />
-                      Temps de préparation (min)
+                      {t('settings.preparationTime', 'Temps de préparation (min)')}
                     </label>
                     <Input
                       name="estimatedPickupTime"
@@ -830,8 +833,8 @@ const SettingsPage = () => {
                   <div className="flex items-center gap-3">
                     <UtensilsCrossed className="w-5 h-5 text-amber-500" />
                     <div>
-                      <p className="font-medium">Sur place</p>
-                      <p className="text-sm text-muted-foreground">Permettez aux clients de manger sur place</p>
+                      <p className="font-medium">{t('settings.dineIn', 'Sur place')}</p>
+                      <p className="text-sm text-muted-foreground">{t('settings.enableDineIn', 'Permettez aux clients de manger sur place')}</p>
                     </div>
                   </div>
                   <Switch
@@ -848,11 +851,11 @@ const SettingsPage = () => {
         return (
           <SettingSection
             icon={Clock}
-            title="Horaires d'ouverture"
-            description="Définissez vos horaires d'ouverture pour chaque jour de la semaine"
+            title={t('settings.openingHours', 'Horaires d\'ouverture')}
+            description={t('settings.openingHoursDesc', 'Définissez vos horaires d\'ouverture pour chaque jour de la semaine')}
           >
             <div className="space-y-3">
-              {Object.entries(DAY_NAMES).map(([dayKey, dayName]) => {
+              {Object.entries(DAY_NAMES(t)).map(([dayKey, dayName]) => {
                 const dayData = formData.openingHours?.[dayKey] || { open: '11:00', close: '22:00', isOpen: true };
                 return (
                   <div
@@ -875,7 +878,7 @@ const SettingsPage = () => {
                     {dayData.isOpen ? (
                       <div className="flex items-center gap-2 flex-1">
                         <div className="flex-1">
-                          <label className="text-xs text-muted-foreground mb-1 block">Ouverture</label>
+                          <label className="text-xs text-muted-foreground mb-1 block">{t('settings.opening', 'Ouverture')}</label>
                           <Input
                             type="time"
                             value={dayData.open || '11:00'}
@@ -885,7 +888,7 @@ const SettingsPage = () => {
                         </div>
                         <span className="text-muted-foreground mt-5">-</span>
                         <div className="flex-1">
-                          <label className="text-xs text-muted-foreground mb-1 block">Fermeture</label>
+                          <label className="text-xs text-muted-foreground mb-1 block">{t('settings.closing', 'Fermeture')}</label>
                           <Input
                             type="time"
                             value={dayData.close || '22:00'}
@@ -896,7 +899,7 @@ const SettingsPage = () => {
                       </div>
                     ) : (
                       <div className="flex-1 text-center sm:text-left">
-                        <span className="text-sm text-muted-foreground italic">Fermé</span>
+                        <span className="text-sm text-muted-foreground italic">{t('settings.closed', 'Fermé')}</span>
                       </div>
                     )}
                   </div>
@@ -909,10 +912,10 @@ const SettingsPage = () => {
                   <Clock className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm font-medium text-blue-600 dark:text-blue-400">
-                      Affichés aux clients
+                      {t('settings.displayedToCustomers', 'Affichés aux clients')}
                     </p>
                     <p className="text-xs text-blue-600/80 dark:text-blue-400/80 mt-1">
-                      Ces horaires sont affichés aux clients via le chatbot WhatsApp quand ils cliquent sur "Horaires".
+                      {t('settings.hoursDisplayedInfo', 'Ces horaires sont affichés aux clients via le chatbot WhatsApp quand ils cliquent sur "Horaires".')}
                     </p>
                   </div>
                 </div>
@@ -929,8 +932,8 @@ const SettingsPage = () => {
               <>
                 <SettingSection
                   icon={MessageCircle}
-                  title="WhatsApp Business API"
-                  description="Configuration de votre numéro WhatsApp pour recevoir les commandes automatiquement"
+                  title={t('settings.whatsappBusinessAPI', 'WhatsApp Business API')}
+                  description={t('settings.whatsappDesc', 'Configuration de votre numéro WhatsApp pour recevoir les commandes automatiquement')}
                 >
                   <div className="space-y-4">
                     <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
@@ -938,10 +941,10 @@ const SettingsPage = () => {
                         <ShieldCheck className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
                         <div>
                           <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
-                            Configuration gérée par l'administrateur
+                            {t('settings.adminManaged', 'Configuration gérée par l\'administrateur')}
                           </p>
                           <p className="text-xs text-amber-600/80 dark:text-amber-400/80 mt-1">
-                            Les identifiants WhatsApp Business API sont configurés par notre équipe pour garantir la sécurité de votre intégration. Contactez le support pour toute modification.
+                            {t('settings.whatsappAdminInfo', 'Les identifiants WhatsApp Business API sont configurés par notre équipe pour garantir la sécurité de votre intégration. Contactez le support pour toute modification.')}
                           </p>
                         </div>
                       </div>
@@ -955,12 +958,12 @@ const SettingsPage = () => {
                       <Input
                         value={formData.whatsapp?.phoneNumberId || ''}
                         className="h-11 font-mono bg-muted/50 cursor-not-allowed"
-                        placeholder="Non configuré"
+                        placeholder={t('settings.notConfigured', 'Non configuré')}
                         disabled
                         readOnly
                       />
                       <p className="text-xs text-muted-foreground mt-1">
-                        ID du numéro de téléphone WhatsApp
+                        {t('settings.phoneNumberIdDesc', 'ID du numéro de téléphone WhatsApp')}
                       </p>
                     </div>
 
@@ -972,12 +975,12 @@ const SettingsPage = () => {
                       <Input
                         value={formData.whatsapp?.businessAccountId || ''}
                         className="h-11 font-mono bg-muted/50 cursor-not-allowed"
-                        placeholder="Non configuré"
+                        placeholder={t('settings.notConfigured', 'Non configuré')}
                         disabled
                         readOnly
                       />
                       <p className="text-xs text-muted-foreground mt-1">
-                        ID du compte WhatsApp Business
+                        {t('settings.businessAccountIdDesc', 'ID du compte WhatsApp Business')}
                       </p>
                     </div>
 
@@ -1001,8 +1004,8 @@ const SettingsPage = () => {
                           : 'text-muted-foreground'
                       )}>
                         {formData.whatsapp?.phoneNumberId && formData.whatsapp?.businessAccountId
-                          ? 'WhatsApp Business API configuré et actif'
-                          : 'En attente de configuration par l\'administrateur'}
+                          ? t('settings.whatsappActive', 'WhatsApp Business API configuré et actif')
+                          : t('settings.whatsappPending', 'En attente de configuration par l\'administrateur')}
                       </span>
                     </div>
                   </div>
@@ -1012,15 +1015,15 @@ const SettingsPage = () => {
             ) : (
               <SettingSection
                 icon={MessageCircle}
-                title="WhatsApp Business API"
-                description="Automatisez vos commandes via WhatsApp"
+                title={t('settings.whatsappBusinessAPI', 'WhatsApp Business API')}
+                description={t('settings.automateOrders', 'Automatisez vos commandes via WhatsApp')}
               >
                 <div className="space-y-4">
                   <div className="p-6 rounded-xl bg-gradient-to-br from-green-500/10 to-emerald-500/10 border border-green-500/20 text-center">
                     <MessageCircle className="w-12 h-12 text-green-500 mx-auto mb-3" />
-                    <h3 className="text-lg font-semibold mb-2">Passez au plan Pro</h3>
+                    <h3 className="text-lg font-semibold mb-2">{t('settings.upgradeProTitle', 'Passez au plan Pro')}</h3>
                     <p className="text-sm text-muted-foreground mb-4">
-                      Recevez automatiquement les commandes de vos clients via WhatsApp avec notre chatbot intelligent.
+                      {t('settings.upgradeProDesc', 'Recevez automatiquement les commandes de vos clients via WhatsApp avec notre chatbot intelligent.')}
                     </p>
                     <Button
                       type="button"
@@ -1033,7 +1036,7 @@ const SettingsPage = () => {
                       ) : (
                         <Zap className="w-4 h-4 mr-2" />
                       )}
-                      Passer au plan Pro - 89€/mois
+                      {t('settings.upgradeProButton', 'Passer au plan Pro - 89€/mois')}
                     </Button>
                   </div>
                 </div>
@@ -1048,8 +1051,8 @@ const SettingsPage = () => {
             {/* Notification settings */}
             <SettingSection
               icon={Bell}
-              title="Notifications"
-              description="Configurez les alertes pour les nouvelles commandes"
+              title={t('settings.notifications', 'Notifications')}
+              description={t('settings.notificationsDesc', 'Configurez les alertes pour les nouvelles commandes')}
             >
               <div className="space-y-4">
                 {/* Sound toggle */}
@@ -1061,8 +1064,8 @@ const SettingsPage = () => {
                       <VolumeX className="w-5 h-5 text-muted-foreground" />
                     )}
                     <div>
-                      <p className="font-medium">Son de notification</p>
-                      <p className="text-sm text-muted-foreground">Jouer un son lors d'une nouvelle commande</p>
+                      <p className="font-medium">{t('settings.notificationSound', 'Son de notification')}</p>
+                      <p className="text-sm text-muted-foreground">{t('settings.playSoundDesc', 'Jouer un son lors d\'une nouvelle commande')}</p>
                     </div>
                   </div>
                   <Switch
@@ -1076,11 +1079,11 @@ const SettingsPage = () => {
                   <div className="flex items-center gap-3">
                     <Bell className="w-5 h-5 text-primary" />
                     <div>
-                      <p className="font-medium">Notifications navigateur</p>
+                      <p className="font-medium">{t('settings.browserNotifications', 'Notifications navigateur')}</p>
                       <p className="text-sm text-muted-foreground">
                         {permissionGranted
-                          ? 'Les notifications sont activées'
-                          : 'Cliquez pour activer les notifications'}
+                          ? t('settings.notificationsEnabled', 'Les notifications sont activées')
+                          : t('settings.clickToEnable', 'Cliquez pour activer les notifications')}
                       </p>
                     </div>
                   </div>
@@ -1088,7 +1091,7 @@ const SettingsPage = () => {
                     <CheckCircle2 className="w-5 h-5 text-green-500" />
                   ) : (
                     <Button type="button" variant="outline" size="sm" onClick={requestPermission}>
-                      Activer
+                      {t('settings.enable', 'Activer')}
                     </Button>
                   )}
                 </div>
@@ -1101,7 +1104,7 @@ const SettingsPage = () => {
                   className="w-full"
                 >
                   <Bell className="w-4 h-4 mr-2" />
-                  Tester les notifications
+                  {t('settings.testNotifications', 'Tester les notifications')}
                 </Button>
               </div>
             </SettingSection>
@@ -1109,8 +1112,8 @@ const SettingsPage = () => {
             {/* Language settings */}
             <SettingSection
               icon={Globe}
-              title="Langue"
-              description="Choisissez la langue de l'interface"
+              title={t('settings.language', 'Langue')}
+              description={t('settings.selectLanguage', 'Choisissez la langue de l\'interface')}
             >
               <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3">
                 {languages.map((lang) => (
@@ -1135,6 +1138,52 @@ const SettingsPage = () => {
                 ))}
               </div>
             </SettingSection>
+
+            {/* Theme settings */}
+            <SettingSection
+              icon={Globe}
+              title={t('settings.theme', 'Thème')}
+              description={t('settings.selectTheme', 'Choisissez le thème de l\'interface')}
+            >
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setTheme('light')}
+                  className={cn(
+                    'flex flex-col items-center gap-3 p-4 rounded-xl border-2 transition-all',
+                    theme === 'light'
+                      ? 'border-primary bg-primary/10'
+                      : 'border-muted hover:border-muted-foreground/50 bg-muted/30'
+                  )}
+                >
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-yellow-200 to-orange-300 flex items-center justify-center">
+                    <span className="text-2xl">☀️</span>
+                  </div>
+                  <span className="text-sm font-medium">{t('settings.light', 'Clair')}</span>
+                  {theme === 'light' && (
+                    <Check className="w-4 h-4 text-primary" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTheme('dark')}
+                  className={cn(
+                    'flex flex-col items-center gap-3 p-4 rounded-xl border-2 transition-all',
+                    theme === 'dark'
+                      ? 'border-primary bg-primary/10'
+                      : 'border-muted hover:border-muted-foreground/50 bg-muted/30'
+                  )}
+                >
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-900 to-purple-900 flex items-center justify-center">
+                    <span className="text-2xl">🌙</span>
+                  </div>
+                  <span className="text-sm font-medium">{t('settings.dark', 'Sombre')}</span>
+                  {theme === 'dark' && (
+                    <Check className="w-4 h-4 text-primary" />
+                  )}
+                </button>
+              </div>
+            </SettingSection>
           </>
         );
 
@@ -1144,8 +1193,8 @@ const SettingsPage = () => {
             {/* Blocked Phones (Anti-Spam) */}
             <SettingSection
               icon={ShieldCheck}
-              title="Numéros bloqués temporairement"
-              description="Gestion des numéros bloqués par le système anti-spam"
+              title={t('settings.blockedPhones', 'Numéros bloqués temporairement')}
+              description={t('settings.blockedPhonesDesc', 'Gestion des numéros bloqués par le système anti-spam')}
             >
               <div className="space-y-4">
                 <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
@@ -1153,10 +1202,10 @@ const SettingsPage = () => {
                     <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
                     <div>
                       <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
-                        Protection anti-spam automatique
+                        {t('settings.antiSpamProtection', 'Protection anti-spam automatique')}
                       </p>
                       <p className="text-xs text-amber-600/80 dark:text-amber-400/80 mt-1">
-                        Les numéros qui envoient trop de messages sont temporairement bloqués. Vous pouvez les débloquer manuellement si nécessaire.
+                        {t('settings.antiSpamDesc', 'Les numéros qui envoient trop de messages sont temporairement bloqués. Vous pouvez les débloquer manuellement si nécessaire.')}
                       </p>
                     </div>
                   </div>
@@ -1189,7 +1238,7 @@ const SettingsPage = () => {
                   <div className="text-center p-8 rounded-xl bg-muted/30">
                     <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto mb-3" />
                     <p className="text-sm text-muted-foreground">
-                      Aucun numéro bloqué actuellement
+                      {t('settings.noBlockedPhones', 'Aucun numéro bloqué actuellement')}
                     </p>
                   </div>
                 ) : (
@@ -1206,10 +1255,10 @@ const SettingsPage = () => {
                           <div className="flex-1">
                             <p className="font-medium font-mono">{blocked.phone}</p>
                             <p className="text-xs text-muted-foreground mt-1">
-                              Raison: {blocked.reason}
+                              {t('settings.reason', 'Raison')}: {blocked.reason}
                             </p>
                             <p className="text-xs text-red-600 dark:text-red-400 mt-1">
-                              Expire dans {expiresIn} minute{expiresIn > 1 ? 's' : ''}
+                              {t('settings.expiresIn', { minutes: expiresIn }, `Expire dans ${expiresIn} minute${expiresIn > 1 ? 's' : ''}`)}
                             </p>
                           </div>
                           <Button
@@ -1225,7 +1274,7 @@ const SettingsPage = () => {
                             ) : (
                               <>
                                 <CheckCircle2 className="w-4 h-4 mr-2" />
-                                Débloquer
+                                {t('settings.unblock', 'Débloquer')}
                               </>
                             )}
                           </Button>
@@ -1244,7 +1293,7 @@ const SettingsPage = () => {
                   className="w-full"
                 >
                   <RefreshCw className={cn("w-4 h-4 mr-2", blockedPhonesLoading && "animate-spin")} />
-                  Actualiser
+                  {t('common.refresh', 'Actualiser')}
                 </Button>
               </div>
             </SettingSection>
@@ -1257,13 +1306,13 @@ const SettingsPage = () => {
             {/* Subscription */}
             <SettingSection
               icon={Crown}
-              title="Abonnement"
-              description={`Votre plan actuel : ${getPlanName()}`}
+              title={t('settings.subscription', 'Abonnement')}
+              description={t('settings.currentPlanDesc', { plan: getPlanName() }, `Votre plan actuel : ${getPlanName()}`)}
             >
               <div className="space-y-4">
                 {/* Plan cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-                  {PLANS.map((plan) => {
+                  {PLANS(t).map((plan) => {
                     const Icon = plan.icon;
                     const isCurrent = currentPlanCode === plan.code;
                     const isLoading = upgradeLoading === plan.code;
@@ -1278,12 +1327,12 @@ const SettingsPage = () => {
                       >
                         {plan.popular && !isCurrent && (
                           <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-orange-500 text-white text-[9px] font-bold rounded-full">
-                            Populaire
+                            {t('plans.mostPopular', 'Populaire')}
                           </span>
                         )}
                         {isCurrent && (
                           <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-green-500 text-white text-[9px] font-bold rounded-full">
-                            Actuel
+                            {t('settings.current', 'Actuel')}
                           </span>
                         )}
                         <div className="flex items-center justify-between sm:justify-start gap-2 mb-1 sm:mb-2">
@@ -1291,9 +1340,9 @@ const SettingsPage = () => {
                             <Icon className={cn('w-4 h-4 sm:w-5 sm:h-5', isCurrent ? 'text-primary' : 'text-muted-foreground')} />
                             <span className="font-semibold text-sm sm:text-base">{plan.name}</span>
                           </div>
-                          <p className="text-lg sm:text-2xl font-bold sm:hidden">{plan.price}€<span className="text-[10px] text-muted-foreground font-normal">/mois</span></p>
+                          <p className="text-lg sm:text-2xl font-bold sm:hidden">{plan.price}€<span className="text-[10px] text-muted-foreground font-normal">/{t('plans.month', 'mois')}</span></p>
                         </div>
-                        <p className="hidden sm:block text-2xl font-bold">{plan.price}€<span className="text-xs text-muted-foreground font-normal">/mois</span></p>
+                        <p className="hidden sm:block text-2xl font-bold">{plan.price}€<span className="text-xs text-muted-foreground font-normal">/{t('plans.month', 'mois')}</span></p>
                         <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1">{plan.description}</p>
 
                         {!isCurrent && (
@@ -1308,16 +1357,16 @@ const SettingsPage = () => {
                             {isLoading ? (
                               <LoadingSpinner size="sm" />
                             ) : currentPlanCode === 'ULTRA' || (currentPlanCode === 'PRO' && plan.code === 'BASIC') ? (
-                              'Rétrograder'
+                              t('settings.downgrade', 'Rétrograder')
                             ) : (
-                              'Passer à ce plan'
+                              t('settings.upgradeToThisPlan', 'Passer à ce plan')
                             )}
                           </Button>
                         )}
                         {isCurrent && (
                           <div className="mt-2 sm:mt-3 flex items-center justify-center gap-1 text-[10px] sm:text-xs text-green-600 dark:text-green-400">
                             <Check className="w-3 h-3 sm:w-4 sm:h-4" />
-                            Plan actif
+                            {t('settings.activePlan', 'Plan actif')}
                           </div>
                         )}
                       </div>
@@ -1338,7 +1387,7 @@ const SettingsPage = () => {
                   ) : (
                     <ExternalLink className="w-4 h-4 mr-2" />
                   )}
-                  Gérer mon abonnement (factures, moyens de paiement)
+                  {t('settings.manageSubscription', 'Gérer mon abonnement (factures, moyens de paiement)')}
                 </Button>
               </div>
             </SettingSection>
@@ -1347,8 +1396,8 @@ const SettingsPage = () => {
             {user?.emailVerified ? (
               <SettingSection
                 icon={ShieldCheck}
-                title="Vérification du compte"
-                description="Votre compte est sécurisé"
+                title={t('settings.accountVerification', 'Vérification du compte')}
+                description={t('settings.accountSecured', 'Votre compte est sécurisé')}
               >
                 <div className="flex items-center gap-3 p-4 rounded-xl bg-emerald-500/10">
                   <BadgeCheck className="w-5 h-5 text-emerald-500" />
@@ -1357,18 +1406,18 @@ const SettingsPage = () => {
                       {user?.email}
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs rounded-full">
                         <BadgeCheck className="w-3 h-3" />
-                        Vérifié
+                        {t('settings.verified', 'Vérifié')}
                       </span>
                     </p>
-                    <p className="text-sm text-muted-foreground">Votre adresse email est vérifiée</p>
+                    <p className="text-sm text-muted-foreground">{t('settings.emailVerified', 'Votre adresse email est vérifiée')}</p>
                   </div>
                 </div>
               </SettingSection>
             ) : emailSectionExpanded ? (
               <SettingSection
                 icon={ShieldCheck}
-                title="Vérification du compte"
-                description="Vérifiez votre adresse email pour sécuriser votre compte"
+                title={t('settings.accountVerification', 'Vérification du compte')}
+                description={t('settings.verifyEmailDesc', 'Vérifiez votre adresse email pour sécuriser votre compte')}
               >
                 <div className="space-y-4">
                   {/* Dismiss button */}
@@ -1378,7 +1427,7 @@ const SettingsPage = () => {
                       onClick={handleDismissEmailSection}
                       className="text-xs text-muted-foreground hover:text-foreground transition-colors"
                     >
-                      Masquer pour l'instant
+                      {t('settings.hideForNow', 'Masquer pour l\'instant')}
                     </button>
                   </div>
 
@@ -1387,7 +1436,7 @@ const SettingsPage = () => {
                     <AlertTriangle className="w-5 h-5 text-amber-500" />
                     <div>
                       <p className="font-medium">{user?.email}</p>
-                      <p className="text-sm text-muted-foreground">Votre adresse email n'est pas vérifiée</p>
+                      <p className="text-sm text-muted-foreground">{t('settings.emailNotVerified', 'Votre adresse email n\'est pas vérifiée')}</p>
                     </div>
                   </div>
 
@@ -1400,21 +1449,21 @@ const SettingsPage = () => {
                       className="w-full"
                     >
                       <Mail className="w-4 h-4 mr-2" />
-                      Envoyer un code de vérification
+                      {t('settings.sendVerificationCode', 'Envoyer un code de vérification')}
                     </Button>
                   )}
 
                   {emailVerificationStep === 'sending' && (
                     <div className="flex items-center justify-center gap-2 p-4 text-muted-foreground">
                       <Loader2 className="w-5 h-5 animate-spin" />
-                      <span>Envoi du code en cours...</span>
+                      <span>{t('settings.sendingCode', 'Envoi du code en cours...')}</span>
                     </div>
                   )}
 
                   {(emailVerificationStep === 'code_sent' || emailVerificationStep === 'verifying') && (
                     <div className="space-y-3">
                       <p className="text-sm text-muted-foreground">
-                        Un code à 6 chiffres a été envoyé à votre adresse email. Vérifiez vos spams si vous ne le trouvez pas.
+                        {t('settings.codeSentInfo', 'Un code à 6 chiffres a été envoyé à votre adresse email. Vérifiez vos spams si vous ne le trouvez pas.')}
                       </p>
                       <div className="flex gap-2">
                         <Input
@@ -1434,7 +1483,7 @@ const SettingsPage = () => {
                           {emailVerificationStep === 'verifying' ? (
                             <Loader2 className="w-4 h-4 animate-spin" />
                           ) : (
-                            'Vérifier'
+                            t('settings.verify', 'Vérifier')
                           )}
                         </Button>
                       </div>
@@ -1445,7 +1494,7 @@ const SettingsPage = () => {
                         onClick={handleSendVerificationEmail}
                         className="w-full text-muted-foreground"
                       >
-                        Renvoyer le code
+                        {t('settings.resendCode', 'Renvoyer le code')}
                       </Button>
                     </div>
                   )}
@@ -1465,24 +1514,24 @@ const SettingsPage = () => {
                 <div className="flex items-center gap-3">
                   <AlertTriangle className="w-4 h-4 text-amber-500" />
                   <span className="text-sm text-amber-600 dark:text-amber-400">
-                    Email non vérifié
+                    {t('settings.emailNotVerified', 'Email non vérifié')}
                   </span>
                 </div>
-                <span className="text-xs text-muted-foreground">Cliquez pour vérifier</span>
+                <span className="text-xs text-muted-foreground">{t('settings.clickToVerify', 'Cliquez pour vérifier')}</span>
               </button>
             )}
 
             {/* Danger Zone - Delete Account */}
             <SettingSection
               icon={Trash2}
-              title="Zone de danger"
-              description="Actions irréversibles sur votre compte"
+              title={t('settings.dangerZone', 'Zone de danger')}
+              description={t('settings.dangerZoneDesc', 'Actions irréversibles sur votre compte')}
               className="border-red-500/20"
             >
               <div className="space-y-4">
                 <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4">
                   <p className="text-sm text-red-600 dark:text-red-400">
-                    La suppression de votre compte est irréversible. Toutes vos données, commandes, menu et paramètres seront définitivement supprimés.
+                    {t('settings.deleteWarning', 'La suppression de votre compte est irréversible. Toutes vos données, commandes, menu et paramètres seront définitivement supprimés.')}
                   </p>
                 </div>
 
@@ -1494,17 +1543,17 @@ const SettingsPage = () => {
                     onClick={() => setShowDeleteModal(true)}
                   >
                     <Trash2 className="w-4 h-4 mr-2" />
-                    Supprimer mon compte
+                    {t('settings.deleteMyAccount', 'Supprimer mon compte')}
                   </Button>
                 ) : (
                   <div className="space-y-4 bg-red-500/5 border border-red-500/20 rounded-xl p-4">
                     <p className="text-sm font-medium text-red-600 dark:text-red-400">
-                      Pour confirmer, tapez "SUPPRIMER MON COMPTE" et entrez votre mot de passe :
+                      {t('settings.deleteConfirmPrompt', { confirmText: t('settings.deleteConfirmText', 'SUPPRIMER MON COMPTE') }, `Pour confirmer, tapez "${t('settings.deleteConfirmText', 'SUPPRIMER MON COMPTE')}" et entrez votre mot de passe :`)}
                     </p>
 
                     <Input
                       type="text"
-                      placeholder="SUPPRIMER MON COMPTE"
+                      placeholder={t('settings.deleteConfirmText', 'SUPPRIMER MON COMPTE')}
                       value={deleteConfirmation}
                       onChange={(e) => setDeleteConfirmation(e.target.value)}
                       className="h-11 border-red-500/30 focus:border-red-500"
@@ -1512,7 +1561,7 @@ const SettingsPage = () => {
 
                     <Input
                       type="password"
-                      placeholder="Votre mot de passe"
+                      placeholder={t('settings.yourPassword', 'Votre mot de passe')}
                       value={deletePassword}
                       onChange={(e) => setDeletePassword(e.target.value)}
                       className="h-11 border-red-500/30 focus:border-red-500"
@@ -1534,7 +1583,7 @@ const SettingsPage = () => {
                           setDeleteError('');
                         }}
                       >
-                        Annuler
+                        {t('common.cancel', 'Annuler')}
                       </Button>
                       <Button
                         type="button"
@@ -1546,7 +1595,7 @@ const SettingsPage = () => {
                         {deleteLoading ? (
                           <Loader2 className="w-4 h-4 animate-spin" />
                         ) : (
-                          'Supprimer définitivement'
+                          t('settings.deletePermanently', 'Supprimer définitivement')
                         )}
                       </Button>
                     </div>
@@ -1585,7 +1634,7 @@ const SettingsPage = () => {
       {/* Category tabs navigation */}
       <div className="mb-4 sm:mb-6 -mx-3 sm:-mx-4 px-3 sm:px-4 overflow-x-auto scrollbar-none">
         <div className="flex gap-1.5 sm:gap-2 min-w-max pb-2">
-          {SETTINGS_CATEGORIES.map((category) => {
+          {SETTINGS_CATEGORIES(t).map((category) => {
             const Icon = category.icon;
             const isActive = activeCategory === category.id;
             return (
@@ -1627,20 +1676,20 @@ const SettingsPage = () => {
             {isSaving ? (
               <>
                 <LoadingSpinner size="sm" className="mr-2" />
-                <span className="hidden sm:inline">Enregistrement...</span>
-                <span className="sm:hidden">Sauvegarde...</span>
+                <span className="hidden sm:inline">{t('settings.saving', 'Enregistrement...')}</span>
+                <span className="sm:hidden">{t('settings.savingShort', 'Sauvegarde...')}</span>
               </>
             ) : saveSuccess ? (
               <>
                 <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-                <span className="hidden sm:inline">Paramètres sauvegardés !</span>
-                <span className="sm:hidden">Sauvegardé !</span>
+                <span className="hidden sm:inline">{t('settings.saved', 'Paramètres sauvegardés !')}</span>
+                <span className="sm:hidden">{t('settings.savedShort', 'Sauvegardé !')}</span>
               </>
             ) : (
               <>
                 <Save className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-                <span className="hidden sm:inline">Enregistrer les paramètres</span>
-                <span className="sm:hidden">Enregistrer</span>
+                <span className="hidden sm:inline">{t('settings.saveSettings', 'Enregistrer les paramètres')}</span>
+                <span className="sm:hidden">{t('common.save', 'Enregistrer')}</span>
               </>
             )}
           </Button>

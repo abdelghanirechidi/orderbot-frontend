@@ -16,6 +16,7 @@ import {
   Phone,
   Moon,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import * as messagingApi from '../api/messaging';
 import useAuthStore from '../stores/authStore';
 import useMessagingStore from '../stores/messagingStore';
@@ -79,7 +80,7 @@ const MessageBubble = ({ message, isFromAdmin, formatTime, getImageSrc, onImageC
             <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center">
               <Headphones className="w-2 h-2 sm:w-2.5 sm:h-2.5 text-white" />
             </div>
-            <span className="text-[10px] sm:text-[11px] font-semibold text-primary">Support</span>
+            <span className="text-[10px] sm:text-[11px] font-semibold text-primary">{t('messaging.support')}</span>
           </div>
         )}
 
@@ -123,10 +124,10 @@ const MessageBubble = ({ message, isFromAdmin, formatTime, getImageSrc, onImageC
 };
 
 // Call history item component
-const CallHistoryItem = ({ message, formatTime }) => {
+const CallHistoryItem = ({ message, formatTime, t }) => {
   // Extract duration from message content
   const durationMatch = message.content?.match(/durée:\s*(.+?)\)/);
-  const duration = durationMatch ? durationMatch[1] : 'Inconnue';
+  const duration = durationMatch ? durationMatch[1] : t('common.loading');
 
   return (
     <div className="flex items-center gap-3 p-3 sm:p-4 mb-2 bg-card/50 border border-border/50 rounded-xl hover:bg-card transition-colors">
@@ -134,8 +135,8 @@ const CallHistoryItem = ({ message, formatTime }) => {
         <Phone className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
       </div>
       <div className="flex-1 min-w-0">
-        <h3 className="font-semibold text-sm sm:text-base text-foreground">Appel vocal</h3>
-        <p className="text-xs sm:text-sm text-muted-foreground">Durée: {duration}</p>
+        <h3 className="font-semibold text-sm sm:text-base text-foreground">{t('messaging.voiceCall')}</h3>
+        <p className="text-xs sm:text-sm text-muted-foreground">{t('common.time')}: {duration}</p>
       </div>
       <div className="text-right">
         <p className="text-xs text-muted-foreground">{formatTime(message.createdAt)}</p>
@@ -145,7 +146,7 @@ const CallHistoryItem = ({ message, formatTime }) => {
 };
 
 // Image lightbox component
-const ImageLightbox = ({ src, onClose }) => {
+const ImageLightbox = ({ src, onClose, t }) => {
   if (!src) return null;
 
   return (
@@ -161,7 +162,7 @@ const ImageLightbox = ({ src, onClose }) => {
       </button>
       <img
         src={src}
-        alt="Image agrandie"
+        alt={t('messaging.maximize')}
         className="max-w-full max-h-full object-contain rounded-lg"
         onClick={(e) => e.stopPropagation()}
       />
@@ -170,6 +171,7 @@ const ImageLightbox = ({ src, onClose }) => {
 };
 
 const MessagingPage = () => {
+  const { t } = useTranslation();
   const { restaurant, token } = useAuthStore();
   const { resetUnread } = useMessagingStore();
   const { plan } = useSubscriptionStore();
@@ -340,7 +342,7 @@ const MessagingPage = () => {
       console.error('Error fetching conversation:', err);
       console.error('Error response:', err.response?.data);
       console.error('Error status:', err.response?.status);
-      setError('Impossible de charger la conversation');
+      setError(t('common.error'));
     } finally {
       setLoading(false);
     }
@@ -363,7 +365,7 @@ const MessagingPage = () => {
     const file = e.target.files[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
-        setError("L'image ne doit pas dépasser 5 Mo");
+        setError(t('common.error'));
         return;
       }
       setSelectedImage(file);
@@ -393,7 +395,7 @@ const MessagingPage = () => {
         textareaRef.current.style.height = 'auto';
       }
     } catch (err) {
-      setError("Impossible d'envoyer le message");
+      setError(t('common.error'));
     } finally {
       setSending(false);
     }
@@ -423,8 +425,8 @@ const MessagingPage = () => {
     const now = new Date();
     const diffDays = Math.floor((now - date) / (1000 * 60 * 60 * 24));
 
-    if (diffDays === 0) return "Aujourd'hui";
-    if (diffDays === 1) return 'Hier';
+    if (diffDays === 0) return t('statistics.today');
+    if (diffDays === 1) return t('common.date');
     if (diffDays < 7) return date.toLocaleDateString('fr-FR', { weekday: 'long' });
     return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
   };
@@ -476,7 +478,7 @@ const MessagingPage = () => {
           </div>
           <div className="absolute inset-0 rounded-2xl border-2 border-primary/30 border-t-primary animate-spin" />
         </div>
-        <p className="mt-6 text-muted-foreground font-medium">Chargement...</p>
+        <p className="mt-6 text-muted-foreground font-medium">{t('common.loading')}</p>
       </div>
     );
   }
@@ -511,11 +513,11 @@ const MessagingPage = () => {
 
         {/* Info */}
         <div className="flex-1 min-w-0">
-          <h2 className="font-semibold text-sm sm:text-[15px] truncate">Support OrderBot</h2>
+          <h2 className="font-semibold text-sm sm:text-[15px] truncate">{t('messaging.support')} OrderBot</h2>
           <div className="flex items-center gap-2">
             {isAdminTyping ? (
               <div className="flex items-center gap-1 text-primary">
-                <span className="text-[11px] sm:text-xs font-medium">écrit</span>
+                <span className="text-[11px] sm:text-xs font-medium">{t('messaging.typing')}</span>
                 <TypingIndicator />
               </div>
             ) : (
@@ -523,7 +525,7 @@ const MessagingPage = () => {
                 'text-[11px] sm:text-xs font-medium',
                 isAdminAFK ? 'text-amber-500' : isAdminOnline ? 'text-emerald-500' : 'text-muted-foreground'
               )}>
-                {isAdminAFK ? 'Absent' : isAdminOnline ? 'En ligne' : 'Hors ligne'}
+                {isAdminAFK ? t('messaging.afk') : isAdminOnline ? t('messaging.online') : t('messaging.offline')}
               </span>
             )}
           </div>
@@ -540,7 +542,7 @@ const MessagingPage = () => {
                 ? "hover:bg-emerald-500/10 text-emerald-600 hover:text-emerald-700"
                 : "bg-emerald-500/20 text-emerald-500 cursor-not-allowed"
             )}
-            title="Appeler le support"
+            title={t('messaging.call')}
           >
             <Phone className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
           </button>
@@ -576,7 +578,7 @@ const MessagingPage = () => {
           )}
         >
           <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 inline mr-1.5" />
-          Messages
+          {t('messaging.messages')}
         </button>
         <button
           onClick={() => setCurrentTab('calls')}
@@ -588,7 +590,7 @@ const MessagingPage = () => {
           )}
         >
           <Phone className="w-3.5 h-3.5 sm:w-4 sm:h-4 inline mr-1.5" />
-          Appels
+          {t('messaging.calls')}
         </button>
       </div>
 
@@ -597,7 +599,7 @@ const MessagingPage = () => {
         <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/20">
           <p className="text-xs text-amber-600 dark:text-amber-400 text-center flex items-center justify-center gap-2">
             <Loader2 className="w-3 h-3 animate-spin" />
-            Reconnexion en cours...
+            {t('messaging.connecting')}
           </p>
         </div>
       )}
@@ -630,12 +632,12 @@ const MessagingPage = () => {
               </div>
             </div>
             <h3 className="font-display font-semibold text-xl mb-2">
-              {currentTab === 'calls' ? 'Aucun appel' : 'Bienvenue !'}
+              {currentTab === 'calls' ? t('messaging.noCalls') : t('dashboard.welcome')}
             </h3>
             <p className="text-muted-foreground text-sm max-w-[280px] leading-relaxed">
               {currentTab === 'calls'
-                ? 'Votre historique d\'appels avec le support apparaîtra ici.'
-                : 'Notre équipe est là pour vous aider. Envoyez-nous un message et nous vous répondrons rapidement.'}
+                ? t('messaging.callHistoryMessage')
+                : t('messaging.welcomeMessage')}
             </p>
           </div>
         ) : (
@@ -658,6 +660,7 @@ const MessagingPage = () => {
                     key={item.id}
                     message={item}
                     formatTime={formatTime}
+                    t={t}
                   />
                 );
               }
@@ -700,7 +703,7 @@ const MessagingPage = () => {
                     <div className="w-4 h-4 rounded-full bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center">
                       <Headphones className="w-2.5 h-2.5 text-white" />
                     </div>
-                    <span className="text-[11px] font-semibold text-primary">Support</span>
+                    <span className="text-[11px] font-semibold text-primary">{t('messaging.support')}</span>
                   </div>
                   <TypingIndicator />
                 </div>
@@ -745,7 +748,7 @@ const MessagingPage = () => {
         {(conversation?.status === 'CLOSED' || conversation?.status === 'ARCHIVED') && (
           <div className="mb-2 sm:mb-3 px-2 sm:px-3 py-1.5 sm:py-2 bg-emerald-500/10 border border-emerald-500/20 rounded-lg sm:rounded-xl">
             <p className="text-[11px] sm:text-xs text-center text-emerald-600 dark:text-emerald-400">
-              Ticket résolu. Chargement d'une nouvelle conversation...
+              {t('common.loading')}
             </p>
           </div>
         )}
@@ -785,7 +788,7 @@ const MessagingPage = () => {
                   });
                 }
               }}
-              placeholder="Votre message..."
+              placeholder={t('messaging.typeMessage')}
               disabled={sending}
               rows={1}
               className={cn(
@@ -823,7 +826,7 @@ const MessagingPage = () => {
       </div>
 
       {/* Image lightbox */}
-      <ImageLightbox src={lightboxImage} onClose={() => setLightboxImage(null)} />
+      <ImageLightbox src={lightboxImage} onClose={() => setLightboxImage(null)} t={t} />
 
       {/* Archives modal */}
       {showArchives && (
@@ -833,7 +836,7 @@ const MessagingPage = () => {
             <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 bg-card/80 backdrop-blur-xl border-b border-border/50">
               <div className="flex items-center gap-2">
                 <Archive className="w-5 h-5 text-primary" />
-                <h2 className="text-lg font-semibold">Archives</h2>
+                <h2 className="text-lg font-semibold">{t('messaging.archives')}</h2>
               </div>
               <button
                 onClick={() => {

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   MapPin,
   Phone,
@@ -24,6 +25,7 @@ import { formatPrice, formatPhone } from '../../utils/formatters';
 import { cn } from '../../utils/cn';
 
 const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
+  const { t } = useTranslation();
   const [isChanging, setIsChanging] = useState(false);
 
   const getNextStatus = (currentStatus) => {
@@ -50,29 +52,29 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
   const getActionConfig = (status) => {
     const configs = {
       NEW: {
-        label: 'Accepter la commande',
-        shortLabel: 'Accepter',
+        label: t('orders.actions.accept'),
+        shortLabel: t('orders.actions.acceptShort'),
         icon: CheckCircle2,
         gradient: 'from-emerald-600 via-emerald-500 to-teal-500',
         shadow: 'shadow-emerald-500/30',
       },
       ACCEPTED: {
-        label: 'Commencer la préparation',
-        shortLabel: 'Préparer',
+        label: t('orders.actions.prepare'),
+        shortLabel: t('orders.actions.prepareShort'),
         icon: ChefHat,
         gradient: 'from-orange-600 via-orange-500 to-amber-500',
         shadow: 'shadow-orange-500/30',
       },
       PREPARING: {
-        label: 'Marquer comme prêt',
-        shortLabel: 'Prêt',
+        label: t('orders.actions.markReady'),
+        shortLabel: t('orders.actions.markReadyShort'),
         icon: Package,
         gradient: 'from-blue-600 via-blue-500 to-cyan-500',
         shadow: 'shadow-blue-500/30',
       },
       READY: {
-        label: order.deliveryType === 'DELIVERY' ? 'Démarrer la livraison' : 'Finaliser',
-        shortLabel: order.deliveryType === 'DELIVERY' ? 'Livrer' : 'Finaliser',
+        label: order.deliveryType === 'DELIVERY' ? t('orders.actions.startDelivery') : t('orders.actions.finalize'),
+        shortLabel: order.deliveryType === 'DELIVERY' ? t('orders.actions.deliver') : t('orders.actions.finalize'),
         icon: order.deliveryType === 'DELIVERY' ? Truck : CheckCircle2,
         gradient: order.deliveryType === 'DELIVERY'
           ? 'from-purple-600 via-purple-500 to-fuchsia-500'
@@ -80,8 +82,8 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
         shadow: order.deliveryType === 'DELIVERY' ? 'shadow-purple-500/30' : 'shadow-emerald-500/30',
       },
       DELIVERING: {
-        label: 'Commande livrée',
-        shortLabel: 'Livrée',
+        label: t('orders.actions.complete'),
+        shortLabel: t('orders.actions.completeShort'),
         icon: CheckCircle2,
         gradient: 'from-emerald-600 via-emerald-500 to-teal-500',
         shadow: 'shadow-emerald-500/30',
@@ -148,19 +150,19 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
           {isNew && (
             <>
               <Clock className="w-3.5 h-3.5 animate-spin-slow" />
-              NOUVELLE COMMANDE
+              {t('orders.status.new').toUpperCase()}
             </>
           )}
           {isReady && (
             <>
               <CheckCircle2 className="w-3.5 h-3.5" />
-              PRÊTE
+              {t('orders.status.ready').toUpperCase()}
             </>
           )}
           {isPreparing && (
             <>
               <ChefHat className="w-3.5 h-3.5" />
-              EN PRÉPARATION
+              {t('orders.status.preparing').toUpperCase()}
             </>
           )}
         </div>
@@ -202,7 +204,7 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
               : 'bg-purple-50 dark:bg-purple-950/30 border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300'
           )}>
             {isDelivery ? <Bike className="w-3 h-3" /> : <ShoppingBag className="w-3 h-3" />}
-            {isDelivery ? 'Livraison' : 'Emporter'}
+            {isDelivery ? t('orders.delivery') : t('orders.pickup')}
           </div>
 
           {/* Payment status */}
@@ -213,7 +215,7 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
               : 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300'
           )}>
             <CreditCard className="w-3 h-3" />
-            {order.isPaid ? 'Payé' : 'Non payé'}
+            {order.isPaid ? t('orders.paid') : t('orders.unpaid')}
           </div>
         </div>
 
@@ -225,7 +227,7 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-semibold text-xs text-foreground truncate">
-                {order.customerName || 'Client'}
+                {order.customerName || t('notifications.customer')}
               </p>
             </div>
             {order.customerPhone && (
@@ -256,7 +258,7 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
                   {item.quantity}×
                 </span>
                 <span className="font-medium text-foreground truncate">
-                  {item.menuItem?.name || 'Article'}
+                  {item.menuItem?.name || t('orders.items')}
                 </span>
               </div>
               <span className="font-bold text-foreground shrink-0 tabular-nums">
@@ -270,7 +272,7 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
               onClick={() => onViewDetails?.(order)}
               className="text-[10px] text-primary hover:text-primary/80 font-semibold flex items-center gap-0.5 mt-1"
             >
-              +{order.items.length - 3} autres
+              +{order.items.length - 3} {t('orders.others')}
               <ChevronRight className="w-2.5 h-2.5" />
             </button>
           )}
@@ -286,7 +288,7 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
               onClick={handleUndo}
               disabled={isChanging}
               className="h-9 w-9 p-0 rounded-lg hover:bg-muted border border-border/30 shrink-0"
-              title="Annuler"
+              title={t('orders.actions.undo')}
             >
               <Undo2 className="w-3.5 h-3.5" />
             </Button>
@@ -297,7 +299,7 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
             isBlockedByPayment ? (
               <div className="flex-1 flex items-center gap-2 px-3 py-2 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/50 text-red-700 dark:text-red-400 rounded-lg text-[10px] font-semibold">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>Paiement requis</span>
+                <span>{t('orders.paymentRequired')}</span>
               </div>
             ) : (
               <Button
@@ -313,7 +315,7 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
                 )}
               >
                 <actionConfig.icon className="w-3.5 h-3.5 mr-1.5" />
-                <span className="hidden sm:inline">{isChanging ? 'Chargement...' : actionConfig.label}</span>
+                <span className="hidden sm:inline">{isChanging ? t('common.loading') : actionConfig.label}</span>
                 <span className="sm:hidden">{isChanging ? '...' : actionConfig.shortLabel}</span>
               </Button>
             )
