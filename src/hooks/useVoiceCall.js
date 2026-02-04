@@ -188,11 +188,19 @@ export const useVoiceCall = (socket, user) => {
 
   // End call
   const endCall = useCallback(() => {
-    if (socket && targetIdRef.current) {
-      socket.emit('voice_call_end', { targetId: targetIdRef.current });
+    if (socket) {
+      // If we're still ringing (waiting for answer), cancel the call
+      if (callState === 'ringing' && !targetIdRef.current) {
+        console.log('[Call] Cancelling outgoing call');
+        socket.emit('voice_call_cancel');
+      }
+      // Otherwise end normally
+      else if (targetIdRef.current) {
+        socket.emit('voice_call_end', { targetId: targetIdRef.current });
+      }
     }
     cleanup();
-  }, [socket, cleanup]);
+  }, [socket, callState, cleanup]);
 
   // Toggle mute
   const toggleMute = useCallback(() => {
@@ -328,6 +336,12 @@ export const useVoiceCall = (socket, user) => {
       }, 5000);
     };
 
+    // Call cancelled (caller hung up before answer)
+    const handleCancelled = () => {
+      console.log('[Call] Incoming call was cancelled');
+      cleanup();
+    };
+
     socket.on('voice_call_initiated', handleInitiated);
     socket.on('voice_call_accepted', handleAccepted);
     socket.on('voice_call_offer', handleOffer);
@@ -336,6 +350,7 @@ export const useVoiceCall = (socket, user) => {
     socket.on('voice_call_rejected', handleRejected);
     socket.on('voice_call_ended', handleEnded);
     socket.on('voice_call_error', handleError);
+    socket.on('voice_call_cancelled', handleCancelled);
 
     return () => {
       socket.off('voice_call_initiated', handleInitiated);
@@ -346,6 +361,7 @@ export const useVoiceCall = (socket, user) => {
       socket.off('voice_call_rejected', handleRejected);
       socket.off('voice_call_ended', handleEnded);
       socket.off('voice_call_error', handleError);
+      socket.off('voice_call_cancelled', handleCancelled);
     };
   }, [socket, cleanup]);
 
