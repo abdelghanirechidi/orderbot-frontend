@@ -284,6 +284,7 @@ const AdminMessagingPage = () => {
   const [restaurantSearchTerm, setRestaurantSearchTerm] = useState('');
   const [restaurants, setRestaurants] = useState([]);
   const [loadingRestaurants, setLoadingRestaurants] = useState(false);
+  const [socket, setSocket] = useState(null); // Socket state for voice call hook
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
   const socketRef = useRef(null);
@@ -293,7 +294,7 @@ const AdminMessagingPage = () => {
 
   // Voice call state
   const [incomingCall, setIncomingCall] = useState(null);
-  const voiceCall = useVoiceCall(socketRef.current, admin);
+  const voiceCall = useVoiceCall(socket, admin);
 
   // Keep ref in sync
   useEffect(() => {
@@ -311,7 +312,7 @@ const AdminMessagingPage = () => {
     // For now, super admin still uses localStorage for backward compatibility
     const adminToken = localStorage.getItem('admin_token');
 
-    const socket = io(WS_URL, {
+    const newSocket = io(WS_URL, {
       auth: { token: adminToken || 'cookie' },
       withCredentials: true, // Include httpOnly cookie for regular users
       transports: ['websocket', 'polling'],
@@ -320,19 +321,23 @@ const AdminMessagingPage = () => {
       reconnectionDelay: 1000,
     });
 
-    socket.on('connect', () => {
+    newSocket.on('connect', () => {
       console.log('Admin socket connected');
       setIsConnected(true);
-      socket.emit('join_admin_room');
-      socket.emit('admin_online');
+      newSocket.emit('join_admin_room');
+      newSocket.emit('admin_online');
     });
 
-    socket.on('disconnect', () => {
+    // Make socket available to voice call hook
+    setSocket(newSocket);
+    socketRef.current = newSocket;
+
+    newSocket.on('disconnect', () => {
       console.log('Admin socket disconnected');
       setIsConnected(false);
     });
 
-    socket.on('new_support_message', (data) => {
+    newSocket.on('new_support_message', (data) => {
       console.log('Received support message:', data);
       const currentSelected = selectedConversationRef.current;
 
@@ -364,7 +369,7 @@ const AdminMessagingPage = () => {
       });
     });
 
-    socket.on('user_typing', (data) => {
+    newSocket.on('user_typing', (data) => {
       const currentSelected = selectedConversationRef.current;
       if (currentSelected?.restaurantId === data.restaurantId) {
         setIsTyping(true);
@@ -373,11 +378,11 @@ const AdminMessagingPage = () => {
       }
     });
 
-    socket.on('restaurant_online', (data) => {
+    newSocket.on('restaurant_online', (data) => {
       setOnlineRestaurants(prev => new Set([...prev, data.restaurantId]));
     });
 
-    socket.on('restaurant_offline', (data) => {
+    newSocket.on('restaurant_offline', (data) => {
       setOnlineRestaurants(prev => {
         const next = new Set(prev);
         next.delete(data.restaurantId);
@@ -385,17 +390,17 @@ const AdminMessagingPage = () => {
       });
     });
 
-    socket.on('online_restaurants_list', (data) => {
+    newSocket.on('online_restaurants_list', (data) => {
       setOnlineRestaurants(new Set(data.restaurantIds || []));
     });
 
-    socket.on('connect_error', (err) => {
+    newSocket.on('connect_error', (err) => {
       console.log('Admin socket connection error:', err.message);
       setIsConnected(false);
     });
 
     // Sync conversation status changes across admin tabs
-    socket.on('conversation_status_changed', (data) => {
+    newSocket.on('conversation_status_changed', (data) => {
       if (data.status === 'CLOSED' || data.status === 'ARCHIVED') {
         setConversations(prev => prev.filter(c => c.id !== data.conversationId));
         const currentSelected = selectedConversationRef.current;
@@ -410,26 +415,27 @@ const AdminMessagingPage = () => {
     });
 
     // Voice call: Incoming call from restaurant
-    socket.on('voice_call_incoming', (data) => {
+    newSocket.on('voice_call_incoming', (data) => {
       console.log('[Admin] Incoming call from:', data);
       setIncomingCall({
         callerId: data.callerId,
-        caller: data.caller,
+        caller: {
+          restaurantName: data.restaurantName,
+          restaurantId: data.restaurantId,
+        },
       });
     });
 
-    socketRef.current = socket;
-
     const statusInterval = setInterval(() => {
-      if (socket.connected) {
-        socket.emit('get_online_restaurants');
+      if (newSocket.connected) {
+        newSocket.emit('get_online_restaurants');
       }
     }, 30000);
 
     return () => {
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
       clearInterval(statusInterval);
-      socket.disconnect();
+      newSocket.disconnect();
     };
   }, []);
 
