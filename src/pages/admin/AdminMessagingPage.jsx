@@ -20,6 +20,7 @@ import {
   Inbox,
   ChevronRight,
   Plus,
+  Phone,
 } from 'lucide-react';
 import useAdminStore from '../../stores/adminStore';
 import * as adminApi from '../../api/admin';
@@ -27,6 +28,9 @@ import { formatRelativeTime } from '../../utils/formatters';
 import { cn } from '../../utils/cn';
 import { getImageUrl } from '../../utils/imageUrl';
 import { io } from 'socket.io-client';
+import IncomingCallNotification from '../../components/voice/IncomingCallNotification';
+import VoiceCallModal from '../../components/voice/VoiceCallModal';
+import { useVoiceCall } from '../../hooks/useVoiceCall';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const WS_URL = API_URL.replace('/api', '');
@@ -287,6 +291,10 @@ const AdminMessagingPage = () => {
   const textareaRef = useRef(null);
   const selectedConversationRef = useRef(null);
 
+  // Voice call state
+  const [incomingCall, setIncomingCall] = useState(null);
+  const voiceCall = useVoiceCall(socketRef.current, admin);
+
   // Keep ref in sync
   useEffect(() => {
     selectedConversationRef.current = selectedConversation;
@@ -399,6 +407,15 @@ const AdminMessagingPage = () => {
         // Restaurant reopened an archived conversation - refresh list
         fetchConversations();
       }
+    });
+
+    // Voice call: Incoming call from restaurant
+    socket.on('voice_call_incoming', (data) => {
+      console.log('[Admin] Incoming call from:', data);
+      setIncomingCall({
+        callerId: data.callerId,
+        caller: data.caller,
+      });
     });
 
     socketRef.current = socket;
@@ -568,6 +585,21 @@ const AdminMessagingPage = () => {
   const handleLogout = () => {
     logout();
     navigate('/admin/login');
+  };
+
+  // Voice call handlers
+  const handleAcceptCall = () => {
+    if (incomingCall) {
+      voiceCall.acceptCall(incomingCall.callerId, incomingCall.caller);
+      setIncomingCall(null);
+    }
+  };
+
+  const handleRejectCall = () => {
+    if (incomingCall) {
+      voiceCall.rejectCall(incomingCall.callerId);
+      setIncomingCall(null);
+    }
   };
 
   const formatTime = (dateStr) => {
@@ -857,6 +889,26 @@ const AdminMessagingPage = () => {
 
                   {/* Actions */}
                   <div className="flex items-center gap-2">
+                    {/* Voice call button - only if restaurant has ULTRA subscription */}
+                    {selectedConversation.restaurant?.subscription?.planCode === 'ULTRA' && selectedRestaurantOnline && (
+                      <button
+                        onClick={() => {
+                          // Initiate call to this specific restaurant
+                          // Note: This requires backend support to route call to specific restaurant
+                          voiceCall.initiateCall();
+                        }}
+                        disabled={voiceCall.callState !== 'idle'}
+                        className={cn(
+                          "p-2 rounded-lg transition-all",
+                          voiceCall.callState === 'idle'
+                            ? "hover:bg-emerald-500/10 text-emerald-600 hover:text-emerald-700"
+                            : "bg-emerald-500/20 text-emerald-500 cursor-not-allowed"
+                        )}
+                        title="Appeler le restaurant"
+                      >
+                        <Phone className="w-4 h-4" />
+                      </button>
+                    )}
                     {selectedConversation.status === 'OPEN' ? (
                       <button
                         onClick={() => handleStatusChange('CLOSED')}
@@ -1165,6 +1217,26 @@ const AdminMessagingPage = () => {
 
       {/* Image lightbox */}
       <ImageLightbox src={lightboxImage} onClose={() => setLightboxImage(null)} />
+
+      {/* Incoming Call Notification */}
+      {incomingCall && (
+        <IncomingCallNotification
+          caller={incomingCall.caller}
+          onAccept={handleAcceptCall}
+          onReject={handleRejectCall}
+        />
+      )}
+
+      {/* Voice Call Modal */}
+      <VoiceCallModal
+        callState={voiceCall.callState}
+        isMuted={voiceCall.isMuted}
+        error={voiceCall.error}
+        remoteUser={voiceCall.remoteUser}
+        onEndCall={voiceCall.endCall}
+        onToggleMute={voiceCall.toggleMute}
+        getRemoteStream={voiceCall.getRemoteStream}
+      />
     </div>
   );
 };

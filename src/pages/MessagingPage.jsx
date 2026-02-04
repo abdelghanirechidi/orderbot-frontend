@@ -13,6 +13,7 @@ import {
   Sparkles,
   CheckCircle2,
   Archive,
+  Phone,
 } from 'lucide-react';
 import * as messagingApi from '../api/messaging';
 import useAuthStore from '../stores/authStore';
@@ -20,6 +21,8 @@ import useMessagingStore from '../stores/messagingStore';
 import { cn } from '../utils/cn';
 import { io } from 'socket.io-client';
 import ArchivedConversations from '../components/messaging/ArchivedConversations';
+import VoiceCallModal from '../components/voice/VoiceCallModal';
+import { useVoiceCall } from '../hooks/useVoiceCall';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const WS_URL = API_URL.replace('/api', '');
@@ -167,6 +170,9 @@ const MessagingPage = () => {
   const userTypingTimeoutRef = useRef(null);
   const textareaRef = useRef(null);
   const conversationIdRef = useRef(null);
+
+  // Voice call hook
+  const voiceCall = useVoiceCall(socketRef.current, restaurant);
 
   // Keep conversationIdRef in sync
   useEffect(() => {
@@ -453,6 +459,21 @@ const MessagingPage = () => {
         </div>
 
         {/* Actions */}
+        {restaurant?.subscription?.planCode === 'ULTRA' && (
+          <button
+            onClick={() => voiceCall.initiateCall()}
+            disabled={voiceCall.callState !== 'idle'}
+            className={cn(
+              "p-2 sm:p-2.5 rounded-lg sm:rounded-xl transition-all",
+              voiceCall.callState === 'idle'
+                ? "hover:bg-emerald-500/10 text-emerald-600 hover:text-emerald-700"
+                : "bg-emerald-500/20 text-emerald-500 cursor-not-allowed"
+            )}
+            title="Appeler le support"
+          >
+            <Phone className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+          </button>
+        )}
         <button
           onClick={() => setShowArchives(true)}
           className="relative p-2 sm:p-2.5 rounded-lg sm:rounded-xl hover:bg-muted/50 transition-colors"
@@ -710,6 +731,17 @@ const MessagingPage = () => {
           </div>
         </div>
       )}
+
+      {/* Voice Call Modal */}
+      <VoiceCallModal
+        callState={voiceCall.callState}
+        isMuted={voiceCall.isMuted}
+        error={voiceCall.error}
+        remoteUser={voiceCall.remoteUser}
+        onEndCall={voiceCall.endCall}
+        onToggleMute={voiceCall.toggleMute}
+        getRemoteStream={voiceCall.getRemoteStream}
+      />
     </div>
   );
 };
