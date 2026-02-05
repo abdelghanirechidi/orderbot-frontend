@@ -54,7 +54,7 @@ const TypingIndicator = () => (
 );
 
 // Message bubble component - Mobile optimized
-const MessageBubble = ({ message, isFromAdmin, formatTime, getImageSrc, onImageClick }) => {
+const MessageBubble = ({ message, isFromAdmin, formatTime, getImageSrc, onImageClick, t }) => {
   const imageSrc = getImageSrc(message);
 
   return (
@@ -673,6 +673,7 @@ const MessagingPage = () => {
                   formatTime={formatTime}
                   getImageSrc={getImageSrc}
                   onImageClick={setLightboxImage}
+                  t={t}
                 />
               );
             })}
