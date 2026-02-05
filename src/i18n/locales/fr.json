@@ -2,7 +2,7 @@
   "common": {
     "loading": "Chargement...",
     "error": "Erreur",
-    "success": "Succes",
+    "success": "Succès",
     "save": "Enregistrer",
     "cancel": "Annuler",
     "delete": "Supprimer",
@@ -454,7 +454,7 @@
     "stablePerformance": "Performance stable",
     "attentionRequired": "Attention requise",
     "dailyTrends": "Tendances du jour",
-    "noTrendData": "Aucune donnee de tendance disponible pour le moment.",
+    "noTrendData": "Aucune donnée de tendance disponible pour le moment.",
     "increase": "augmente",
     "decrease": "diminue",
     "revenueEvolution": "Évolution sur la période",
