@@ -171,8 +171,8 @@ const OrderCard = ({ order, onStatusChange, isUpdating, onDragStart, onDragEnd, 
       {/* Header - Compact on mobile */}
       <div className={`${statusConfig.color} px-2.5 sm:px-4 py-2 sm:py-3 flex items-center justify-between gap-2`}>
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <span className="text-lg sm:text-2xl font-black text-white tracking-tight shrink-0">
-            #{order.orderNumber}
+          <span className="text-lg sm:text-2xl font-black text-white tracking-tight shrink-0" title={`Commande #${order.orderNumber}`}>
+            #{order.orderNumber?.slice(-6) || order.orderNumber}
           </span>
           <div className={`flex items-center gap-1 ${deliveryConfig.color} bg-black/20 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full`}>
             <DeliveryIcon size={14} className="sm:w-4 sm:h-4" />

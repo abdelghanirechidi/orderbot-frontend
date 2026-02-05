@@ -180,8 +180,8 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
               </span>
             )}
             {/* Order number */}
-            <span className="text-[10px] text-muted-foreground/60 font-medium uppercase">
-              {order.orderNumber}
+            <span className="text-[10px] text-muted-foreground/60 font-medium uppercase" title={`Commande ${order.orderNumber}`}>
+              {order.orderNumber?.slice(-6) || order.orderNumber}
             </span>
           </div>
 
