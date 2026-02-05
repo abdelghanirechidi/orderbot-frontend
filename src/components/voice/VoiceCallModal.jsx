@@ -1,6 +1,46 @@
 import { useEffect, useRef, useState } from 'react';
-import { Phone, PhoneOff, Mic, MicOff, Loader2, AlertCircle, Minimize2, Maximize2 } from 'lucide-react';
+import {
+  Phone, PhoneOff, Mic, MicOff, Loader2, AlertCircle, Minimize2, Maximize2,
+  MessageSquare, Tag, ExternalLink, Signal, SignalHigh, SignalLow, SignalMedium,
+  Clock, TrendingUp, Calendar, X, Save
+} from 'lucide-react';
 import { cn } from '../../utils/cn';
+
+// Call quality indicator
+const CallQuality = ({ quality = 'good' }) => {
+  const configs = {
+    excellent: { icon: SignalHigh, color: 'text-emerald-500', label: 'Excellente' },
+    good: { icon: Signal, color: 'text-green-500', label: 'Bonne' },
+    medium: { icon: SignalMedium, color: 'text-amber-500', label: 'Moyenne' },
+    poor: { icon: SignalLow, color: 'text-red-500', label: 'Faible' }
+  };
+
+  const config = configs[quality] || configs.good;
+  const Icon = config.icon;
+
+  return (
+    <div className="flex items-center gap-1.5 text-xs">
+      <Icon className={cn("w-3.5 h-3.5", config.color)} />
+      <span className="text-muted-foreground font-medium">{config.label}</span>
+    </div>
+  );
+};
+
+// Call tag chip
+const CallTag = ({ label, active, onClick }) => (
+  <button
+    onClick={onClick}
+    className={cn(
+      "px-3 py-1.5 rounded-md text-xs font-medium transition-all",
+      "border hover:scale-105 active:scale-95",
+      active
+        ? "bg-primary text-primary-foreground border-primary shadow-sm"
+        : "bg-background border-border text-muted-foreground hover:border-primary/50 hover:text-foreground"
+    )}
+  >
+    {label}
+  </button>
+);
 
 const VoiceCallModal = ({
   callState,
@@ -14,6 +54,45 @@ const VoiceCallModal = ({
   const audioRef = useRef(null);
   const [isMinimized, setIsMinimized] = useState(false);
   const [callDuration, setCallDuration] = useState(0);
+  const [callNotes, setCallNotes] = useState('');
+  const [selectedTags, setSelectedTags] = useState([]);
+  const [noteSaved, setNoteSaved] = useState(false);
+
+  // Available tags
+  const availableTags = [
+    'Urgent',
+    'Bug',
+    'Question',
+    'Feedback',
+    'Fonctionnalité'
+  ];
+
+  // Toggle tag selection
+  const toggleTag = (tag) => {
+    setSelectedTags(prev =>
+      prev.includes(tag)
+        ? prev.filter(t => t !== tag)
+        : [...prev, tag]
+    );
+  };
+
+  // Save notes (in real app, this would call an API)
+  const saveNotes = () => {
+    // TODO: Implement API call to save notes with conversation
+    console.log('Saving call notes:', { notes: callNotes, tags: selectedTags });
+    setNoteSaved(true);
+    setTimeout(() => setNoteSaved(false), 2000);
+  };
+
+  // Auto-save notes on change (debounced in production)
+  useEffect(() => {
+    if (callNotes) {
+      const timer = setTimeout(() => {
+        saveNotes();
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [callNotes]);
 
   // Play remote audio stream
   useEffect(() => {
@@ -28,272 +107,322 @@ const VoiceCallModal = ({
     }
   }, [callState, getRemoteStream]);
 
-  // Call duration timer (persists across minimize/maximize)
+  // Call duration timer
   useEffect(() => {
     if (callState === 'connected') {
       const interval = setInterval(() => {
         setCallDuration(d => d + 1);
       }, 1000);
-
       return () => clearInterval(interval);
     } else {
       setCallDuration(0);
     }
   }, [callState]);
 
-  // Show modal for active call states OR if there's an error to display
   if (callState === 'idle' && !error) return null;
 
   const isConnected = callState === 'connected';
   const isRinging = callState === 'ringing' || callState === 'initiating';
   const isConnecting = callState === 'connecting';
 
-  // Minimized floating widget
+  // Minimized floating widget - Professional compact view
   if (isMinimized) {
     return (
-      <div className="fixed bottom-4 right-4 z-50">
-        <div className="relative bg-gradient-to-br from-card to-card/95 overflow-hidden rounded-2xl shadow-2xl border border-border/50 w-80">
-          {/* Animated background */}
+      <div className="fixed bottom-6 right-6 z-50 animate-in slide-in-from-bottom-4 fade-in duration-300">
+        <div className="bg-background border-2 border-border rounded-2xl shadow-2xl w-80 overflow-hidden">
+          {/* Thin status bar */}
           <div className={cn(
-            'absolute inset-0 opacity-10',
-            isConnected && 'bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-500',
-            isRinging && 'bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 animate-pulse',
-            isConnecting && 'bg-gradient-to-br from-amber-500 via-orange-500 to-red-500'
+            "h-1 w-full",
+            isConnected && "bg-emerald-500",
+            isRinging && "bg-blue-500 animate-pulse",
+            isConnecting && "bg-amber-500"
           )} />
 
-          <div className="relative p-4 flex items-center gap-3">
-            {/* Avatar */}
-            <div
+          <div className="p-4 flex items-center gap-3">
+            {/* Minimal avatar */}
+            <button
               onClick={() => setIsMinimized(false)}
-              className="cursor-pointer flex-shrink-0"
+              className="flex-shrink-0 w-10 h-10 rounded-full bg-muted flex items-center justify-center hover:bg-muted/80 transition-colors"
             >
-              <div className={cn(
-                'w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-sm',
-                'bg-gradient-to-br shadow-lg ring-2 transition-all hover:scale-105',
-                isConnected && 'from-emerald-500 to-teal-500 ring-emerald-500/30',
-                isRinging && 'from-blue-500 to-purple-500 ring-blue-500/30',
-                isConnecting && 'from-amber-500 to-orange-500 ring-amber-500/30'
-              )}>
-                {isRinging || isConnecting ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                ) : (
-                  <Phone className="w-5 h-5" />
-                )}
-              </div>
-            </div>
+              <Phone className="w-4 h-4 text-foreground" />
+            </button>
 
             {/* Info */}
-            <div
+            <button
               onClick={() => setIsMinimized(false)}
-              className="flex-1 min-w-0 cursor-pointer"
+              className="flex-1 min-w-0 text-left"
             >
-              <p className="text-sm font-bold text-foreground truncate">
+              <p className="text-sm font-semibold text-foreground truncate">
                 {remoteUser?.restaurantName || 'Support Admin'}
               </p>
-              <p className={cn(
-                'text-xs font-semibold',
-                isConnected && 'text-emerald-500',
-                isRinging && 'text-blue-500',
-                isConnecting && 'text-amber-500'
-              )}>
-                {isConnected ? <CallDuration duration={callDuration} /> : isRinging ? 'Appel en cours...' : 'Connexion...'}
+              <p className="text-xs text-muted-foreground">
+                {isConnected ? <CallDuration duration={callDuration} /> : 'En cours...'}
               </p>
-            </div>
+            </button>
 
-            {/* Controls */}
-            <div className="flex items-center gap-2">
+            {/* Compact controls */}
+            <div className="flex items-center gap-1.5">
               {isConnected && (
                 <button
                   onClick={onToggleMute}
                   className={cn(
-                    'w-9 h-9 rounded-full flex items-center justify-center transition-all',
-                    'hover:scale-110 active:scale-95',
-                    isMuted
-                      ? 'bg-red-500/20 text-red-500'
-                      : 'bg-muted/80 text-foreground hover:bg-muted'
+                    "w-8 h-8 rounded-lg flex items-center justify-center transition-colors",
+                    isMuted ? "bg-red-500/10 text-red-500" : "bg-muted text-foreground hover:bg-muted/80"
                   )}
                 >
-                  {isMuted ? (
-                    <MicOff className="w-4 h-4" />
-                  ) : (
-                    <Mic className="w-4 h-4" />
-                  )}
+                  {isMuted ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
                 </button>
               )}
-
               <button
                 onClick={onEndCall}
-                className="w-9 h-9 rounded-full bg-gradient-to-r from-red-600 to-rose-600 text-white flex items-center justify-center hover:scale-110 active:scale-95 transition-all"
+                className="w-8 h-8 rounded-lg bg-red-500 text-white flex items-center justify-center hover:bg-red-600 transition-colors"
               >
-                <PhoneOff className="w-4 h-4" />
-              </button>
-
-              <button
-                onClick={() => setIsMinimized(false)}
-                className="w-9 h-9 rounded-full bg-muted/80 text-foreground flex items-center justify-center hover:bg-muted hover:scale-110 active:scale-95 transition-all"
-                title="Agrandir"
-              >
-                <Maximize2 className="w-4 h-4" />
+                <PhoneOff className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
         </div>
-
-        {/* Hidden audio element */}
         <audio ref={audioRef} autoPlay playsInline />
       </div>
     );
   }
 
-  // Full modal view
+  // Full professional modal
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
-      <div className="relative w-full max-w-md mx-4">
-        {/* Call card */}
-        <div className="relative bg-gradient-to-br from-card/95 to-card overflow-hidden rounded-3xl shadow-2xl border border-border/50">
-          {/* Animated background */}
-          <div className={cn(
-            'absolute inset-0 opacity-10',
-            isConnected && 'bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-500',
-            isRinging && 'bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 animate-pulse',
-            isConnecting && 'bg-gradient-to-br from-amber-500 via-orange-500 to-red-500',
-            error && 'bg-gradient-to-br from-red-500 to-rose-500'
-          )} />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4">
+      <div className="w-full max-w-2xl bg-background rounded-2xl shadow-2xl border border-border overflow-hidden animate-in zoom-in-95 fade-in duration-200">
 
-          <div className="relative p-8 flex flex-col items-center gap-6">
-            {/* Avatar with status ring */}
-            <div className="relative">
-              <div className={cn(
-                'absolute -inset-4 rounded-full blur-xl',
-                isConnected && 'bg-emerald-500/40 animate-pulse',
-                isRinging && 'bg-blue-500/40 animate-ping',
-                isConnecting && 'bg-amber-500/40 animate-pulse',
-                error && 'bg-red-500/40'
-              )} />
+        {/* Header - Clean and minimal */}
+        <div className="relative border-b border-border bg-muted/30 px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <h2 className="text-lg font-semibold text-foreground">
+              {isConnected ? 'Appel en cours' : isRinging ? 'Appel sortant' : 'Connexion'}
+            </h2>
+          </div>
 
-              <div className={cn(
-                'relative w-24 h-24 rounded-full flex items-center justify-center text-white font-black text-3xl',
-                'bg-gradient-to-br shadow-2xl ring-4 transition-all',
-                isConnected && 'from-emerald-500 to-teal-500 ring-emerald-500/30',
-                isRinging && 'from-blue-500 to-purple-500 ring-blue-500/30',
-                isConnecting && 'from-amber-500 to-orange-500 ring-amber-500/30',
-                error && 'from-red-500 to-rose-500 ring-red-500/30'
-              )}>
-                {error ? (
-                  <AlertCircle className="w-10 h-10" />
-                ) : isRinging || isConnecting ? (
-                  <Loader2 className="w-10 h-10 animate-spin" />
-                ) : (
-                  <Phone className="w-10 h-10" />
+          <div className="flex items-center gap-2">
+            <CallQuality quality="good" />
+            <button
+              onClick={() => setIsMinimized(true)}
+              className="w-8 h-8 rounded-lg hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+              title="Réduire"
+            >
+              <Minimize2 className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Main content area */}
+        <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
+
+          {/* Contact info section */}
+          <div className="flex items-center gap-4 pb-6 border-b border-border">
+            <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 flex items-center justify-center text-foreground font-bold text-xl border border-border">
+              {(remoteUser?.restaurantName || 'SA')[0]}
+            </div>
+
+            <div className="flex-1">
+              <h3 className="text-xl font-bold text-foreground">
+                {remoteUser?.restaurantName || 'Support Admin'}
+              </h3>
+              <div className="flex items-center gap-2 mt-1">
+                <span className={cn(
+                  "inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium",
+                  isConnected && "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+                  isRinging && "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+                  isConnecting && "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                )}>
+                  {isConnected ? (
+                    <>
+                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      Connecté
+                    </>
+                  ) : isRinging ? (
+                    <>
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      Sonnerie...
+                    </>
+                  ) : (
+                    <>
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      Connexion...
+                    </>
+                  )}
+                </span>
+
+                {isConnected && (
+                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    <Clock className="w-3 h-3" />
+                    <CallDuration duration={callDuration} />
+                  </span>
                 )}
               </div>
             </div>
+          </div>
 
-            {/* Status text */}
-            <div className="text-center space-y-2">
-              <h3 className="text-2xl font-black text-foreground">
-                {remoteUser?.restaurantName || 'Support Admin'}
-              </h3>
-
-              <p className={cn(
-                'text-sm font-semibold tracking-wide uppercase',
-                isConnected && 'text-emerald-500',
-                isRinging && 'text-blue-500 animate-pulse',
-                isConnecting && 'text-amber-500',
-                error && 'text-red-500'
-              )}>
-                {error ? error : isConnected ? 'En communication' : isRinging ? 'Appel en cours...' : 'Connexion...'}
-              </p>
-
-              {/* Call duration (only when connected) */}
-              {isConnected && <CallDuration duration={callDuration} />}
-            </div>
-
-            {/* Error message - More prominent */}
-            {error && (
-              <div className="flex flex-col items-center gap-2 px-6 py-4 bg-red-500/20 border-2 border-red-500/50 rounded-xl text-red-500 text-center max-w-sm">
-                <AlertCircle className="w-6 h-6" />
-                <p className="font-semibold text-base">{error}</p>
+          {/* Error display */}
+          {error && (
+            <div className="flex items-start gap-3 p-4 bg-red-500/5 border border-red-500/20 rounded-lg">
+              <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <p className="text-sm font-medium text-red-600 dark:text-red-400">{error}</p>
                 {error.includes('offline') && (
-                  <p className="text-sm text-red-400 mt-1">
-                    Le support n'est pas disponible pour le moment. Réessayez plus tard.
+                  <p className="text-xs text-red-500/70 mt-1">
+                    Le support n'est pas disponible. Réessayez dans quelques instants.
                   </p>
                 )}
               </div>
-            )}
+            </div>
+          )}
 
-            {/* Controls */}
-            <div className="flex items-center gap-4">
-              {/* Minimize button (only when connected or ringing) */}
-              {(isConnected || isRinging) && (
-                <button
-                  onClick={() => setIsMinimized(true)}
-                  className="w-14 h-14 rounded-full bg-muted/80 text-foreground flex items-center justify-center hover:bg-muted hover:scale-110 active:scale-95 transition-all shadow-lg"
-                  title="Réduire"
-                >
-                  <Minimize2 className="w-6 h-6" />
+          {/* Context info - Only show when connected */}
+          {isConnected && remoteUser?.restaurantName && (
+            <div className="grid grid-cols-3 gap-3">
+              <div className="p-3 bg-muted/50 rounded-lg border border-border">
+                <div className="flex items-center gap-2 mb-1">
+                  <TrendingUp className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground font-medium">Commandes</span>
+                </div>
+                <p className="text-lg font-bold text-foreground">12</p>
+                <p className="text-xs text-muted-foreground">Aujourd'hui</p>
+              </div>
+
+              <div className="p-3 bg-muted/50 rounded-lg border border-border">
+                <div className="flex items-center gap-2 mb-1">
+                  <Tag className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground font-medium">Abonnement</span>
+                </div>
+                <p className="text-lg font-bold text-foreground">Pro</p>
+                <p className="text-xs text-emerald-600 dark:text-emerald-400">Actif</p>
+              </div>
+
+              <div className="p-3 bg-muted/50 rounded-lg border border-border">
+                <div className="flex items-center gap-2 mb-1">
+                  <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground font-medium">Dernier appel</span>
+                </div>
+                <p className="text-sm font-semibold text-foreground">Il y a 2j</p>
+                <p className="text-xs text-muted-foreground">3m 24s</p>
+              </div>
+            </div>
+          )}
+
+          {/* Call notes - Only when connected */}
+          {isConnected && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium text-foreground">Notes d'appel</label>
+                {noteSaved && (
+                  <span className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                    <Save className="w-3 h-3" />
+                    Sauvegardé
+                  </span>
+                )}
+              </div>
+              <textarea
+                value={callNotes}
+                onChange={(e) => setCallNotes(e.target.value)}
+                placeholder="Prendre des notes pendant l'appel..."
+                className="w-full h-24 px-3 py-2 bg-background border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none"
+              />
+            </div>
+          )}
+
+          {/* Call tags */}
+          {isConnected && (
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">Tags</label>
+              <div className="flex flex-wrap gap-2">
+                {availableTags.map(tag => (
+                  <CallTag
+                    key={tag}
+                    label={tag}
+                    active={selectedTags.includes(tag)}
+                    onClick={() => toggleTag(tag)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Quick actions */}
+          {isConnected && remoteUser?.restaurantName && (
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">Actions rapides</label>
+              <div className="grid grid-cols-3 gap-2">
+                <button className="flex items-center justify-center gap-2 px-3 py-2.5 bg-muted hover:bg-muted/80 border border-border rounded-lg text-xs font-medium text-foreground transition-colors">
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  Conversation
                 </button>
-              )}
+                <button className="flex items-center justify-center gap-2 px-3 py-2.5 bg-muted hover:bg-muted/80 border border-border rounded-lg text-xs font-medium text-foreground transition-colors">
+                  <Tag className="w-3.5 h-3.5" />
+                  Ticket urgent
+                </button>
+                <button className="flex items-center justify-center gap-2 px-3 py-2.5 bg-muted hover:bg-muted/80 border border-border rounded-lg text-xs font-medium text-foreground transition-colors">
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Restaurant
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
 
-              {/* Mute button (only when connected) */}
+        {/* Footer controls - Professional layout */}
+        <div className="border-t border-border bg-muted/30 px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
               {isConnected && (
                 <button
                   onClick={onToggleMute}
                   className={cn(
-                    'w-14 h-14 rounded-full flex items-center justify-center transition-all',
-                    'hover:scale-110 active:scale-95 shadow-lg',
+                    "flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm transition-all",
                     isMuted
-                      ? 'bg-red-500/20 text-red-500 ring-2 ring-red-500/30'
-                      : 'bg-muted/80 text-foreground hover:bg-muted'
+                      ? "bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20"
+                      : "bg-muted text-foreground hover:bg-muted/80 border border-border"
                   )}
                 >
                   {isMuted ? (
-                    <MicOff className="w-6 h-6" />
+                    <>
+                      <MicOff className="w-4 h-4" />
+                      <span>Micro coupé</span>
+                    </>
                   ) : (
-                    <Mic className="w-6 h-6" />
+                    <>
+                      <Mic className="w-4 h-4" />
+                      <span>Micro actif</span>
+                    </>
                   )}
                 </button>
               )}
-
-              {/* End call button */}
-              <button
-                onClick={onEndCall}
-                className="w-16 h-16 rounded-full bg-gradient-to-r from-red-600 to-rose-600 text-white flex items-center justify-center shadow-lg shadow-red-500/40 hover:shadow-xl hover:scale-110 active:scale-95 transition-all"
-              >
-                <PhoneOff className="w-7 h-7" />
-              </button>
             </div>
+
+            <button
+              onClick={onEndCall}
+              className="flex items-center gap-2 px-6 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-lg font-semibold text-sm transition-colors shadow-lg shadow-red-500/20"
+            >
+              <PhoneOff className="w-4 h-4" />
+              <span>Raccrocher</span>
+            </button>
           </div>
         </div>
 
         {/* Hidden audio element */}
         <audio ref={audioRef} autoPlay playsInline />
       </div>
-
-      <style jsx>{`
-        @keyframes ping {
-          75%, 100% {
-            transform: scale(2);
-            opacity: 0;
-          }
-        }
-        .animate-ping {
-          animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
-        }
-      `}</style>
     </div>
   );
 };
 
-// Call duration timer component
+// Call duration component with refined typography
 const CallDuration = ({ duration }) => {
   const minutes = Math.floor(duration / 60);
   const seconds = duration % 60;
 
   return (
-    <div className="text-xs text-muted-foreground font-mono tabular-nums">
+    <span className="font-mono text-xs tabular-nums">
       {String(minutes).padStart(2, '0')}:{String(seconds).padStart(2, '0')}
-    </div>
+    </span>
   );
 };
 
