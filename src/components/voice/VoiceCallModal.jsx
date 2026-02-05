@@ -5,6 +5,9 @@ import {
   Clock, TrendingUp, Calendar, X, Save
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
+import axios from 'axios';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 // Call quality indicator
 const CallQuality = ({ quality = 'good' }) => {
@@ -57,6 +60,8 @@ const VoiceCallModal = ({
   const [callNotes, setCallNotes] = useState('');
   const [selectedTags, setSelectedTags] = useState([]);
   const [noteSaved, setNoteSaved] = useState(false);
+  const [callContext, setCallContext] = useState(null);
+  const [loadingContext, setLoadingContext] = useState(false);
 
   // Available tags
   const availableTags = [
@@ -93,6 +98,29 @@ const VoiceCallModal = ({
       return () => clearTimeout(timer);
     }
   }, [callNotes]);
+
+  // Fetch call context (admin calling restaurant)
+  useEffect(() => {
+    const fetchCallContext = async () => {
+      if (callState === 'connected' && remoteUser?.restaurantId) {
+        setLoadingContext(true);
+        try {
+          const token = localStorage.getItem('adminToken');
+          const response = await axios.get(
+            `${API_URL}/admin/restaurants/${remoteUser.restaurantId}/call-context`,
+            { headers: { Authorization: `Bearer ${token}` } }
+          );
+          setCallContext(response.data);
+        } catch (error) {
+          console.error('Failed to fetch call context:', error);
+        } finally {
+          setLoadingContext(false);
+        }
+      }
+    };
+
+    fetchCallContext();
+  }, [callState, remoteUser?.restaurantId]);
 
   // Play remote audio stream
   useEffect(() => {
@@ -278,33 +306,66 @@ const VoiceCallModal = ({
 
           {/* Context info - Only show when connected */}
           {isConnected && remoteUser?.restaurantName && (
-            <div className="grid grid-cols-3 gap-3">
-              <div className="p-3 bg-muted/50 rounded-lg border border-border">
-                <div className="flex items-center gap-2 mb-1">
-                  <TrendingUp className="w-3.5 h-3.5 text-muted-foreground" />
-                  <span className="text-xs text-muted-foreground font-medium">Commandes</span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {loadingContext ? (
+                <div className="col-span-1 sm:col-span-3 flex items-center justify-center py-6">
+                  <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
                 </div>
-                <p className="text-lg font-bold text-foreground">12</p>
-                <p className="text-xs text-muted-foreground">Aujourd'hui</p>
-              </div>
+              ) : callContext ? (
+                <>
+                  <div className="p-3 bg-muted/50 rounded-lg border border-border">
+                    <div className="flex items-center gap-2 mb-1">
+                      <TrendingUp className="w-3.5 h-3.5 text-muted-foreground" />
+                      <span className="text-xs text-muted-foreground font-medium">Commandes</span>
+                    </div>
+                    <p className="text-lg font-bold text-foreground">{callContext.ordersToday || 0}</p>
+                    <p className="text-xs text-muted-foreground">Aujourd'hui</p>
+                  </div>
 
-              <div className="p-3 bg-muted/50 rounded-lg border border-border">
-                <div className="flex items-center gap-2 mb-1">
-                  <Tag className="w-3.5 h-3.5 text-muted-foreground" />
-                  <span className="text-xs text-muted-foreground font-medium">Abonnement</span>
-                </div>
-                <p className="text-lg font-bold text-foreground">Pro</p>
-                <p className="text-xs text-emerald-600 dark:text-emerald-400">Actif</p>
-              </div>
+                  <div className="p-3 bg-muted/50 rounded-lg border border-border">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Tag className="w-3.5 h-3.5 text-muted-foreground" />
+                      <span className="text-xs text-muted-foreground font-medium">Abonnement</span>
+                    </div>
+                    {callContext.subscription ? (
+                      <>
+                        <p className="text-lg font-bold text-foreground">{callContext.subscription.planName}</p>
+                        <p className={cn(
+                          "text-xs font-medium",
+                          callContext.subscription.isActive
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : "text-red-600 dark:text-red-400"
+                        )}>
+                          {callContext.subscription.isActive ? 'Actif' : 'Inactif'}
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-lg font-bold text-foreground">Aucun</p>
+                        <p className="text-xs text-muted-foreground">-</p>
+                      </>
+                    )}
+                  </div>
 
-              <div className="p-3 bg-muted/50 rounded-lg border border-border">
-                <div className="flex items-center gap-2 mb-1">
-                  <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
-                  <span className="text-xs text-muted-foreground font-medium">Dernier appel</span>
-                </div>
-                <p className="text-sm font-semibold text-foreground">Il y a 2j</p>
-                <p className="text-xs text-muted-foreground">3m 24s</p>
-              </div>
+                  <div className="p-3 bg-muted/50 rounded-lg border border-border">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
+                      <span className="text-xs text-muted-foreground font-medium">Dernier appel</span>
+                    </div>
+                    {callContext.lastCall ? (
+                      <>
+                        <p className="text-sm font-semibold text-foreground">{callContext.lastCall.timeAgo}</p>
+                        <p className="text-xs text-muted-foreground">{callContext.lastCall.duration}</p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-sm font-semibold text-foreground">Jamais</p>
+                        <p className="text-xs text-muted-foreground">-</p>
+                      </>
+                    )}
+                  </div>
+                </>
+              ) : null}
             </div>
           )}
 

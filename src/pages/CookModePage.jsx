@@ -107,7 +107,7 @@ const getUrgency = (createdAt) => {
   return 'normal';
 };
 
-// Order Card Component with drag support - Mobile optimized (drag disabled on mobile/tablet)
+// Order Card Component with drag support - Precision Engineering Layout
 const OrderCard = ({ order, onStatusChange, isUpdating, onDragStart, onDragEnd, isDragging }) => {
   const statusConfig = STATUS_CONFIG[order.status] || STATUS_CONFIG.NEW;
   const deliveryConfig = DELIVERY_CONFIG[order.deliveryType] || DELIVERY_CONFIG.PICKUP;
@@ -154,124 +154,132 @@ const OrderCard = ({ order, onStatusChange, isUpdating, onDragStart, onDragEnd, 
       onDragStart={!isTouchDevice ? handleDragStart : undefined}
       onDragEnd={!isTouchDevice ? handleDragEnd : undefined}
       className={`
-        relative rounded-xl sm:rounded-2xl border-2 ${statusConfig.borderColor}
-        bg-zinc-900/80 backdrop-blur-sm overflow-hidden
-        transition-all duration-300 hover:shadow-2xl
-        ${urgency === 'critical' ? 'animate-pulse-subtle ring-2 ring-red-500/50' : ''}
-        ${urgency === 'warning' ? 'ring-2 ring-amber-500/30' : ''}
+        relative rounded-lg border ${statusConfig.borderColor}
+        bg-zinc-900/95 backdrop-blur overflow-hidden
+        transition-all duration-200
+        ${urgency === 'critical' ? 'ring-1 ring-red-500/60 shadow-lg shadow-red-500/20' : ''}
+        ${urgency === 'warning' ? 'ring-1 ring-amber-500/40' : ''}
         ${isDragging ? 'opacity-50 scale-95' : ''}
-        ${!isTouchDevice ? 'cursor-grab active:cursor-grabbing hover:scale-[1.02]' : ''}
+        ${!isTouchDevice ? 'cursor-grab active:cursor-grabbing hover:shadow-xl' : ''}
       `}
     >
-      {/* Drag Handle Indicator - Hidden on mobile */}
-      <div className="absolute top-2 left-2 text-zinc-600 hidden sm:block">
-        <GripVertical size={16} />
-      </div>
+      {/* Compact Header Bar - Single line with all metadata */}
+      <div className={`${statusConfig.color} px-2 py-1.5 flex items-center justify-between gap-2 text-white`}>
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          {/* Drag handle */}
+          {!isTouchDevice && <GripVertical size={14} className="text-white/40 shrink-0" />}
 
-      {/* Header - Compact on mobile */}
-      <div className={`${statusConfig.color} px-2.5 sm:px-4 py-2 sm:py-3 flex items-center justify-between gap-2`}>
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <span className="text-lg sm:text-2xl font-black text-white tracking-tight shrink-0" title={`Commande #${order.orderNumber}`}>
+          {/* Order number - monospace for instant recognition */}
+          <span className="font-mono font-bold text-sm tracking-tight shrink-0">
             #{order.orderNumber?.slice(-6) || order.orderNumber}
           </span>
-          <div className={`flex items-center gap-1 ${deliveryConfig.color} bg-black/20 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full`}>
-            <DeliveryIcon size={14} className="sm:w-4 sm:h-4" />
-            <span className="text-[10px] sm:text-xs font-semibold hidden sm:inline">{deliveryConfig.label}</span>
+
+          {/* Delivery type - icon only, minimal */}
+          <div className="w-5 h-5 rounded bg-black/20 flex items-center justify-center shrink-0" title={deliveryConfig.label}>
+            <DeliveryIcon size={12} strokeWidth={2} />
+          </div>
+
+          {/* Customer code - monospace, inline */}
+          <div className="hidden sm:flex items-center gap-1 px-1.5 py-0.5 bg-black/20 rounded text-[10px] font-mono font-bold tracking-wider">
+            <User size={10} />
+            <span>{customerCode}</span>
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="bg-black/30 px-3 sm:px-4 py-0.5 sm:py-1 rounded-full flex items-center gap-1.5">
-            <Clock size={12} className="sm:w-3.5 sm:h-3.5 text-white/80" />
-            <span className={`text-xs sm:text-sm font-bold ${
-              urgency === 'critical' ? 'text-red-300' :
-              urgency === 'warning' ? 'text-amber-300' : 'text-white'
-            }`}>
-              {formatTimeElapsed(order.createdAt)}
-            </span>
-          </div>
+
+        {/* Time elapsed - compact */}
+        <div className="flex items-center gap-1 shrink-0">
+          <Clock size={11} className="text-white/70" />
+          <span className={`text-xs font-semibold tabular-nums ${
+            urgency === 'critical' ? 'text-red-200' :
+            urgency === 'warning' ? 'text-amber-200' : 'text-white'
+          }`}>
+            {formatTimeElapsed(order.createdAt)}
+          </span>
         </div>
       </div>
 
-      {/* Customer Code Badge - Inline on mobile, absolute on desktop */}
-      <div className="sm:absolute sm:top-16 sm:right-4 px-2.5 sm:px-0 pt-2 sm:pt-0">
-        <div className="bg-zinc-800 border border-zinc-700 rounded-lg sm:rounded-xl px-3 sm:px-4 py-1.5 sm:py-2 text-center inline-block sm:block">
-          <div className="text-[10px] sm:text-xs text-zinc-500 uppercase tracking-wider">Code</div>
-          <div className="text-xl sm:text-3xl font-black text-white tracking-widest">{customerCode}</div>
-        </div>
-      </div>
-
-      {/* Items List - More compact on mobile */}
-      <div className="p-2.5 sm:p-4 space-y-1.5 sm:space-y-2 min-h-[100px] sm:min-h-[180px]">
-        {order.items?.map((item, idx) => (
-          <div key={idx} className="flex items-start gap-2 sm:gap-3 group">
-            <div className={`
-              w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl ${statusConfig.bgLight} ${statusConfig.textColor}
-              flex items-center justify-center font-black text-sm sm:text-lg shrink-0
-              group-hover:scale-110 transition-transform
-            `}>
-              {item.quantity}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-white font-semibold text-sm sm:text-lg leading-tight truncate">
-                {item.menuItem?.name || item.name || 'Article'}
+      {/* Main Content - Two-column grid on desktop, stacked on mobile */}
+      <div className="p-2">
+        {/* Items list - Dense tabular layout */}
+        <div className="space-y-0.5 mb-2">
+          {order.items?.map((item, idx) => (
+            <div key={idx} className="flex items-start gap-1.5 py-1 group">
+              {/* Quantity badge - minimal size */}
+              <div className={`
+                w-6 h-6 rounded ${statusConfig.bgLight} ${statusConfig.textColor}
+                flex items-center justify-center font-bold text-xs shrink-0
+                group-hover:scale-105 transition-transform
+              `}>
+                {item.quantity}×
               </div>
-              {item.notes && (
-                <div className="text-amber-400 text-xs sm:text-sm mt-0.5 flex items-center gap-1">
-                  <AlertCircle size={10} className="sm:w-3 sm:h-3" />
-                  <span className="truncate">{item.notes}</span>
-                </div>
-              )}
-            </div>
-          </div>
-        ))}
 
-        {/* Order Notes - Compact on mobile */}
-        {order.notes && (
-          <div className="mt-2 sm:mt-4 p-2 sm:p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg sm:rounded-xl">
-            <div className="flex items-center gap-1.5 sm:gap-2 text-amber-400 text-xs sm:text-sm font-semibold mb-0.5 sm:mb-1">
-              <MessageSquare size={12} className="sm:w-3.5 sm:h-3.5" />
-              Note
+              {/* Item name - tight leading */}
+              <div className="flex-1 min-w-0">
+                <div className="text-white font-medium text-xs leading-tight line-clamp-1">
+                  {item.menuItem?.name || item.name || 'Article'}
+                </div>
+                {item.notes && (
+                  <div className="text-amber-400 text-[10px] mt-0.5 flex items-center gap-0.5 line-clamp-1">
+                    <AlertCircle size={9} />
+                    <span className="truncate">{item.notes}</span>
+                  </div>
+                )}
+              </div>
             </div>
-            <p className="text-amber-200 text-xs sm:text-sm line-clamp-2">{order.notes}</p>
+          ))}
+        </div>
+
+        {/* Order notes - only if present, compact */}
+        {order.notes && (
+          <div className="mb-2 px-2 py-1.5 bg-amber-500/5 border border-amber-500/20 rounded">
+            <div className="flex items-center gap-1 text-amber-400 text-[10px] font-semibold mb-0.5">
+              <MessageSquare size={10} />
+              <span>NOTE</span>
+            </div>
+            <p className="text-amber-200/90 text-[11px] leading-snug line-clamp-2">{order.notes}</p>
           </div>
         )}
-      </div>
 
-      {/* Customer Info - Compact on mobile */}
-      <div className="px-2.5 sm:px-4 pb-2 sm:pb-3 flex items-center gap-1.5 sm:gap-2 text-zinc-500">
-        <User size={12} className="sm:w-3.5 sm:h-3.5" />
-        <span className="text-xs sm:text-sm truncate">
-          {order.customerName || order.customerPhone || 'Client'}
-        </span>
-      </div>
+        {/* Customer info - single line, minimal */}
+        <div className="flex items-center gap-1 text-zinc-500 text-[10px] mb-2 px-0.5">
+          <User size={10} />
+          <span className="truncate font-medium">
+            {order.customerName || order.customerPhone || 'Client'}
+          </span>
+          {/* Show code on mobile */}
+          <span className="sm:hidden ml-auto font-mono font-bold text-zinc-400">
+            #{customerCode}
+          </span>
+        </div>
 
-      {/* Action Button - Touch-friendly on mobile */}
-      {statusConfig.nextStatus && (
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onStatusChange(order.id, statusConfig.nextStatus);
-          }}
-          disabled={isUpdating}
-          className={`
-            w-full py-3 sm:py-4 ${statusConfig.color}
-            flex items-center justify-center gap-2 sm:gap-3
-            text-white font-bold text-base sm:text-xl uppercase tracking-wide
-            hover:brightness-110 active:brightness-90 active:scale-[0.98]
-            disabled:opacity-50 disabled:cursor-not-allowed
-            transition-all duration-200 touch-target
-          `}
-        >
-          {isUpdating ? (
-            <div className="w-5 h-5 sm:w-6 sm:h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-          ) : (
-            <>
-              <NextIcon size={20} className="sm:w-6 sm:h-6" strokeWidth={2.5} />
-              {statusConfig.nextLabel}
-            </>
-          )}
-        </button>
-      )}
+        {/* Action Button - Compact height */}
+        {statusConfig.nextStatus && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onStatusChange(order.id, statusConfig.nextStatus);
+            }}
+            disabled={isUpdating}
+            className={`
+              w-full py-2 ${statusConfig.color} rounded
+              flex items-center justify-center gap-1.5
+              text-white font-bold text-xs uppercase tracking-wide
+              hover:brightness-110 active:brightness-95 active:scale-[0.99]
+              disabled:opacity-50 disabled:cursor-not-allowed
+              transition-all duration-150
+            `}
+          >
+            {isUpdating ? (
+              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            ) : (
+              <>
+                <NextIcon size={14} strokeWidth={2.5} />
+                {statusConfig.nextLabel}
+              </>
+            )}
+          </button>
+        )}
+      </div>
     </div>
   );
 };
