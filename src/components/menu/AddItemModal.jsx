@@ -17,6 +17,7 @@ import { Input } from '../ui/input';
 import LoadingSpinner from '../common/LoadingSpinner';
 import { capitalize } from '../../utils/formatters';
 import { cn } from '../../utils/cn';
+import { useTranslation } from 'react-i18next';
 
 // Sauces communes prédéfinies
 const COMMON_SAUCES = [
@@ -47,6 +48,7 @@ const COMMON_INGREDIENTS = [
 ];
 
 const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem = null }) => {
+  const { t } = useTranslation();
   const isEditing = !!editItem;
   const fileInputRef = useRef(null);
 
@@ -116,7 +118,7 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
     if (file) {
       // Vérifier la taille (max 5MB)
       if (file.size > 5 * 1024 * 1024) {
-        setError('L\'image ne doit pas dépasser 5 MB');
+        setError(t('menu.imageSizeError'));
         return;
       }
 
@@ -173,7 +175,7 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
     setError(null);
 
     if (!formData.categoryId || !formData.name || !formData.price) {
-      setError('Veuillez remplir tous les champs obligatoires');
+      setError(t('menu.requiredFieldsError'));
       return;
     }
 
@@ -194,7 +196,7 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
 
       onClose();
     } catch (err) {
-      setError(err.response?.data?.error || `Erreur lors de ${isEditing ? 'la modification' : 'la création'}`);
+      setError(err.response?.data?.error || t(isEditing ? 'menu.updateError' : 'menu.createError'));
     }
   };
 
@@ -202,13 +204,13 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="w-[calc(100vw-1.5rem)] max-w-2xl max-h-[85vh] sm:max-h-[90vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle className="text-base sm:text-lg">{isEditing ? 'Modifier l\'article' : 'Ajouter un article'}</DialogTitle>
+          <DialogTitle className="text-base sm:text-lg">{t(isEditing ? 'menu.editItem' : 'menu.addItem')}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
           {/* Image upload section */}
           <div className="space-y-2">
-            <label className="block text-sm font-medium">Image du produit</label>
+            <label className="block text-sm font-medium">{t('menu.productImage')}</label>
             <div className="flex items-start gap-3 sm:gap-4">
               {/* Preview */}
               <div
@@ -242,7 +244,7 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
                 ) : (
                   <div className="text-center p-2 sm:p-4">
                     <Upload className="w-6 h-6 sm:w-8 sm:h-8 mx-auto text-muted-foreground mb-1 sm:mb-2" />
-                    <p className="text-[10px] sm:text-xs text-muted-foreground">Ajouter</p>
+                    <p className="text-[10px] sm:text-xs text-muted-foreground">{t('menu.addImage')}</p>
                   </div>
                 )}
               </div>
@@ -254,9 +256,9 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
                 className="hidden"
               />
               <div className="flex-1 text-[10px] sm:text-xs text-muted-foreground">
-                <p>Formats : JPG, PNG, WebP</p>
-                <p>Taille max : 5 MB</p>
-                <p className="mt-1 hidden sm:block">Conseillé : 400x400px minimum</p>
+                <p>{t('menu.imageFormats')}</p>
+                <p>{t('menu.imageMaxSize')}</p>
+                <p className="mt-1 hidden sm:block">{t('menu.imageRecommended')}</p>
               </div>
             </div>
           </div>
@@ -264,7 +266,7 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
           {/* Basic fields */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <div>
-              <label className="block text-xs sm:text-sm font-medium mb-1">Catégorie *</label>
+              <label className="block text-xs sm:text-sm font-medium mb-1">{t('menu.category')} *</label>
               <select
                 name="categoryId"
                 value={formData.categoryId}
@@ -272,7 +274,7 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
                 className="w-full h-9 sm:h-10 px-2 sm:px-3 rounded-md border border-input bg-background text-xs sm:text-sm"
                 required
               >
-                <option value="">Catégorie</option>
+                <option value="">{t('menu.selectCategory')}</option>
                 {categories.map((cat) => (
                   <option key={cat.id} value={cat.id}>{cat.name}</option>
                 ))}
@@ -280,7 +282,7 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
             </div>
 
             <div>
-              <label className="block text-xs sm:text-sm font-medium mb-1">Prix (€) *</label>
+              <label className="block text-xs sm:text-sm font-medium mb-1">{t('menu.price')} *</label>
               <Input
                 name="price"
                 type="number"
@@ -296,24 +298,24 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
           </div>
 
           <div>
-            <label className="block text-xs sm:text-sm font-medium mb-1">Nom *</label>
+            <label className="block text-xs sm:text-sm font-medium mb-1">{t('menu.name')} *</label>
             <Input
               name="name"
               value={formData.name}
               onChange={handleChange}
-              placeholder="Pizza Margherita"
+              placeholder={t('menu.namePlaceholder')}
               required
               className="h-9 sm:h-10 text-xs sm:text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs sm:text-sm font-medium mb-1">Description</label>
+            <label className="block text-xs sm:text-sm font-medium mb-1">{t('menu.description')}</label>
             <textarea
               name="description"
               value={formData.description}
               onChange={handleChange}
-              placeholder="Tomate, mozzarella, basilic frais"
+              placeholder={t('menu.descriptionPlaceholder')}
               className="w-full px-2 sm:px-3 py-2 rounded-md border border-input bg-background text-xs sm:text-sm resize-none"
               rows={2}
             />
@@ -329,7 +331,7 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
                 onChange={handleChange}
                 className="w-4 h-4 rounded border-input"
               />
-              <span className="text-xs sm:text-sm">Disponible</span>
+              <span className="text-xs sm:text-sm">{t('menu.available')}</span>
             </label>
 
             <label className="flex items-center gap-1.5 sm:gap-2 cursor-pointer touch-target">
@@ -341,7 +343,7 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
                 className="w-4 h-4 rounded border-input"
               />
               <ChefHat className="w-4 h-4 text-primary" />
-              <span className="text-xs sm:text-sm">À composer</span>
+              <span className="text-xs sm:text-sm">{t('menu.customizable')}</span>
             </label>
           </div>
 
@@ -350,12 +352,12 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
             <div className="space-y-4 p-4 rounded-xl bg-muted/30 border border-border">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <ChefHat className="w-4 h-4 text-primary" />
-                Options de composition
+                {t('menu.compositionOptions')}
               </div>
 
               {/* Ingrédients */}
               <div>
-                <label className="block text-sm font-medium mb-2">Ingrédients disponibles</label>
+                <label className="block text-sm font-medium mb-2">{t('menu.availableIngredients')}</label>
                 <div className="flex flex-wrap gap-2 mb-2">
                   {COMMON_INGREDIENTS.map((ingredient) => (
                     <button
@@ -378,7 +380,7 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
                   <Input
                     value={customIngredient}
                     onChange={(e) => setCustomIngredient(e.target.value)}
-                    placeholder="Ajouter un ingrédient..."
+                    placeholder={t('menu.addIngredient')}
                     className="flex-1 h-8 text-sm"
                     onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addCustomIngredient())}
                   />
@@ -416,7 +418,7 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
 
               {/* Sauces */}
               <div>
-                <label className="block text-sm font-medium mb-2">Sauces disponibles</label>
+                <label className="block text-sm font-medium mb-2">{t('menu.availableSauces')}</label>
                 <div className="flex flex-wrap gap-2 mb-2">
                   {COMMON_SAUCES.map((sauce) => (
                     <button
@@ -439,7 +441,7 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
                   <Input
                     value={customSauce}
                     onChange={(e) => setCustomSauce(e.target.value)}
-                    placeholder="Ajouter une sauce..."
+                    placeholder={t('menu.addSauce')}
                     className="flex-1 h-8 text-sm"
                     onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addCustomSauce())}
                   />
@@ -476,7 +478,7 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
               </div>
 
               <p className="text-xs text-muted-foreground">
-                Le chatbot proposera ces options aux clients lors de la commande de ce produit.
+                {t('menu.chatbotOptionsInfo')}
               </p>
             </div>
           )}
@@ -489,11 +491,11 @@ const AddItemModal = ({ open, onClose, categories, onSubmit, loading, editItem =
 
           <div className="flex gap-2 justify-end pt-2">
             <Button type="button" variant="outline" onClick={onClose} className="h-9 sm:h-10 text-xs sm:text-sm">
-              Annuler
+              {t('common.cancel')}
             </Button>
             <Button type="submit" disabled={loading} className="h-9 sm:h-10 text-xs sm:text-sm">
               {loading && <LoadingSpinner size="sm" className="mr-2" />}
-              {isEditing ? 'Enregistrer' : 'Ajouter'}
+              {t(isEditing ? 'common.save' : 'common.add')}
             </Button>
           </div>
         </form>

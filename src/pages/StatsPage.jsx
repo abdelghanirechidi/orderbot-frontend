@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BarChart3, Trophy, TrendingUp, Calendar, ArrowUpRight, Sparkles, Clock, Flame, Settings2 } from 'lucide-react';
 import {
   AreaChart,
@@ -24,20 +25,20 @@ import useStatsWidgetStore from '../stores/statsWidgetStore';
 import { formatPrice, capitalize } from '../utils/formatters';
 import { cn } from '../utils/cn';
 
-const periods = [
-  { value: 'today', label: "Aujourd'hui", icon: Clock },
-  { value: 'week', label: 'Cette semaine', icon: Calendar },
-  { value: 'month', label: 'Ce mois', icon: Calendar },
+const getPeriods = (t) => [
+  { value: 'today', label: t('statistics.today'), icon: Clock },
+  { value: 'week', label: t('statistics.thisWeek'), icon: Calendar },
+  { value: 'month', label: t('statistics.thisMonth'), icon: Calendar },
 ];
 
 // Medal colors for top 3 - Premium dark theme
-const medalColors = {
+const getMedalColors = (t) => ({
   1: {
     bg: 'bg-gradient-to-br from-yellow-400 via-amber-400 to-yellow-500',
     border: 'ring-1 ring-yellow-400/30',
     text: 'text-yellow-950',
     shadow: 'shadow-lg shadow-yellow-500/20',
-    label: 'Or',
+    label: t('statistics.gold'),
     glow: 'rgba(251, 191, 36, 0.2)',
   },
   2: {
@@ -45,7 +46,7 @@ const medalColors = {
     border: 'ring-1 ring-zinc-400/30',
     text: 'text-zinc-950',
     shadow: 'shadow-lg shadow-zinc-400/20',
-    label: 'Argent',
+    label: t('statistics.silver'),
     glow: 'rgba(161, 161, 170, 0.2)',
   },
   3: {
@@ -53,12 +54,12 @@ const medalColors = {
     border: 'ring-1 ring-orange-400/30',
     text: 'text-orange-950',
     shadow: 'shadow-lg shadow-orange-500/20',
-    label: 'Bronze',
+    label: t('statistics.bronze'),
     glow: 'rgba(249, 115, 22, 0.2)',
   },
-};
+});
 
-const TopItemCard = ({ item, rank }) => {
+const TopItemCard = ({ item, rank, t, medalColors }) => {
   const medal = medalColors[rank];
   const isTopThree = rank <= 3;
 
@@ -101,7 +102,7 @@ const TopItemCard = ({ item, rank }) => {
           )}
         </div>
         <p className="text-xs text-muted-foreground mt-0.5">
-          {item.quantitySold} vendu{item.quantitySold > 1 ? 's' : ''}
+          {item.quantitySold} {item.quantitySold > 1 ? t('statistics.soldPlural') : t('statistics.sold')}
         </p>
       </div>
 
@@ -150,11 +151,15 @@ const formatYAxisValue = (value) => {
 };
 
 const StatsPage = () => {
+  const { t } = useTranslation();
   const { period, setPeriod, overview, topItems, chartData, categoryData, trends, loading, error } = useStats('today');
   const theme = useThemeStore((state) => state.theme);
   const isLight = theme === 'light';
   const { widgets, getEnabledWidgets } = useStatsWidgetStore();
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+
+  const periods = getPeriods(t);
+  const medalColors = getMedalColors(t);
 
   // Get sorted and enabled widgets
   const enabledWidgets = getEnabledWidgets();
@@ -181,9 +186,9 @@ const StatsPage = () => {
   const allocationData = categoryData.length > 0 ? categoryData : [];
 
   // Build trend message
-  const trendMessage = trends?.message || 'Aucune donnee de tendance disponible pour le moment.';
+  const trendMessage = trends?.message || t('statistics.noTrendData');
   const trendHighlight = trends?.orderTrend !== undefined
-    ? `${trends.orderTrend > 0 ? 'augmente' : 'diminue'} de ${Math.abs(trends.orderTrend).toFixed(1)}%`
+    ? `${trends.orderTrend > 0 ? t('statistics.increase') : t('statistics.decrease')} ${Math.abs(trends.orderTrend).toFixed(1)}%`
     : '';
 
   // Widget rendering functions
@@ -200,13 +205,13 @@ const StatsPage = () => {
             {allocationData.length > 0 ? (
               <AllocationChart
                 data={allocationData}
-                title="Performance par catégorie"
+                title={t('statistics.categoryPerformance')}
               />
             ) : (
               <div className="flex flex-col items-center justify-center h-[200px] text-muted-foreground">
                 <BarChart3 className="w-12 h-12 mb-3 opacity-30" />
-                <p className="text-sm">Aucune donnée de catégorie</p>
-                <p className="text-xs mt-1">Les ventes par catégorie apparaîtront ici</p>
+                <p className="text-sm">{t('statistics.noCategoryData')}</p>
+                <p className="text-xs mt-1">{t('statistics.categoryDataWillAppear')}</p>
               </div>
             )}
           </div>
@@ -217,7 +222,7 @@ const StatsPage = () => {
           <div key={widgetId} className="card-premium rounded-2xl p-6 animate-in" style={{ animationDelay: delay }}>
             <div className="flex items-start justify-between mb-2">
               <div>
-                <h3 className="text-sm font-medium text-muted-foreground">Score Performance</h3>
+                <h3 className="text-sm font-medium text-muted-foreground">{t('statistics.performanceScore')}</h3>
               </div>
               <button className="w-8 h-8 rounded-full bg-muted/30 hover:bg-muted/50 flex items-center justify-center transition-colors">
                 <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
@@ -233,11 +238,11 @@ const StatsPage = () => {
             </div>
             <p className="text-center text-sm text-muted-foreground mt-2">
               {performanceScore >= 70 ? (
-                <span className="text-emerald-500 dark:text-emerald-400">Excellente performance</span>
+                <span className="text-emerald-500 dark:text-emerald-400">{t('statistics.excellentPerformance')}</span>
               ) : performanceScore >= 40 ? (
-                <span className="text-yellow-500 dark:text-yellow-400">Performance stable</span>
+                <span className="text-yellow-500 dark:text-yellow-400">{t('statistics.stablePerformance')}</span>
               ) : (
-                <span className="text-red-500 dark:text-red-400">Attention requise</span>
+                <span className="text-red-500 dark:text-red-400">{t('statistics.attentionRequired')}</span>
               )}
             </p>
           </div>
@@ -247,7 +252,7 @@ const StatsPage = () => {
         return (
           <div key={widgetId} className="card-premium rounded-2xl p-6 animate-in" style={{ animationDelay: delay }}>
             <InsightCard
-              title="Tendances du jour"
+              title={t('statistics.dailyTrends')}
               content={trendMessage}
               highlight={trendHighlight}
               sources={[
@@ -269,8 +274,8 @@ const StatsPage = () => {
                   <TrendingUp className="w-5 h-5 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-semibold">Chiffre d'affaires</h3>
-                  <p className="text-xs text-muted-foreground">Évolution sur la période</p>
+                  <h3 className="font-semibold">{t('statistics.revenue')}</h3>
+                  <p className="text-xs text-muted-foreground">{t('statistics.revenueEvolution')}</p>
                 </div>
               </div>
               <button className="w-8 h-8 rounded-full bg-muted/30 hover:bg-muted/50 flex items-center justify-center transition-colors">
@@ -282,7 +287,7 @@ const StatsPage = () => {
               <div className="h-64 flex items-center justify-center text-muted-foreground">
                 <div className="text-center">
                   <BarChart3 className="w-12 h-12 mx-auto mb-3 text-muted-foreground/30" />
-                  <p className="text-sm">Aucune donnée pour cette période</p>
+                  <p className="text-sm">{t('statistics.noDataPeriod')}</p>
                 </div>
               </div>
             ) : (
@@ -345,13 +350,13 @@ const StatsPage = () => {
                   <Trophy className="w-5 h-5 text-yellow-500 dark:text-yellow-400" />
                 </div>
                 <div>
-                  <h3 className="font-semibold">Top des ventes</h3>
-                  <p className="text-xs text-muted-foreground">Articles les plus vendus</p>
+                  <h3 className="font-semibold">{t('statistics.topSales')}</h3>
+                  <p className="text-xs text-muted-foreground">{t('statistics.bestSellingItems')}</p>
                 </div>
               </div>
               <div className="flex items-center gap-1 px-2 py-1 bg-yellow-500/10 rounded-lg">
                 <Flame className="w-3 h-3 text-yellow-500 dark:text-yellow-400" />
-                <span className="text-xs font-medium text-yellow-500 dark:text-yellow-400">Hot</span>
+                <span className="text-xs font-medium text-yellow-500 dark:text-yellow-400">{t('statistics.hot')}</span>
               </div>
             </div>
 
@@ -359,7 +364,7 @@ const StatsPage = () => {
               <div className="h-64 flex items-center justify-center text-muted-foreground">
                 <div className="text-center">
                   <Trophy className="w-12 h-12 mx-auto mb-3 text-muted-foreground/30" />
-                  <p className="text-sm">Aucune vente pour cette période</p>
+                  <p className="text-sm">{t('statistics.noSalesPeriod')}</p>
                 </div>
               </div>
             ) : (
@@ -369,6 +374,8 @@ const StatsPage = () => {
                     key={item.menuItem?.id || index}
                     item={item}
                     rank={index + 1}
+                    t={t}
+                    medalColors={medalColors}
                   />
                 ))}
               </div>
@@ -386,8 +393,8 @@ const StatsPage = () => {
                   <BarChart3 className="w-5 h-5 text-blue-500 dark:text-blue-400" />
                 </div>
                 <div>
-                  <h3 className="font-semibold">Nombre de commandes</h3>
-                  <p className="text-xs text-muted-foreground">Volume journalier</p>
+                  <h3 className="font-semibold">{t('statistics.ordersCount')}</h3>
+                  <p className="text-xs text-muted-foreground">{t('statistics.dailyVolume')}</p>
                 </div>
               </div>
             </div>
@@ -427,7 +434,7 @@ const StatsPage = () => {
                         <p className="text-xs font-medium text-muted-foreground mb-1">{label}</p>
                         <p className="text-sm">
                           <span className="font-bold text-primary">{payload[0].value}</span>
-                          <span className="text-muted-foreground ml-1">commande{payload[0].value > 1 ? 's' : ''}</span>
+                          <span className="text-muted-foreground ml-1">{payload[0].value > 1 ? t('statistics.orders') : t('statistics.order')}</span>
                         </p>
                       </div>
                     );
@@ -454,7 +461,7 @@ const StatsPage = () => {
       <div className="flex items-center justify-center py-20">
         <div className="text-center">
           <LoadingSpinner size="lg" />
-          <p className="mt-4 text-sm text-muted-foreground animate-pulse">Chargement des statistiques...</p>
+          <p className="mt-4 text-sm text-muted-foreground animate-pulse">{t('statistics.loadingStats')}</p>
         </div>
       </div>
     );
@@ -464,7 +471,7 @@ const StatsPage = () => {
     return (
       <EmptyState
         icon={BarChart3}
-        title="Erreur de chargement"
+        title={t('statistics.loadingError')}
         description={error}
       />
     );
@@ -489,7 +496,7 @@ const StatsPage = () => {
             >
               <p.icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               <span className="hidden sm:inline">{p.label}</span>
-              <span className="sm:hidden">{p.value === 'today' ? 'Jour' : p.value === 'week' ? 'Sem.' : 'Mois'}</span>
+              <span className="sm:hidden">{p.value === 'today' ? t('statistics.day') : p.value === 'week' ? t('statistics.week') : t('statistics.month')}</span>
             </button>
           ))}
         </div>
@@ -502,13 +509,13 @@ const StatsPage = () => {
             className="flex items-center gap-2 px-3 py-1.5 bg-muted/30 hover:bg-muted/50 rounded-full transition-colors"
           >
             <Settings2 className="w-4 h-4 text-muted-foreground" />
-            <span className="text-xs font-medium text-muted-foreground hidden sm:inline">Personnaliser</span>
+            <span className="text-xs font-medium text-muted-foreground hidden sm:inline">{t('statistics.customize')}</span>
           </button>
 
           {/* Live indicator */}
           <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 bg-emerald-500/10 rounded-full">
             <span className="w-2 h-2 bg-emerald-500 rounded-full pulse-live" />
-            <span className="text-[10px] sm:text-xs font-medium text-emerald-500 dark:text-emerald-400">Live</span>
+            <span className="text-[10px] sm:text-xs font-medium text-emerald-500 dark:text-emerald-400">{t('statistics.live')}</span>
           </div>
         </div>
       </div>

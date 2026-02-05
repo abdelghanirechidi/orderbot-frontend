@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   User,
   Mail,
@@ -23,6 +24,7 @@ import * as userApi from '../api/user';
 
 // Profile page component
 const ProfilePage = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { user, restaurant, logout, setUser } = useAuthStore();
   const fileInputRef = useRef(null);
@@ -72,7 +74,7 @@ const ProfilePage = () => {
 
     // Validate file size (2MB max)
     if (file.size > 2 * 1024 * 1024) {
-      setAvatarError('Image trop lourde (max 2MB)');
+      setAvatarError(t('profile.imageTooLarge'));
       return;
     }
 
@@ -85,7 +87,7 @@ const ProfilePage = () => {
       setUser({ ...user, avatarData: result.avatarData });
     } catch (error) {
       console.error('Failed to upload avatar:', error);
-      setAvatarError(error.response?.data?.error || 'Erreur lors de l\'upload');
+      setAvatarError(error.response?.data?.error || t('profile.uploadError'));
     } finally {
       setAvatarLoading(false);
       // Reset input
@@ -106,7 +108,7 @@ const ProfilePage = () => {
       setUser({ ...user, avatarData: null });
     } catch (error) {
       console.error('Failed to delete avatar:', error);
-      setAvatarError('Erreur lors de la suppression');
+      setAvatarError(t('profile.deleteError'));
     } finally {
       setAvatarLoading(false);
     }
@@ -142,7 +144,7 @@ const ProfilePage = () => {
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (error) {
       console.error('Failed to update profile:', error);
-      alert(error.response?.data?.error || 'Erreur lors de la mise à jour du profil');
+      alert(error.response?.data?.error || t('profile.updateError'));
     } finally {
       setIsSaving(false);
     }
@@ -153,12 +155,12 @@ const ProfilePage = () => {
     setPasswordError(null);
 
     if (passwordData.newPassword !== passwordData.confirmPassword) {
-      setPasswordError('Les mots de passe ne correspondent pas');
+      setPasswordError(t('profile.passwordMismatch'));
       return;
     }
 
     if (passwordData.newPassword.length < 8) {
-      setPasswordError('Le mot de passe doit contenir au moins 8 caractères');
+      setPasswordError(t('profile.passwordMinLength'));
       return;
     }
 
@@ -172,10 +174,10 @@ const ProfilePage = () => {
         confirmPassword: '',
       });
 
-      alert('Mot de passe modifié avec succès !');
+      alert(t('profile.passwordChanged'));
     } catch (error) {
       console.error('Failed to change password:', error);
-      setPasswordError(error.response?.data?.error || 'Erreur lors du changement de mot de passe');
+      setPasswordError(error.response?.data?.error || t('profile.passwordError'));
     } finally {
       setIsChangingPassword(false);
     }
@@ -275,9 +277,9 @@ const ProfilePage = () => {
                 <User className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
               </div>
               <div>
-                <CardTitle className="text-base sm:text-lg">Informations personnelles</CardTitle>
+                <CardTitle className="text-base sm:text-lg">{t('profile.personalInfo')}</CardTitle>
                 <CardDescription className="text-xs sm:text-sm mt-0.5">
-                  Modifiez vos informations de profil
+                  {t('profile.editProfile')}
                 </CardDescription>
               </div>
             </div>
@@ -286,7 +288,7 @@ const ProfilePage = () => {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">Prénom</label>
+                  <label className="block text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">{t('profile.firstName')}</label>
                   <Input
                     name="firstName"
                     value={formData.firstName}
@@ -296,7 +298,7 @@ const ProfilePage = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">Nom</label>
+                  <label className="block text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">{t('profile.lastName')}</label>
                   <Input
                     name="lastName"
                     value={formData.lastName}
@@ -310,7 +312,7 @@ const ProfilePage = () => {
               <div>
                 <label className="flex items-center gap-2 text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">
                   <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-muted-foreground" />
-                  Email
+                  {t('profile.email')}
                 </label>
                 <Input
                   name="email"
@@ -325,7 +327,7 @@ const ProfilePage = () => {
               <div>
                 <label className="flex items-center gap-2 text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">
                   <Phone className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-muted-foreground" />
-                  Téléphone
+                  {t('profile.phone')}
                 </label>
                 <Input
                   name="phone"
@@ -347,17 +349,17 @@ const ProfilePage = () => {
                 {isSaving ? (
                   <>
                     <LoadingSpinner size="sm" className="mr-2" />
-                    Enregistrement...
+                    {t('profile.saving')}
                   </>
                 ) : saveSuccess ? (
                   <>
                     <CheckCircle2 className="w-4 h-4 mr-2" />
-                    Profil mis à jour !
+                    {t('profile.profileUpdated')}
                   </>
                 ) : (
                   <>
                     <Save className="w-4 h-4 mr-2" />
-                    Enregistrer
+                    {t('profile.save')}
                   </>
                 )}
               </Button>
@@ -373,9 +375,9 @@ const ProfilePage = () => {
                 <Key className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
               </div>
               <div>
-                <CardTitle className="text-base sm:text-lg">Sécurité</CardTitle>
+                <CardTitle className="text-base sm:text-lg">{t('profile.security')}</CardTitle>
                 <CardDescription className="text-xs sm:text-sm mt-0.5">
-                  Changez votre mot de passe
+                  {t('profile.changePassword')}
                 </CardDescription>
               </div>
             </div>
@@ -383,7 +385,7 @@ const ProfilePage = () => {
           <CardContent className="px-4 sm:px-6">
             <form onSubmit={handlePasswordSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">Mot de passe actuel</label>
+                <label className="block text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">{t('profile.currentPassword')}</label>
                 <Input
                   name="currentPassword"
                   type="password"
@@ -395,7 +397,7 @@ const ProfilePage = () => {
 
               <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">Nouveau mot de passe</label>
+                  <label className="block text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">{t('profile.newPassword')}</label>
                   <Input
                     name="newPassword"
                     type="password"
@@ -405,7 +407,7 @@ const ProfilePage = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">Confirmer</label>
+                  <label className="block text-xs sm:text-sm font-medium mb-1.5 sm:mb-2">{t('profile.confirmPassword')}</label>
                   <Input
                     name="confirmPassword"
                     type="password"
@@ -431,12 +433,12 @@ const ProfilePage = () => {
                 {isChangingPassword ? (
                   <>
                     <LoadingSpinner size="sm" className="mr-2" />
-                    Modification...
+                    {t('profile.changing')}
                   </>
                 ) : (
                   <>
                     <Key className="w-4 h-4 mr-2" />
-                    Changer le mot de passe
+                    {t('profile.changePasswordBtn')}
                   </>
                 )}
               </Button>
@@ -453,7 +455,7 @@ const ProfilePage = () => {
               onClick={handleLogout}
             >
               <LogOut className="w-4 h-4 mr-2" />
-              Déconnexion
+              {t('profile.logout')}
             </Button>
           </CardContent>
         </Card>

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   ChefHat,
   X,
@@ -375,6 +376,7 @@ const OrderColumn = ({ title, columnId, orders, config, onStatusChange, updating
 
 // Main Component
 const CookModePage = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -455,7 +457,7 @@ const CookModePage = () => {
     // Find the order to get its current status
     const order = orders.find(o => o.id === orderId);
     if (!order) {
-      toast.error('Commande introuvable');
+      toast.error(t('cookMode.orderNotFound'));
       return;
     }
 
@@ -476,10 +478,10 @@ const CookModePage = () => {
       });
 
       // Show success feedback
-      toast.success(`Commande #${order.customerCode || order.orderNumber.slice(-6)} mise à jour !`);
+      toast.success(t('cookMode.orderUpdated'));
     } catch (error) {
       console.error('Failed to update order status:', error);
-      toast.error(`Erreur: ${error.response?.data?.error || error.message || 'Impossible de mettre à jour la commande'}`);
+      toast.error(error.response?.data?.error || t('cookMode.updateError'));
 
       // Revert optimistic update if it was made
       updateOrderInStore(orderId, { status: previousStatus });
@@ -582,7 +584,7 @@ const CookModePage = () => {
             </div>
             <div className="min-w-0 hidden sm:block">
               <h1 className="text-sm sm:text-base lg:text-xl font-bold text-white truncate">{restaurantName}</h1>
-              <p className="text-zinc-500 text-xs sm:text-sm hidden lg:block">Mode Cuisinier</p>
+              <p className="text-zinc-500 text-xs sm:text-sm hidden lg:block">{t('cookMode.title')}</p>
             </div>
           </div>
 
@@ -602,7 +604,7 @@ const CookModePage = () => {
                 "
               >
                 <Undo2 size={16} className="sm:w-[18px] sm:h-[18px]" />
-                <span className="hidden lg:inline">Annuler</span>
+                <span className="hidden lg:inline">{t('cookMode.undo')}</span>
                 <span className="text-xs opacity-75">#{lastAction.orderNumber}</span>
               </button>
             )}
@@ -638,7 +640,7 @@ const CookModePage = () => {
                   : 'bg-zinc-800 text-zinc-500 hover:bg-zinc-700'
                 }
               `}
-              title={soundEnabled ? 'Son activé' : 'Son désactivé'}
+              title={soundEnabled ? t('cookMode.soundEnabled') : t('cookMode.soundDisabled')}
             >
               {soundEnabled ? <Bell size={18} className="sm:w-5 sm:h-5 lg:w-6 lg:h-6" /> : <BellOff size={18} className="sm:w-5 sm:h-5 lg:w-6 lg:h-6" />}
             </button>
@@ -653,7 +655,7 @@ const CookModePage = () => {
               "
             >
               <X size={16} className="sm:w-[18px] sm:h-[18px] lg:w-5 lg:h-5" />
-              <span className="font-semibold hidden sm:inline text-sm lg:text-base">Quitter</span>
+              <span className="font-semibold hidden sm:inline text-sm lg:text-base">{t('cookMode.exit')}</span>
             </button>
           </div>
         </div>
@@ -663,9 +665,9 @@ const CookModePage = () => {
       <div className="md:hidden bg-zinc-900/80 border-b border-zinc-800 px-2 py-2 shrink-0">
         <div className="flex gap-1.5">
           {[
-            { id: 'new', label: 'Nouvelles', config: STATUS_CONFIG.NEW, count: newOrders.length },
-            { id: 'preparing', label: 'En cours', config: STATUS_CONFIG.PREPARING, count: preparingOrders.length },
-            { id: 'ready', label: 'Prêtes', config: STATUS_CONFIG.READY, count: readyOrders.length },
+            { id: 'new', label: t('cookMode.newOrders'), config: STATUS_CONFIG.NEW, count: newOrders.length },
+            { id: 'preparing', label: t('cookMode.inProgress'), config: STATUS_CONFIG.PREPARING, count: preparingOrders.length },
+            { id: 'ready', label: t('cookMode.ready'), config: STATUS_CONFIG.READY, count: readyOrders.length },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -802,21 +804,21 @@ const CookModePage = () => {
         <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 lg:gap-8">
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded-full bg-amber-500" />
-            <span className="text-zinc-400 text-sm">Nouvelles:</span>
+            <span className="text-zinc-400 text-sm">{t('cookMode.newOrders')}:</span>
             <span className="text-white font-bold">{newOrders.length}</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded-full bg-sky-500" />
-            <span className="text-zinc-400 text-sm">En cours:</span>
+            <span className="text-zinc-400 text-sm">{t('cookMode.inProgress')}:</span>
             <span className="text-white font-bold">{preparingOrders.length}</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded-full bg-emerald-500" />
-            <span className="text-zinc-400 text-sm">Prêtes:</span>
+            <span className="text-zinc-400 text-sm">{t('cookMode.ready')}:</span>
             <span className="text-white font-bold">{readyOrders.length}</span>
           </div>
           <div className="flex border-l border-zinc-700 pl-6 lg:pl-8 ml-2 lg:ml-4 items-center gap-2">
-            <span className="text-zinc-400 text-sm">Total actif:</span>
+            <span className="text-zinc-400 text-sm">{t('cookMode.totalActive')}:</span>
             <span className="text-white font-bold">
               {newOrders.length + preparingOrders.length + readyOrders.length}
             </span>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Plus, UtensilsCrossed, FolderPlus, Pencil, Trash2, Tv, ExternalLink } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -19,6 +20,7 @@ import { capitalize } from '../utils/formatters';
 import * as menuApi from '../api/menu';
 
 const MenuPage = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const {
     items,
@@ -205,7 +207,7 @@ const MenuPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 sm:mb-6">
         <div>
           <p className="text-muted-foreground text-sm">
-            {items.length} article{items.length > 1 ? 's' : ''} • {categories.length} catégorie{categories.length > 1 ? 's' : ''}
+            {items.length} {items.length > 1 ? t('common.items') : t('common.item')} • {categories.length} {categories.length > 1 ? t('menu.categories') : t('menu.category')}
           </p>
         </div>
         <div className="flex gap-1.5 sm:gap-2">
@@ -219,16 +221,16 @@ const MenuPage = () => {
           >
             <div className="absolute inset-0 bg-gradient-to-r from-orange-500/20 to-amber-500/20 opacity-0 group-hover:opacity-100 transition-opacity" />
             <Tv className="w-4 h-4 sm:mr-2 text-orange-400" />
-            <span className="relative hidden sm:inline">Affichage TV</span>
+            <span className="relative hidden sm:inline">{t('menu.tvDisplay')}</span>
             <ExternalLink className="w-3 h-3 ml-1.5 opacity-50 hidden sm:inline" />
           </Button>
           <Button variant="outline" size="sm" onClick={() => handleOpenCategoryModal()} className="sm:size-default">
             <FolderPlus className="w-4 h-4 sm:mr-2" />
-            <span className="hidden sm:inline">Catégorie</span>
+            <span className="hidden sm:inline">{t('menu.category')}</span>
           </Button>
           <Button size="sm" onClick={() => setShowAddModal(true)} disabled={categories.length === 0} className="sm:size-default">
             <Plus className="w-4 h-4 sm:mr-2" />
-            <span className="hidden sm:inline">Article</span>
+            <span className="hidden sm:inline">{t('menu.article')}</span>
           </Button>
         </div>
       </div>
@@ -237,7 +239,7 @@ const MenuPage = () => {
       {categories.length === 0 && (
         <div className="mb-6 p-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
           <p className="text-sm text-amber-800 dark:text-amber-200">
-            <strong>Aucune catégorie.</strong> Créez d'abord une catégorie (ex: Pizzas, Burgers, Boissons) pour pouvoir ajouter des articles.
+            {t('menu.noCategoryWarning')}
           </p>
         </div>
       )}
@@ -246,9 +248,9 @@ const MenuPage = () => {
       {itemsByCategory.length === 0 ? (
         <EmptyState
           icon={UtensilsCrossed}
-          title="Aucun article"
-          description="Ajoutez des articles à votre menu pour commencer à recevoir des commandes."
-          action="Ajouter un article"
+          title={t('menu.noItems')}
+          description={t('menu.addItemDescription')}
+          action={t('menu.addItem')}
           onAction={() => setShowAddModal(true)}
         />
       ) : (
@@ -262,14 +264,14 @@ const MenuPage = () => {
                   <button
                     onClick={() => handleOpenCategoryModal(category)}
                     className="p-1.5 hover:bg-muted rounded-lg touch-target"
-                    title="Modifier"
+                    title={t('common.edit')}
                   >
                     <Pencil className="w-4 h-4 text-muted-foreground" />
                   </button>
                   <button
                     onClick={() => handleDeleteCategoryClick(category)}
                     className="p-1.5 hover:bg-muted rounded-lg touch-target"
-                    title="Supprimer"
+                    title={t('common.delete')}
                   >
                     <Trash2 className="w-4 h-4 text-muted-foreground" />
                   </button>
@@ -292,7 +294,7 @@ const MenuPage = () => {
           {/* Empty categories */}
           {categories.filter((cat) => !items.some((item) => item.categoryId === cat.id)).length > 0 && (
             <div className="pt-4 border-t border-border">
-              <h3 className="text-sm font-medium text-muted-foreground mb-3">Catégories vides</h3>
+              <h3 className="text-sm font-medium text-muted-foreground mb-3">{t('menu.emptyCategories')}</h3>
               <div className="flex flex-wrap gap-2">
                 {categories.filter((cat) => !items.some((item) => item.categoryId === cat.id)).map((category) => (
                   <div
@@ -335,10 +337,10 @@ const MenuPage = () => {
         open={deleteModal.open}
         onClose={() => setDeleteModal({ open: false, itemId: null, itemName: '' })}
         onConfirm={handleDeleteConfirm}
-        title="Supprimer l'article"
-        message={`Êtes-vous sûr de vouloir supprimer "${deleteModal.itemName}" ? Cette action est irréversible.`}
-        confirmText="Supprimer"
-        cancelText="Annuler"
+        title={t('menu.deleteItem')}
+        message={t('menu.deleteItemConfirm', { name: deleteModal.itemName })}
+        confirmText={t('common.delete')}
+        cancelText={t('common.cancel')}
         variant="danger"
       />
 
@@ -347,26 +349,26 @@ const MenuPage = () => {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {editCategory ? 'Modifier la catégorie' : 'Nouvelle catégorie'}
+              {editCategory ? t('menu.editCategory') : t('menu.newCategory')}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmitCategory} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-1">Nom de la catégorie</label>
+              <label className="block text-sm font-medium mb-1">{t('menu.categoryName')}</label>
               <Input
                 value={categoryName}
                 onChange={(e) => setCategoryName(e.target.value)}
-                placeholder="Ex: Pizzas, Burgers, Boissons..."
+                placeholder={t('menu.categoryPlaceholder')}
                 autoFocus
                 required
               />
             </div>
             <div className="flex gap-2 justify-end">
               <Button type="button" variant="outline" onClick={handleCloseCategoryModal}>
-                Annuler
+                {t('common.cancel')}
               </Button>
               <Button type="submit" disabled={categorySubmitting || !categoryName.trim()}>
-                {categorySubmitting ? 'Enregistrement...' : (editCategory ? 'Modifier' : 'Créer')}
+                {categorySubmitting ? t('menu.saving') : (editCategory ? t('common.edit') : t('common.create'))}
               </Button>
             </div>
           </form>
@@ -380,18 +382,18 @@ const MenuPage = () => {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Supprimer la catégorie</DialogTitle>
+            <DialogTitle>{t('menu.deleteCategory')}</DialogTitle>
           </DialogHeader>
 
           <div className="py-4">
             <p className="text-sm text-muted-foreground mb-4">
-              Voulez-vous supprimer la catégorie <strong>"{deleteCategoryModal.categoryName}"</strong> ?
+              {t('menu.deleteCategoryConfirm', { name: deleteCategoryModal.categoryName })}
             </p>
 
             {deleteCategoryModal.itemsCount > 0 && (
               <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 mb-4">
                 <p className="text-sm text-amber-800 dark:text-amber-200">
-                  ⚠️ Cette catégorie contient <strong>{deleteCategoryModal.itemsCount} article{deleteCategoryModal.itemsCount > 1 ? 's' : ''}</strong>.
+                  ⚠️ {t('menu.categoryHasItems', { count: deleteCategoryModal.itemsCount })}
                 </p>
               </div>
             )}
@@ -406,14 +408,14 @@ const MenuPage = () => {
                   onClick={() => handleDeleteCategoryConfirm(true)}
                   className="w-full"
                 >
-                  Supprimer la catégorie et ses {deleteCategoryModal.itemsCount} article{deleteCategoryModal.itemsCount > 1 ? 's' : ''}
+                  {t('menu.deleteCategoryAndItems', { count: deleteCategoryModal.itemsCount })}
                 </Button>
                 <Button
                   variant="ghost"
                   onClick={() => setDeleteCategoryModal({ open: false, categoryId: null, categoryName: '', itemsCount: 0 })}
                   className="w-full"
                 >
-                  Annuler
+                  {t('common.cancel')}
                 </Button>
               </>
             ) : (
@@ -423,14 +425,14 @@ const MenuPage = () => {
                   onClick={() => handleDeleteCategoryConfirm(false)}
                   className="w-full"
                 >
-                  Supprimer
+                  {t('common.delete')}
                 </Button>
                 <Button
                   variant="outline"
                   onClick={() => setDeleteCategoryModal({ open: false, categoryId: null, categoryName: '', itemsCount: 0 })}
                   className="w-full"
                 >
-                  Annuler
+                  {t('common.cancel')}
                 </Button>
               </>
             )}

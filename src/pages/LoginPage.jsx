@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Mail, Lock, User, Store, Phone, ArrowRight, MessageCircle, ChefHat, TrendingUp, Check, Star, Zap, Sparkles, Crown, RefreshCw, Home } from 'lucide-react';
 import useAuthStore from '../stores/authStore';
 import * as authApi from '../api/auth';
@@ -7,34 +8,37 @@ import LanguageSelector from '../components/common/LanguageSelector';
 import { changeLanguage } from '../i18n';
 import './LoginPage.css';
 
-const PLANS = [
+const getPlans = (t) => [
   {
     code: 'BASIC',
-    name: 'Basique',
+    name: t('plans.basic'),
     price: 39,
     icon: Star,
-    description: 'Commandes manuelles',
+    description: t('login.manualOrders'),
   },
   {
     code: 'PRO',
-    name: 'Pro',
+    name: t('plans.pro'),
     price: 89,
     icon: Zap,
     popular: true,
-    description: 'WhatsApp inclus',
+    description: t('login.whatsappIncluded'),
   },
   {
     code: 'ULTRA',
-    name: 'Ultra',
+    name: t('plans.ultra'),
     price: 179,
     icon: Crown,
-    description: 'Support dédié',
+    description: t('login.dedicatedSupport'),
   },
 ];
 
 const LoginPage = () => {
+  const { t } = useTranslation();
   const { isAuthenticated, login } = useAuthStore();
   const location = useLocation();
+
+  const PLANS = getPlans(t);
 
   // Récupérer le plan présélectionné depuis la navigation
   const preselectedPlan = location.state?.selectedPlan || null;
@@ -123,16 +127,16 @@ const LoginPage = () => {
         changeLanguage(data.user.language);
       }
     } catch (err) {
-      setError(err.response?.data?.error || 'Une erreur est survenue');
+      setError(err.response?.data?.error || t('auth.errorOccurred'));
     } finally {
       setLoading(false);
     }
   };
 
   const features = [
-    { icon: MessageCircle, title: 'Commandes WhatsApp', desc: 'Recevez les commandes directement via WhatsApp' },
-    { icon: ChefHat, title: 'Gestion simplifiée', desc: 'Gérez votre menu et vos commandes facilement' },
-    { icon: TrendingUp, title: 'Statistiques', desc: 'Suivez vos performances en temps réel' },
+    { icon: MessageCircle, title: t('login.whatsappOrders'), desc: t('login.whatsappOrdersDesc') },
+    { icon: ChefHat, title: t('login.simplifiedManagement'), desc: t('login.simplifiedManagementDesc') },
+    { icon: TrendingUp, title: t('login.statistics'), desc: t('login.statisticsDesc') },
   ];
 
   return (
@@ -154,7 +158,7 @@ const LoginPage = () => {
             <span className="login-logo-text">OrderBot</span>
           </div>
           <p className="login-tagline">
-            La solution complète pour gérer les commandes de votre restaurant via WhatsApp
+            {t('login.tagline')}
           </p>
         </div>
 
@@ -178,7 +182,7 @@ const LoginPage = () => {
 
         {/* Footer */}
         <div className="login-branding-footer">
-          <p>Rejoignez des centaines de restaurants qui font confiance à OrderBot</p>
+          <p>{t('login.trustMessage')}</p>
         </div>
       </div>
 
@@ -189,7 +193,7 @@ const LoginPage = () => {
           onClick={() => window.location.href = '/'}
           className="login-home-button"
           type="button"
-          aria-label="Retour à l'accueil"
+          aria-label={t('auth.backToHome')}
         >
           <Home className="w-5 h-5" />
         </button>
@@ -211,12 +215,12 @@ const LoginPage = () => {
           {/* Header */}
           <div className="login-form-header">
             <h1 className="login-form-title">
-              {isLogin ? 'Ravi de vous revoir' : 'Créer un compte'}
+              {isLogin ? t('auth.welcomeBack') : t('auth.createAccount')}
             </h1>
             <p className="login-form-subtitle">
               {isLogin
-                ? 'Connectez-vous pour accéder à votre dashboard'
-                : 'Inscrivez votre restaurant en quelques minutes'}
+                ? t('auth.connectToDashboard')
+                : t('auth.registerInMinutes')}
             </p>
           </div>
 
@@ -227,8 +231,8 @@ const LoginPage = () => {
                 {/* Plan Selection - Optionnel */}
                 <div className="login-plan-section">
                   <label className="login-plan-label">
-                    Choisissez votre forfait
-                    <span className="login-plan-label-hint">(7 jours d'essai gratuit par défaut)</span>
+                    {t('login.choosePlan')}
+                    <span className="login-plan-label-hint">({t('login.freeTrial')})</span>
                   </label>
                   <div className="login-plans-grid">
                     {PLANS.map((plan) => {
@@ -242,7 +246,7 @@ const LoginPage = () => {
                           className={`login-plan-card ${isSelected ? 'active' : ''}`}
                         >
                           {plan.popular && (
-                            <span className="login-plan-popular">Populaire</span>
+                            <span className="login-plan-popular">{t('login.popular')}</span>
                           )}
                           <div className="login-plan-header">
                             <Icon />
@@ -250,7 +254,7 @@ const LoginPage = () => {
                           </div>
                           <p className="login-plan-price">
                             {plan.price}€
-                            <span className="login-plan-price-unit">/mois</span>
+                            <span className="login-plan-price-unit">/{t('plans.month')}</span>
                           </p>
                           <p className="login-plan-description">{plan.description}</p>
                           {isSelected && (
@@ -265,14 +269,14 @@ const LoginPage = () => {
                   {!selectedPlan && (
                     <p className="login-trial-notice">
                       <Sparkles />
-                      Essai gratuit 7 jours du plan Basique - aucune carte bancaire requise
+                      {t('login.freeTrialNotice')}
                     </p>
                   )}
                 </div>
 
                 <div className="login-input-row">
                   <div className="login-input-group">
-                    <label className="login-input-label">Prénom</label>
+                    <label className="login-input-label">{t('auth.firstName')}</label>
                     <div className="login-input-wrapper">
                       <User className="login-input-icon" />
                       <input
@@ -286,7 +290,7 @@ const LoginPage = () => {
                     </div>
                   </div>
                   <div className="login-input-group">
-                    <label className="login-input-label">Nom</label>
+                    <label className="login-input-label">{t('auth.lastName')}</label>
                     <div className="login-input-wrapper">
                       <User className="login-input-icon" />
                       <input
@@ -302,7 +306,7 @@ const LoginPage = () => {
                 </div>
 
                 <div className="login-input-group">
-                  <label className="login-input-label">Nom du restaurant *</label>
+                  <label className="login-input-label">{t('auth.restaurantName')} *</label>
                   <div className="login-input-wrapper">
                     <Store className="login-input-icon" />
                     <input
@@ -318,7 +322,7 @@ const LoginPage = () => {
                 </div>
 
                 <div className="login-input-group">
-                  <label className="login-input-label">Téléphone</label>
+                  <label className="login-input-label">{t('common.phone')}</label>
                   <div className="login-input-wrapper">
                     <Phone className="login-input-icon" />
                     <input
@@ -335,7 +339,7 @@ const LoginPage = () => {
             )}
 
             <div className="login-input-group">
-              <label className="login-input-label">Email *</label>
+              <label className="login-input-label">{t('common.email')} *</label>
               <div className="login-input-wrapper">
                 <Mail className="login-input-icon" />
                 <input
@@ -352,10 +356,10 @@ const LoginPage = () => {
 
             <div className="login-input-group">
               <div className="login-password-header">
-                <label className="login-input-label">Mot de passe *</label>
+                <label className="login-input-label">{t('auth.password')} *</label>
                 {isLogin && (
                   <a href="#" className="login-forgot-password">
-                    Mot de passe oublié ?
+                    {t('auth.forgotPassword')}
                   </a>
                 )}
               </div>
@@ -383,7 +387,7 @@ const LoginPage = () => {
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
                 />
-                <label htmlFor="rememberMe">Se souvenir de moi</label>
+                <label htmlFor="rememberMe">{t('auth.rememberMe')}</label>
               </div>
             )}
 
@@ -403,7 +407,7 @@ const LoginPage = () => {
                   <RefreshCw size={16} />
                 </div>
               )}
-              {isLogin ? 'Se connecter' : "S'inscrire"}
+              {isLogin ? t('auth.signIn') : t('auth.signUp')}
               <ArrowRight />
             </button>
           </form>
@@ -411,19 +415,19 @@ const LoginPage = () => {
           {/* Divider */}
           <div className="login-divider">
             <div className="login-divider-text">
-              <span>ou</span>
+              <span>{t('common.or')}</span>
             </div>
           </div>
 
           {/* Switch mode */}
           <p className="login-toggle">
-            {isLogin ? "Pas encore de compte ? " : "Déjà un compte ? "}
+            {isLogin ? t('auth.noAccount') + " " : t('auth.alreadyHaveAccount') + " "}
             <button
               type="button"
               onClick={() => setIsLogin(!isLogin)}
               className="login-toggle-btn"
             >
-              {isLogin ? "Créer un compte" : "Se connecter"}
+              {isLogin ? t('auth.createAccount') : t('auth.signIn')}
             </button>
           </p>
         </div>
