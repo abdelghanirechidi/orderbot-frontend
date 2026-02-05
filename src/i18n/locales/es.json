@@ -569,6 +569,138 @@
     "enableSound": "Activar sonido",
     "test": "Probar"
   },
+  "home": {
+    "header": {
+      "subtitle": "Panel Pro",
+      "backToDashboard": "Volver al panel",
+      "login": "Iniciar sesión",
+      "loginShort": "Inicio"
+    },
+    "hero": {
+      "badge": "Solución SaaS para restaurantes",
+      "title1": "Gestiona tus pedidos",
+      "title2": "vía WhatsApp",
+      "subtitle": "OrderBot permite a tus clientes pedir directamente vía WhatsApp. Recibes y gestionas todo desde un panel simple y eficaz."
+    },
+    "video": {
+      "noSupport": "Tu navegador no soporta la reproducción de vídeo.",
+      "caption": "Ver la demostración completa en 2 minutos"
+    },
+    "howItWorks": {
+      "title": "¿Cómo funciona?"
+    },
+    "steps": {
+      "step1": {
+        "title": "El cliente envía \"Menú\"",
+        "desc": "Por WhatsApp, el cliente pide el menú del restaurante."
+      },
+      "step2": {
+        "title": "Elige sus artículos",
+        "desc": "El chatbot muestra el menú y toma el pedido automáticamente."
+      },
+      "step3": {
+        "title": "Recibes el pedido",
+        "desc": "El pedido aparece instantáneamente en tu panel."
+      },
+      "step4": {
+        "title": "Gestionas el estado",
+        "desc": "Aceptar, preparar, entregar - todo en pocos clics."
+      }
+    },
+    "features": {
+      "title": "Funciones principales",
+      "whatsapp": {
+        "title": "Pedidos WhatsApp",
+        "desc": "Tus clientes piden directamente vía WhatsApp. Sin necesidad de aplicación."
+      },
+      "notifications": {
+        "title": "Notificaciones en tiempo real",
+        "desc": "Recibe cada pedido instantáneamente en tu panel."
+      },
+      "management": {
+        "title": "Gestión simplificada",
+        "desc": "Gestiona tus pedidos, menú y configuración desde una interfaz intuitiva."
+      },
+      "stats": {
+        "title": "Estadísticas detalladas",
+        "desc": "Sigue tus ventas, productos populares y rendimiento de un vistazo."
+      }
+    },
+    "pricing": {
+      "title": "Nuestros precios",
+      "subtitle": "Elige el plan adaptado a tus necesidades. Sin compromiso, cancela en cualquier momento.",
+      "popular": "Popular",
+      "perMonth": "/mes",
+      "choosePlan": "Elegir este plan"
+    },
+    "plans": {
+      "basic": {
+        "name": "Básico",
+        "desc": "Ideal para comenzar",
+        "features": {
+          "0": "Digitalización de pedidos manuales",
+          "1": "Creación y gestión del menú",
+          "2": "Panel simple",
+          "3": "Historial de pedidos",
+          "4": "Soporte por email"
+        },
+        "notIncluded": {
+          "0": "Pedidos vía WhatsApp",
+          "1": "Estadísticas avanzadas",
+          "2": "Mantenimiento prioritario"
+        }
+      },
+      "pro": {
+        "name": "Pro",
+        "desc": "El más popular",
+        "features": {
+          "0": "Todas las funciones Básicas",
+          "1": "Pedidos vía WhatsApp",
+          "2": "Chatbot personalizado",
+          "3": "Estadísticas detalladas",
+          "4": "Notificaciones en tiempo real",
+          "5": "Soporte prioritario"
+        },
+        "notIncluded": {
+          "0": "Mantenimiento dedicado",
+          "1": "Acceso en vista previa"
+        }
+      },
+      "ultra": {
+        "name": "Ultra",
+        "desc": "Para profesionales",
+        "features": {
+          "0": "Todas las funciones Pro",
+          "1": "Servicio de mantenimiento dedicado",
+          "2": "Nuevas funciones en vista previa",
+          "3": "Configuración personalizada",
+          "4": "Formación personalizada",
+          "5": "Soporte telefónico 24/7",
+          "6": "Integraciones bajo demanda"
+        }
+      }
+    },
+    "whyChoose": {
+      "title": "¿Por qué elegir OrderBot?"
+    },
+    "benefits": {
+      "setup": "Configuración en 5 minutos",
+      "timeSaving": "Ahorro de tiempo considerable",
+      "customerExp": "Experiencia de cliente mejorada",
+      "accessible": "Accesible en todos los dispositivos"
+    },
+    "cta": {
+      "title": "¿Listo para empezar?",
+      "titleAuth": "Vuelve a tu panel",
+      "subtitle": "Conéctate a tu espacio de restaurante o contáctanos para una demostración personalizada.",
+      "subtitleAuth": "Accede a tu espacio de restaurante para gestionar tus pedidos y menú.",
+      "btn": "Acceder al panel",
+      "btnAuth": "Ir al panel"
+    },
+    "footer": {
+      "copyright": "© 2026 OrderBot - Solución de pedidos WhatsApp para restaurantes"
+    }
+  },
   "errors": {
     "generic": "Ha ocurrido un error",
     "network": "Error de conexión",

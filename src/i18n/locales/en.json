@@ -545,6 +545,138 @@
     "enableSound": "Enable sound",
     "test": "Test"
   },
+  "home": {
+    "header": {
+      "subtitle": "Pro Dashboard",
+      "backToDashboard": "Back to dashboard",
+      "login": "Sign in",
+      "loginShort": "Login"
+    },
+    "hero": {
+      "badge": "SaaS solution for restaurants",
+      "title1": "Manage your orders",
+      "title2": "via WhatsApp",
+      "subtitle": "OrderBot allows your customers to order directly via WhatsApp. You receive and manage everything from a simple and effective dashboard."
+    },
+    "video": {
+      "noSupport": "Your browser does not support video playback.",
+      "caption": "Watch the complete demo in 2 minutes"
+    },
+    "howItWorks": {
+      "title": "How it works?"
+    },
+    "steps": {
+      "step1": {
+        "title": "The customer sends \"Menu\"",
+        "desc": "Via WhatsApp, the customer requests the restaurant's menu."
+      },
+      "step2": {
+        "title": "They select their items",
+        "desc": "The chatbot displays the menu and takes the order automatically."
+      },
+      "step3": {
+        "title": "You receive the order",
+        "desc": "The order appears instantly on your dashboard."
+      },
+      "step4": {
+        "title": "You manage the status",
+        "desc": "Accept, prepare, deliver - all in a few clicks."
+      }
+    },
+    "features": {
+      "title": "Main features",
+      "whatsapp": {
+        "title": "WhatsApp Orders",
+        "desc": "Your customers order directly via WhatsApp. No app needed."
+      },
+      "notifications": {
+        "title": "Real-time notifications",
+        "desc": "Receive each order instantly on your dashboard."
+      },
+      "management": {
+        "title": "Simplified management",
+        "desc": "Manage your orders, menu and settings from an intuitive interface."
+      },
+      "stats": {
+        "title": "Detailed statistics",
+        "desc": "Track your sales, popular products and performance at a glance."
+      }
+    },
+    "pricing": {
+      "title": "Our pricing",
+      "subtitle": "Choose the plan that suits your needs. No commitment, cancel anytime.",
+      "popular": "Popular",
+      "perMonth": "/month",
+      "choosePlan": "Choose this plan"
+    },
+    "plans": {
+      "basic": {
+        "name": "Basic",
+        "desc": "Perfect to get started",
+        "features": {
+          "0": "Manual order digitization",
+          "1": "Menu creation and management",
+          "2": "Simple dashboard",
+          "3": "Order history",
+          "4": "Email support"
+        },
+        "notIncluded": {
+          "0": "Orders via WhatsApp",
+          "1": "Advanced statistics",
+          "2": "Priority maintenance"
+        }
+      },
+      "pro": {
+        "name": "Pro",
+        "desc": "The most popular",
+        "features": {
+          "0": "All Basic features",
+          "1": "Orders via WhatsApp",
+          "2": "Custom chatbot",
+          "3": "Detailed statistics",
+          "4": "Real-time notifications",
+          "5": "Priority support"
+        },
+        "notIncluded": {
+          "0": "Dedicated maintenance",
+          "1": "Early access"
+        }
+      },
+      "ultra": {
+        "name": "Ultra",
+        "desc": "For professionals",
+        "features": {
+          "0": "All Pro features",
+          "1": "Dedicated maintenance service",
+          "2": "New features early access",
+          "3": "Custom configuration",
+          "4": "Personalized training",
+          "5": "Phone support 7/7",
+          "6": "On-demand integrations"
+        }
+      }
+    },
+    "whyChoose": {
+      "title": "Why choose OrderBot?"
+    },
+    "benefits": {
+      "setup": "Setup in 5 minutes",
+      "timeSaving": "Significant time savings",
+      "customerExp": "Improved customer experience",
+      "accessible": "Accessible on all devices"
+    },
+    "cta": {
+      "title": "Ready to get started?",
+      "titleAuth": "Return to your dashboard",
+      "subtitle": "Sign in to your restaurant space or contact us for a personalized demo.",
+      "subtitleAuth": "Access your restaurant space to manage your orders and menu.",
+      "btn": "Access dashboard",
+      "btnAuth": "Go to dashboard"
+    },
+    "footer": {
+      "copyright": "© 2026 OrderBot - WhatsApp order solution for restaurants"
+    }
+  },
   "errors": {
     "generic": "An error occurred",
     "network": "Connection error",

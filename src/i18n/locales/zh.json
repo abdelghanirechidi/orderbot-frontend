@@ -569,6 +569,138 @@
     "enableSound": "启用声音",
     "test": "测试"
   },
+  "home": {
+    "header": {
+      "subtitle": "仪表板专业版",
+      "backToDashboard": "返回仪表板",
+      "login": "登录",
+      "loginShort": "登录"
+    },
+    "hero": {
+      "badge": "为餐厅提供的SaaS解决方案",
+      "title1": "管理您的订单",
+      "title2": "通过WhatsApp",
+      "subtitle": "OrderBot允许您的客户直接通过WhatsApp下单。您从简单高效的仪表板接收和管理所有订单。"
+    },
+    "video": {
+      "noSupport": "您的浏览器不支持视频播放。",
+      "caption": "观看2分钟完整演示"
+    },
+    "howItWorks": {
+      "title": "工作原理"
+    },
+    "steps": {
+      "step1": {
+        "title": "客户发送「菜单」",
+        "desc": "通过WhatsApp，客户请求餐厅菜单。"
+      },
+      "step2": {
+        "title": "他选择他的商品",
+        "desc": "聊天机器人显示菜单并自动接收订单。"
+      },
+      "step3": {
+        "title": "您收到订单",
+        "desc": "订单立即出现在您的仪表板上。"
+      },
+      "step4": {
+        "title": "您管理状态",
+        "desc": "接受、准备、配送 - 一切只需点击几下。"
+      }
+    },
+    "features": {
+      "title": "主要功能",
+      "whatsapp": {
+        "title": "WhatsApp订单",
+        "desc": "您的客户直接通过WhatsApp下单。无需应用程序。"
+      },
+      "notifications": {
+        "title": "实时通知",
+        "desc": "在仪表板上即时接收每个订单。"
+      },
+      "management": {
+        "title": "简化管理",
+        "desc": "从直观界面管理您的订单、菜单和设置。"
+      },
+      "stats": {
+        "title": "详细统计",
+        "desc": "一目了然地跟踪您的销售、热销产品和业绩。"
+      }
+    },
+    "pricing": {
+      "title": "我们的价格",
+      "subtitle": "选择适合您需求的套餐。无任何承诺，随时取消。",
+      "popular": "热门",
+      "perMonth": "/月",
+      "choosePlan": "选择此套餐"
+    },
+    "plans": {
+      "basic": {
+        "name": "基础",
+        "desc": "非常适合入门",
+        "features": {
+          "0": "手动订单数字化",
+          "1": "菜单创建和管理",
+          "2": "简单仪表板",
+          "3": "订单历史",
+          "4": "电子邮件支持"
+        },
+        "notIncluded": {
+          "0": "WhatsApp订单",
+          "1": "高级统计",
+          "2": "优先维护"
+        }
+      },
+      "pro": {
+        "name": "专业",
+        "desc": "最受欢迎",
+        "features": {
+          "0": "所有基础功能",
+          "1": "WhatsApp订单",
+          "2": "自定义聊天机器人",
+          "3": "详细统计",
+          "4": "实时通知",
+          "5": "优先支持"
+        },
+        "notIncluded": {
+          "0": "专属维护",
+          "1": "抢先体验"
+        }
+      },
+      "ultra": {
+        "name": "旗舰",
+        "desc": "为专业人士设计",
+        "features": {
+          "0": "所有专业功能",
+          "1": "专属维护服务",
+          "2": "新功能抢先体验",
+          "3": "自定义配置",
+          "4": "个人培训",
+          "5": "7天24小时电话支持",
+          "6": "按需集成"
+        }
+      }
+    },
+    "whyChoose": {
+      "title": "为什么选择OrderBot？"
+    },
+    "benefits": {
+      "setup": "5分钟内完成设置",
+      "timeSaving": "节省大量时间",
+      "customerExp": "改进的客户体验",
+      "accessible": "在所有设备上可用"
+    },
+    "cta": {
+      "title": "准备好开始了吗？",
+      "titleAuth": "返回您的仪表板",
+      "subtitle": "登录到您的餐厅空间或联系我们获取个性化演示。",
+      "subtitleAuth": "访问您的餐厅空间以管理订单和菜单。",
+      "btn": "访问仪表板",
+      "btnAuth": "前往仪表板"
+    },
+    "footer": {
+      "copyright": "© 2026 OrderBot - 餐厅WhatsApp订单解决方案"
+    }
+  },
   "errors": {
     "generic": "发生错误",
     "network": "连接错误",

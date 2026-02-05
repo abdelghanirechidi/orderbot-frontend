@@ -569,6 +569,138 @@
     "orderNotFound": "Bestellung nicht gefunden",
     "updateError": "Bestellung kann nicht aktualisiert werden"
   },
+  "home": {
+    "header": {
+      "subtitle": "Dashboard Pro",
+      "backToDashboard": "Zurück zum Dashboard",
+      "login": "Anmelden",
+      "loginShort": "Anmeldung"
+    },
+    "hero": {
+      "badge": "SaaS-Lösung für Restaurants",
+      "title1": "Verwalten Sie Ihre Bestellungen",
+      "title2": "über WhatsApp",
+      "subtitle": "OrderBot ermöglicht es Ihren Kunden, direkt über WhatsApp zu bestellen. Sie erhalten und verwalten alles von einem einfachen und effizienten Dashboard aus."
+    },
+    "video": {
+      "noSupport": "Ihr Browser unterstützt die Videowiedergabe nicht.",
+      "caption": "Sehen Sie sich die vollständige Demo in 2 Minuten an"
+    },
+    "howItWorks": {
+      "title": "Wie funktioniert es?"
+    },
+    "steps": {
+      "step1": {
+        "title": "Der Kunde sendet \"Menü\"",
+        "desc": "Per WhatsApp fordert der Kunde das Menü des Restaurants an."
+      },
+      "step2": {
+        "title": "Er wählt seine Artikel",
+        "desc": "Der Chatbot zeigt das Menü an und nimmt die Bestellung automatisch auf."
+      },
+      "step3": {
+        "title": "Sie erhalten die Bestellung",
+        "desc": "Die Bestellung erscheint sofort auf Ihrem Dashboard."
+      },
+      "step4": {
+        "title": "Sie verwalten den Status",
+        "desc": "Akzeptieren, zubereiten, liefern - alles mit wenigen Klicks."
+      }
+    },
+    "features": {
+      "title": "Hauptfunktionen",
+      "whatsapp": {
+        "title": "WhatsApp-Bestellungen",
+        "desc": "Ihre Kunden bestellen direkt über WhatsApp. Keine App erforderlich."
+      },
+      "notifications": {
+        "title": "Echtzeit-Benachrichtigungen",
+        "desc": "Erhalten Sie jede Bestellung sofort auf Ihrem Dashboard."
+      },
+      "management": {
+        "title": "Vereinfachte Verwaltung",
+        "desc": "Verwalten Sie Ihre Bestellungen, Menü und Einstellungen über eine intuitive Oberfläche."
+      },
+      "stats": {
+        "title": "Detaillierte Statistiken",
+        "desc": "Verfolgen Sie Ihre Verkäufe, beliebte Produkte und Leistungen auf einen Blick."
+      }
+    },
+    "pricing": {
+      "title": "Unsere Preise",
+      "subtitle": "Wählen Sie den Plan, der Ihren Bedürfnissen entspricht. Ohne Verpflichtung, jederzeit kündbar.",
+      "popular": "Beliebt",
+      "perMonth": "/Monat",
+      "choosePlan": "Diesen Plan wählen"
+    },
+    "plans": {
+      "basic": {
+        "name": "Basis",
+        "desc": "Ideal zum Starten",
+        "features": {
+          "0": "Digitalisierung manueller Bestellungen",
+          "1": "Menüerstellung und -verwaltung",
+          "2": "Einfaches Dashboard",
+          "3": "Bestellverlauf",
+          "4": "E-Mail-Support"
+        },
+        "notIncluded": {
+          "0": "Bestellungen über WhatsApp",
+          "1": "Erweiterte Statistiken",
+          "2": "Priorisierte Wartung"
+        }
+      },
+      "pro": {
+        "name": "Pro",
+        "desc": "Am beliebtesten",
+        "features": {
+          "0": "Alle Basisfunktionen",
+          "1": "Bestellungen über WhatsApp",
+          "2": "Personalisierter Chatbot",
+          "3": "Detaillierte Statistiken",
+          "4": "Echtzeit-Benachrichtigungen",
+          "5": "Priorisierter Support"
+        },
+        "notIncluded": {
+          "0": "Dedizierte Wartung",
+          "1": "Früher Zugriff auf neue Funktionen"
+        }
+      },
+      "ultra": {
+        "name": "Ultra",
+        "desc": "Für Profis",
+        "features": {
+          "0": "Alle Pro-Funktionen",
+          "1": "Dedizierter Wartungsservice",
+          "2": "Früher Zugriff auf neue Funktionen",
+          "3": "Benutzerdefinierte Konfiguration",
+          "4": "Personalisierte Schulung",
+          "5": "7/7 telefonischer Support",
+          "6": "Maßgeschneiderte Integrationen"
+        }
+      }
+    },
+    "whyChoose": {
+      "title": "Warum OrderBot wählen?"
+    },
+    "benefits": {
+      "setup": "Installation in 5 Minuten",
+      "timeSaving": "Erhebliche Zeiteinsparungen",
+      "customerExp": "Verbessertes Kundenerlebnis",
+      "accessible": "Auf allen Geräten zugänglich"
+    },
+    "cta": {
+      "title": "Bereit zu beginnen?",
+      "titleAuth": "Zurück zu Ihrem Dashboard",
+      "subtitle": "Melden Sie sich bei Ihrem Restaurant-Account an oder kontaktieren Sie uns für eine personalisierte Demo.",
+      "subtitleAuth": "Greifen Sie auf Ihren Restaurant-Account zu, um Ihre Bestellungen und Ihr Menü zu verwalten.",
+      "btn": "Zum Dashboard",
+      "btnAuth": "Zum Dashboard"
+    },
+    "footer": {
+      "copyright": "© 2026 OrderBot - WhatsApp-Bestelllösung für Restaurants"
+    }
+  },
   "errors": {
     "generic": "Ein Fehler ist aufgetreten",
     "network": "Verbindungsfehler",
