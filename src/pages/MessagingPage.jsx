@@ -14,6 +14,12 @@ import {
   CheckCircle2,
   Archive,
   Phone,
+  PhoneIncoming,
+  PhoneOutgoing,
+  PhoneMissed,
+  PhoneOff,
+  Clock,
+  Calendar,
   Moon,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -125,21 +131,127 @@ const MessageBubble = ({ message, isFromAdmin, formatTime, getImageSrc, onImageC
 
 // Call history item component
 const CallHistoryItem = ({ message, formatTime, t }) => {
-  // Extract duration from message content
-  const durationMatch = message.content?.match(/durée:\s*(.+?)\)/);
-  const duration = durationMatch ? durationMatch[1] : t('common.loading');
+  // Parse call metadata from message content
+  const content = message.content || '';
+
+  // Extract duration (format: "Appel terminé (durée: 1m 23s)")
+  const durationMatch = content.match(/durée:\s*(\d+)m?\s*(\d+)s?/);
+  const minutes = durationMatch ? parseInt(durationMatch[1]) : 0;
+  const seconds = durationMatch ? parseInt(durationMatch[2]) : 0;
+  const duration = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+  // Determine call type and status from content
+  const isIncoming = content.includes('entrant') || message.isFromAdmin;
+  const isOutgoing = content.includes('sortant') || !message.isFromAdmin;
+  const isMissed = content.includes('manqué') || content.includes('raté');
+  const isRejected = content.includes('refusé');
+  const isConnected = content.includes('terminé') && !isMissed && !isRejected;
+
+  // Status configuration
+  const getStatusConfig = () => {
+    if (isMissed) return {
+      label: 'Manqué',
+      color: 'text-amber-600 dark:text-amber-400',
+      bg: 'bg-amber-50 dark:bg-amber-950/30',
+      border: 'border-amber-200 dark:border-amber-800',
+      icon: PhoneMissed,
+      iconColor: 'text-amber-500'
+    };
+    if (isRejected) return {
+      label: 'Refusé',
+      color: 'text-rose-600 dark:text-rose-400',
+      bg: 'bg-rose-50 dark:bg-rose-950/30',
+      border: 'border-rose-200 dark:border-rose-800',
+      icon: PhoneOff,
+      iconColor: 'text-rose-500'
+    };
+    return {
+      label: 'Connecté',
+      color: 'text-emerald-600 dark:text-emerald-400',
+      bg: 'bg-emerald-50 dark:bg-emerald-950/30',
+      border: 'border-emerald-200 dark:border-emerald-800',
+      icon: Phone,
+      iconColor: 'text-emerald-500'
+    };
+  };
+
+  const status = getStatusConfig();
+  const CallIcon = isIncoming ? PhoneIncoming : PhoneOutgoing;
+  const StatusIcon = status.icon;
 
   return (
-    <div className="flex items-center gap-3 p-3 sm:p-4 mb-2 bg-card/50 border border-border/50 rounded-xl hover:bg-card transition-colors">
-      <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-        <Phone className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
-      </div>
-      <div className="flex-1 min-w-0">
-        <h3 className="font-semibold text-sm sm:text-base text-foreground">{t('messaging.voiceCall')}</h3>
-        <p className="text-xs sm:text-sm text-muted-foreground">{t('common.time')}: {duration}</p>
-      </div>
-      <div className="text-right">
-        <p className="text-xs text-muted-foreground">{formatTime(message.createdAt)}</p>
+    <div
+      className="group relative mb-3 sm:mb-4 animate-in fade-in slide-in-from-bottom-2 duration-300"
+      style={{ '--index': Math.random() * 0.1 }}
+    >
+      {/* Animated gradient background on hover */}
+      <div className="absolute -inset-0.5 bg-gradient-to-r from-primary/20 via-purple-500/20 to-primary/20 rounded-2xl opacity-0 group-hover:opacity-100 blur transition-all duration-500 group-hover:duration-200" />
+
+      {/* Main card with bold border */}
+      <div className="relative bg-background border-3 border-border rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,0.05)] group-hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,0.15)] dark:group-hover:shadow-[6px_6px_0px_0px_rgba(255,255,255,0.08)] group-hover:translate-x-[-2px] group-hover:translate-y-[-2px] transition-all duration-200">
+
+        <div className="flex items-start gap-4">
+          {/* Call type icon with geometric shape */}
+          <div className="relative flex-shrink-0">
+            <div className={cn(
+              "w-12 h-12 sm:w-14 sm:h-14 rounded-xl border-3 flex items-center justify-center",
+              "bg-gradient-to-br transition-all duration-300",
+              isIncoming
+                ? "from-blue-500 to-cyan-500 border-blue-600 dark:border-blue-400 group-hover:from-blue-600 group-hover:to-cyan-600"
+                : "from-violet-500 to-fuchsia-500 border-violet-600 dark:border-violet-400 group-hover:from-violet-600 group-hover:to-fuchsia-600",
+              "shadow-lg group-hover:shadow-xl group-hover:scale-110"
+            )}>
+              <CallIcon className="w-6 h-6 sm:w-7 sm:h-7 text-white drop-shadow-md" />
+            </div>
+            {/* Small status indicator */}
+            <div className={cn(
+              "absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 border-background flex items-center justify-center",
+              status.bg
+            )}>
+              <StatusIcon className={cn("w-3 h-3", status.iconColor)} />
+            </div>
+          </div>
+
+          {/* Call info */}
+          <div className="flex-1 min-w-0 space-y-2">
+            {/* Header with name and status */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex-1">
+                <h3 className="font-bold text-base sm:text-lg text-foreground tracking-tight leading-tight">
+                  {isIncoming ? 'Appel entrant' : 'Appel sortant'}
+                </h3>
+                <p className="text-sm text-muted-foreground mt-0.5 font-medium">
+                  {message.isFromAdmin ? 'Support' : 'Restaurant'}
+                </p>
+              </div>
+
+              {/* Status badge with bold styling */}
+              <div className={cn(
+                "px-3 py-1 rounded-lg border-2 text-xs font-black uppercase tracking-wider",
+                status.bg,
+                status.border,
+                status.color,
+                "shadow-sm"
+              )}>
+                {status.label}
+              </div>
+            </div>
+
+            {/* Duration and time */}
+            <div className="flex items-center gap-4 text-sm">
+              {isConnected && (
+                <div className="flex items-center gap-1.5 text-foreground/80">
+                  <Clock className="w-4 h-4" />
+                  <span className="font-mono font-semibold tabular-nums">{duration}</span>
+                </div>
+              )}
+              <div className="flex items-center gap-1.5 text-muted-foreground">
+                <Calendar className="w-4 h-4" />
+                <span className="font-medium">{formatTime(message.createdAt)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -615,30 +727,58 @@ const MessagingPage = () => {
       >
         {filteredMessages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center px-6">
-            <div className="relative mb-6">
-              <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-primary/20 via-orange-400/20 to-amber-400/20 flex items-center justify-center">
-                {currentTab === 'calls' ? (
-                  <Phone className="w-10 h-10 text-primary" />
-                ) : (
-                  <Sparkles className="w-10 h-10 text-primary" />
-                )}
+            {currentTab === 'calls' ? (
+              // Neo-brutalist empty state for calls
+              <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                <div className="relative mb-8">
+                  {/* Main icon container */}
+                  <div className="relative w-32 h-32 mx-auto">
+                    <div className="absolute inset-0 bg-gradient-to-br from-violet-500 to-fuchsia-500 rounded-3xl border-4 border-foreground/20 shadow-[8px_8px_0px_0px_rgba(0,0,0,0.1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,0.05)] flex items-center justify-center">
+                      <Phone className="w-14 h-14 text-white drop-shadow-lg" />
+                    </div>
+                    {/* Decorative rings */}
+                    <div className="absolute -top-2 -right-2 w-10 h-10 rounded-full bg-emerald-500 border-3 border-background flex items-center justify-center animate-pulse">
+                      <PhoneIncoming className="w-5 h-5 text-white" />
+                    </div>
+                    <div className="absolute -bottom-2 -left-2 w-10 h-10 rounded-full bg-amber-500 border-3 border-background flex items-center justify-center animate-pulse" style={{ animationDelay: '0.5s' }}>
+                      <PhoneOutgoing className="w-5 h-5 text-white" />
+                    </div>
+                  </div>
+                </div>
+
+                <h3 className="font-black text-2xl sm:text-3xl mb-3 tracking-tight bg-gradient-to-r from-foreground via-foreground to-foreground/70 bg-clip-text text-transparent">
+                  {t('messaging.noCalls')}
+                </h3>
+                <p className="text-muted-foreground text-sm sm:text-base max-w-[320px] leading-relaxed font-medium">
+                  {t('messaging.callHistoryMessage')}
+                </p>
+
+                {/* Decorative elements */}
+                <div className="mt-8 flex items-center justify-center gap-3">
+                  <div className="w-2 h-2 rounded-full bg-violet-500 animate-bounce" />
+                  <div className="w-2 h-2 rounded-full bg-fuchsia-500 animate-bounce" style={{ animationDelay: '0.1s' }} />
+                  <div className="w-2 h-2 rounded-full bg-violet-500 animate-bounce" style={{ animationDelay: '0.2s' }} />
+                </div>
               </div>
-              <div className="absolute -bottom-2 -right-2 w-10 h-10 rounded-xl bg-card border border-border flex items-center justify-center">
-                {currentTab === 'calls' ? (
-                  <Phone className="w-5 h-5 text-muted-foreground" />
-                ) : (
-                  <MessageCircle className="w-5 h-5 text-muted-foreground" />
-                )}
+            ) : (
+              // Original empty state for messages
+              <div>
+                <div className="relative mb-6">
+                  <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-primary/20 via-orange-400/20 to-amber-400/20 flex items-center justify-center">
+                    <Sparkles className="w-10 h-10 text-primary" />
+                  </div>
+                  <div className="absolute -bottom-2 -right-2 w-10 h-10 rounded-xl bg-card border border-border flex items-center justify-center">
+                    <MessageCircle className="w-5 h-5 text-muted-foreground" />
+                  </div>
+                </div>
+                <h3 className="font-display font-semibold text-xl mb-2">
+                  {t('dashboard.welcome')}
+                </h3>
+                <p className="text-muted-foreground text-sm max-w-[280px] leading-relaxed">
+                  {t('messaging.welcomeMessage')}
+                </p>
               </div>
-            </div>
-            <h3 className="font-display font-semibold text-xl mb-2">
-              {currentTab === 'calls' ? t('messaging.noCalls') : t('dashboard.welcome')}
-            </h3>
-            <p className="text-muted-foreground text-sm max-w-[280px] leading-relaxed">
-              {currentTab === 'calls'
-                ? t('messaging.callHistoryMessage')
-                : t('messaging.welcomeMessage')}
-            </p>
+            )}
           </div>
         ) : (
           <>
