@@ -13,6 +13,7 @@ const VoiceCallModal = ({
 }) => {
   const audioRef = useRef(null);
   const [isMinimized, setIsMinimized] = useState(false);
+  const [callDuration, setCallDuration] = useState(0);
 
   // Play remote audio stream
   useEffect(() => {
@@ -26,6 +27,19 @@ const VoiceCallModal = ({
       }
     }
   }, [callState, getRemoteStream]);
+
+  // Call duration timer (persists across minimize/maximize)
+  useEffect(() => {
+    if (callState === 'connected') {
+      const interval = setInterval(() => {
+        setCallDuration(d => d + 1);
+      }, 1000);
+
+      return () => clearInterval(interval);
+    } else {
+      setCallDuration(0);
+    }
+  }, [callState]);
 
   // Show modal for active call states OR if there's an error to display
   if (callState === 'idle' && !error) return null;
@@ -82,7 +96,7 @@ const VoiceCallModal = ({
                 isRinging && 'text-blue-500',
                 isConnecting && 'text-amber-500'
               )}>
-                {isConnected ? <CallDuration /> : isRinging ? 'Appel en cours...' : 'Connexion...'}
+                {isConnected ? <CallDuration duration={callDuration} /> : isRinging ? 'Appel en cours...' : 'Connexion...'}
               </p>
             </div>
 
@@ -192,7 +206,7 @@ const VoiceCallModal = ({
               </p>
 
               {/* Call duration (only when connected) */}
-              {isConnected && <CallDuration />}
+              {isConnected && <CallDuration duration={callDuration} />}
             </div>
 
             {/* Error message - More prominent */}
@@ -272,17 +286,7 @@ const VoiceCallModal = ({
 };
 
 // Call duration timer component
-const CallDuration = () => {
-  const [duration, setDuration] = useState(0);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setDuration(d => d + 1);
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, []);
-
+const CallDuration = ({ duration }) => {
   const minutes = Math.floor(duration / 60);
   const seconds = duration % 60;
 

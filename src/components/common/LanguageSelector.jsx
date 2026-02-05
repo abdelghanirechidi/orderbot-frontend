@@ -7,7 +7,7 @@ import useAuthStore from '../../stores/authStore';
 import * as userApi from '../../api/user';
 
 const LanguageSelector = ({ className, compact = false, saveToDb = true, dropdownPosition = 'auto' }) => {
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const dropdownRef = useRef(null);
@@ -17,6 +17,7 @@ const LanguageSelector = ({ className, compact = false, saveToDb = true, dropdow
   // Trouver la langue actuelle - gérer les codes comme "fr-FR" ou "en-US"
   const currentLangCode = i18n.language?.split('-')[0] || 'fr';
   const currentLanguage = languages.find(lang => lang.code === currentLangCode) || languages[0];
+  const isRTL = currentLanguage?.rtl || false;
 
   // Fermer le dropdown quand on clique ailleurs
   useEffect(() => {
@@ -79,6 +80,7 @@ const LanguageSelector = ({ className, compact = false, saveToDb = true, dropdow
           compact ? 'p-2 justify-center' : 'px-3 py-2.5',
           isLoading && 'opacity-50 cursor-wait'
         )}
+        dir={isRTL ? 'rtl' : 'ltr'}
       >
         <Globe className="w-4 h-4 shrink-0" />
         {!compact && (
@@ -100,11 +102,12 @@ const LanguageSelector = ({ className, compact = false, saveToDb = true, dropdow
             'absolute left-0 right-0 rounded-xl border border-border bg-popover shadow-xl z-[100] overflow-hidden',
             getDropdownPosition()
           )}
-          style={{ minWidth: '160px' }}
+          style={{ minWidth: '200px' }}
+          dir={isRTL ? 'rtl' : 'ltr'}
         >
           <div className="py-1">
             <div className="px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border">
-              Choisir la langue
+              {t('settings.selectLanguage')}
             </div>
             {languages.map((lang) => {
               const isSelected = lang.code === currentLangCode;
