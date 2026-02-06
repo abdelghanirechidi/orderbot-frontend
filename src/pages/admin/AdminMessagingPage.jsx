@@ -21,9 +21,16 @@ import {
   ChevronRight,
   Plus,
   Phone,
+  PhoneIncoming,
+  PhoneOutgoing,
+  PhoneMissed,
+  PhoneOff,
+  Clock,
+  Calendar,
 } from 'lucide-react';
 import useAdminStore from '../../stores/adminStore';
 import * as adminApi from '../../api/admin';
+import * as voiceCallsApi from '../../api/voiceCalls';
 import { formatRelativeTime } from '../../utils/formatters';
 import { cn } from '../../utils/cn';
 import { getImageUrl } from '../../utils/imageUrl';
@@ -67,23 +74,117 @@ const ImageLightbox = ({ src, onClose }) => {
   );
 };
 
-// Call history item component
-const CallHistoryItem = ({ message, formatTime }) => {
-  // Extract duration from message content
-  const durationMatch = message.content?.match(/durée:\s*(.+?)\)/);
-  const duration = durationMatch ? durationMatch[1] : 'Inconnue';
+// Voice call item from DB (neo-brutalist design matching restaurant side)
+const VoiceCallItem = ({ call, formatTime }) => {
+  const isIncoming = call.initiatorType === 'restaurant';
+  const isConnected = call.status === 'ENDED';
+  const isMissed = call.status === 'MISSED';
+  const isRejected = call.status === 'REJECTED';
+
+  // Format duration
+  const minutes = Math.floor(call.duration / 60);
+  const seconds = call.duration % 60;
+  const duration = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+  // Status configuration
+  const getStatusConfig = () => {
+    if (isMissed) return {
+      label: 'Manqué',
+      color: 'text-amber-600 dark:text-amber-400',
+      bg: 'bg-amber-50 dark:bg-amber-950/30',
+      border: 'border-amber-200 dark:border-amber-800',
+      icon: PhoneMissed,
+      iconColor: 'text-amber-500'
+    };
+    if (isRejected) return {
+      label: 'Refusé',
+      color: 'text-rose-600 dark:text-rose-400',
+      bg: 'bg-rose-50 dark:bg-rose-950/30',
+      border: 'border-rose-200 dark:border-rose-800',
+      icon: PhoneOff,
+      iconColor: 'text-rose-500'
+    };
+    return {
+      label: 'Connecté',
+      color: 'text-emerald-600 dark:text-emerald-400',
+      bg: 'bg-emerald-50 dark:bg-emerald-950/30',
+      border: 'border-emerald-200 dark:border-emerald-800',
+      icon: Phone,
+      iconColor: 'text-emerald-500'
+    };
+  };
+
+  const status = getStatusConfig();
+  const CallIcon = isIncoming ? PhoneIncoming : PhoneOutgoing;
+  const StatusIcon = status.icon;
 
   return (
-    <div className="flex items-center gap-3 p-4 mb-2 bg-card/50 border border-border/50 rounded-xl hover:bg-card transition-colors">
-      <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-        <Phone className="w-6 h-6 text-white" />
-      </div>
-      <div className="flex-1 min-w-0">
-        <h3 className="font-semibold text-base text-foreground">Appel vocal</h3>
-        <p className="text-sm text-muted-foreground">Durée: {duration}</p>
-      </div>
-      <div className="text-right">
-        <p className="text-xs text-muted-foreground">{formatTime(message.createdAt)}</p>
+    <div className="group relative mb-3 sm:mb-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
+      <div className="absolute -inset-0.5 bg-gradient-to-r from-primary/20 via-purple-500/20 to-primary/20 rounded-2xl opacity-0 group-hover:opacity-100 blur transition-all duration-500 group-hover:duration-200" />
+
+      <div className="relative bg-background border-3 border-border rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,0.05)] group-hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,0.15)] dark:group-hover:shadow-[6px_6px_0px_0px_rgba(255,255,255,0.08)] group-hover:translate-x-[-2px] group-hover:translate-y-[-2px] transition-all duration-200">
+        <div className="flex items-start gap-4">
+          <div className="relative flex-shrink-0">
+            <div className={cn(
+              "w-12 h-12 sm:w-14 sm:h-14 rounded-xl border-3 flex items-center justify-center",
+              "bg-gradient-to-br transition-all duration-300",
+              isIncoming
+                ? "from-blue-500 to-cyan-500 border-blue-600 dark:border-blue-400 group-hover:from-blue-600 group-hover:to-cyan-600"
+                : "from-violet-500 to-fuchsia-500 border-violet-600 dark:border-violet-400 group-hover:from-violet-600 group-hover:to-fuchsia-600",
+              "shadow-lg group-hover:shadow-xl group-hover:scale-110"
+            )}>
+              <CallIcon className="w-6 h-6 sm:w-7 sm:h-7 text-white drop-shadow-md" />
+            </div>
+            <div className={cn(
+              "absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 border-background flex items-center justify-center",
+              status.bg
+            )}>
+              <StatusIcon className={cn("w-3 h-3", status.iconColor)} />
+            </div>
+          </div>
+
+          <div className="flex-1 min-w-0 space-y-2">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex-1">
+                <h3 className="font-bold text-base sm:text-lg text-foreground tracking-tight leading-tight">
+                  {isIncoming ? 'Appel entrant' : 'Appel sortant'}
+                </h3>
+                <p className="text-sm text-muted-foreground mt-0.5 font-medium">
+                  {call.restaurantName || 'Restaurant'}
+                </p>
+              </div>
+
+              <div className={cn(
+                "px-3 py-1 rounded-lg border-2 text-xs font-black uppercase tracking-wider",
+                status.bg,
+                status.border,
+                status.color,
+                "shadow-sm"
+              )}>
+                {status.label}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4 text-sm">
+              {isConnected && call.duration > 0 && (
+                <div className="flex items-center gap-1.5 text-foreground/80">
+                  <Clock className="w-4 h-4" />
+                  <span className="font-mono font-semibold tabular-nums">{duration}</span>
+                </div>
+              )}
+              <div className="flex items-center gap-1.5 text-muted-foreground">
+                <Calendar className="w-4 h-4" />
+                <span className="font-medium">{formatTime(call.startedAt)}</span>
+              </div>
+            </div>
+
+            {call.notes && (
+              <div className="mt-2 p-2 bg-muted/30 rounded-lg border border-border/50">
+                <p className="text-xs text-muted-foreground">{call.notes}</p>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -308,6 +409,8 @@ const AdminMessagingPage = () => {
   const [loadingRestaurants, setLoadingRestaurants] = useState(false);
   const [currentTab, setCurrentTab] = useState('messages'); // 'messages' or 'calls'
   const [socket, setSocket] = useState(null); // Socket state for voice call hook
+  const [adminVoiceCalls, setAdminVoiceCalls] = useState([]);
+  const [loadingCalls, setLoadingCalls] = useState(false);
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
   const socketRef = useRef(null);
@@ -611,6 +714,28 @@ const AdminMessagingPage = () => {
     }
   };
 
+  // Load voice calls from DB when "Appels" tab is active
+  useEffect(() => {
+    if (currentTab === 'calls' && selectedConversation) {
+      fetchAdminVoiceCalls(selectedConversation.restaurantId);
+    }
+  }, [currentTab, selectedConversation?.id]);
+
+  const fetchAdminVoiceCalls = async (restaurantId) => {
+    try {
+      setLoadingCalls(true);
+      const data = await voiceCallsApi.getAdminCallHistory({
+        restaurantId,
+        limit: 50,
+      });
+      setAdminVoiceCalls(data.calls || []);
+    } catch (err) {
+      console.error('Error fetching admin voice calls:', err);
+    } finally {
+      setLoadingCalls(false);
+    }
+  };
+
   const handleLogout = () => {
     logout();
     navigate('/admin/login');
@@ -693,10 +818,10 @@ const AdminMessagingPage = () => {
   const totalUnreadBadge = formatBadgeCount(totalUnread);
   const onlineCount = onlineRestaurants.size;
 
-  // Filter messages based on current tab
+  // Filter out call system messages from the messages tab (calls are now from DB)
   const filteredMessages = messages.filter(msg => {
     const isCallMessage = msg.senderType === 'SYSTEM' && msg.content?.includes('📞 Appel vocal');
-    return currentTab === 'calls' ? isCallMessage : !isCallMessage;
+    return !isCallMessage;
   });
 
   const groupedMessages = groupMessagesByDate(filteredMessages);
@@ -999,7 +1124,7 @@ const AdminMessagingPage = () => {
                   </button>
                 </div>
 
-                {/* Messages */}
+                {/* Messages / Calls content */}
                 <div
                   className="flex-1 overflow-y-auto px-4 py-4 scrollbar-thin"
                   style={{
@@ -1007,22 +1132,63 @@ const AdminMessagingPage = () => {
                     backgroundSize: '24px 24px',
                   }}
                 >
-                  {filteredMessages.length === 0 ? (
+                  {currentTab === 'calls' ? (
+                    // Voice calls from DB
+                    loadingCalls ? (
+                      <div className="flex flex-col items-center justify-center h-full">
+                        <Loader2 className="w-8 h-8 animate-spin text-primary mb-2" />
+                        <p className="text-muted-foreground text-sm">Chargement des appels...</p>
+                      </div>
+                    ) : adminVoiceCalls.length === 0 ? (
+                      <div className="flex flex-col items-center justify-center h-full text-center px-6">
+                        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+                          <div className="relative mb-8">
+                            <div className="relative w-32 h-32 mx-auto">
+                              <div className="absolute inset-0 bg-gradient-to-br from-violet-500 to-fuchsia-500 rounded-3xl border-4 border-foreground/20 shadow-[8px_8px_0px_0px_rgba(0,0,0,0.1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,0.05)] flex items-center justify-center">
+                                <Phone className="w-14 h-14 text-white drop-shadow-lg" />
+                              </div>
+                              <div className="absolute -top-2 -right-2 w-10 h-10 rounded-full bg-emerald-500 border-3 border-background flex items-center justify-center animate-pulse">
+                                <PhoneIncoming className="w-5 h-5 text-white" />
+                              </div>
+                              <div className="absolute -bottom-2 -left-2 w-10 h-10 rounded-full bg-amber-500 border-3 border-background flex items-center justify-center animate-pulse" style={{ animationDelay: '0.5s' }}>
+                                <PhoneOutgoing className="w-5 h-5 text-white" />
+                              </div>
+                            </div>
+                          </div>
+
+                          <h3 className="font-black text-2xl sm:text-3xl mb-3 tracking-tight bg-gradient-to-r from-foreground via-foreground to-foreground/70 bg-clip-text text-transparent">
+                            Aucun appel
+                          </h3>
+                          <p className="text-muted-foreground text-sm sm:text-base max-w-[320px] mx-auto leading-relaxed font-medium">
+                            {`Historique d'appels avec ${selectedConversation.restaurant?.name}`}
+                          </p>
+
+                          <div className="mt-8 flex items-center justify-center gap-3">
+                            <div className="w-2 h-2 rounded-full bg-violet-500 animate-bounce" />
+                            <div className="w-2 h-2 rounded-full bg-fuchsia-500 animate-bounce" style={{ animationDelay: '0.1s' }} />
+                            <div className="w-2 h-2 rounded-full bg-violet-500 animate-bounce" style={{ animationDelay: '0.2s' }} />
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        {adminVoiceCalls.map((call) => (
+                          <VoiceCallItem
+                            key={call.id}
+                            call={call}
+                            formatTime={formatTime}
+                          />
+                        ))}
+                      </>
+                    )
+                  ) : filteredMessages.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-full text-center">
                       <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
-                        {currentTab === 'calls' ? (
-                          <Phone className="w-8 h-8 text-primary" />
-                        ) : (
-                          <MessageCircle className="w-8 h-8 text-primary" />
-                        )}
+                        <MessageCircle className="w-8 h-8 text-primary" />
                       </div>
-                      <p className="text-muted-foreground font-medium">
-                        {currentTab === 'calls' ? 'Aucun appel' : 'Aucun message'}
-                      </p>
+                      <p className="text-muted-foreground font-medium">Aucun message</p>
                       <p className="text-muted-foreground/70 text-sm mt-1">
-                        {currentTab === 'calls'
-                          ? `Historique d'appels avec ${selectedConversation.restaurant?.name}`
-                          : `Commencez la conversation avec ${selectedConversation.restaurant?.name}`}
+                        {`Commencez la conversation avec ${selectedConversation.restaurant?.name}`}
                       </p>
                     </div>
                   ) : (
@@ -1035,17 +1201,6 @@ const AdminMessagingPage = () => {
                                 {formatDateSeparator(item.date)}
                               </span>
                             </div>
-                          );
-                        }
-
-                        // Use CallHistoryItem for calls tab, MessageBubble for messages tab
-                        if (currentTab === 'calls') {
-                          return (
-                            <CallHistoryItem
-                              key={item.id}
-                              message={item}
-                              formatTime={formatTime}
-                            />
                           );
                         }
 
