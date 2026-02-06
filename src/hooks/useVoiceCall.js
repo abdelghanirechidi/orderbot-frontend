@@ -6,7 +6,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
  * - Audio-only for minimal bandwidth
  * - Opus codec for best compression
  * - Echo cancellation & noise suppression enabled
- * Version: 1.1.0 - Added bidirectional calling + call history
+ * Version: 1.2.0 - Fixed audio, notes/tags, callId tracking
  */
 
 // Free STUN servers
@@ -35,6 +35,8 @@ export const useVoiceCall = (socket, user) => {
   const [isMuted, setIsMuted] = useState(false);
   const [error, setError] = useState(null);
   const [remoteUser, setRemoteUser] = useState(null);
+  const [remoteStream, setRemoteStream] = useState(null);
+  const [callId, setCallId] = useState(null);
 
   const peerConnectionRef = useRef(null);
   const localStreamRef = useRef(null);
@@ -55,10 +57,12 @@ export const useVoiceCall = (socket, user) => {
 
     remoteStreamRef.current = null;
     targetIdRef.current = null;
+    setRemoteStream(null);
     setCallState('idle');
     setIsMuted(false);
     setError(null);
     setRemoteUser(null);
+    setCallId(null);
   }, []);
 
   // Initialize peer connection
@@ -75,9 +79,11 @@ export const useVoiceCall = (socket, user) => {
         pc.addTrack(track, stream);
       });
 
-      // Handle remote stream
+      // Handle remote stream - set BOTH ref and state to trigger re-renders
       pc.ontrack = (event) => {
+        console.log('[WebRTC] Remote track received');
         remoteStreamRef.current = event.streams[0];
+        setRemoteStream(event.streams[0]);
       };
 
       // Handle ICE candidates
@@ -186,17 +192,21 @@ export const useVoiceCall = (socket, user) => {
     setCallState('idle');
   }, [socket]);
 
-  // End call
-  const endCall = useCallback(() => {
+  // End call - accepts notes and tags to save with the call
+  const endCall = useCallback((notes = null, tags = null) => {
     if (socket) {
       // If we're still ringing (waiting for answer), cancel the call
       if (callState === 'ringing' && !targetIdRef.current) {
         console.log('[Call] Cancelling outgoing call');
         socket.emit('voice_call_cancel');
       }
-      // Otherwise end normally
+      // Otherwise end normally with notes/tags
       else if (targetIdRef.current) {
-        socket.emit('voice_call_end', { targetId: targetIdRef.current });
+        socket.emit('voice_call_end', {
+          targetId: targetIdRef.current,
+          notes: notes || null,
+          tags: tags || null,
+        });
       }
     }
     cleanup();
@@ -213,7 +223,7 @@ export const useVoiceCall = (socket, user) => {
     }
   }, []);
 
-  // Get remote audio stream
+  // Get remote audio stream (kept for backward compatibility)
   const getRemoteStream = useCallback(() => remoteStreamRef.current, []);
 
   // Socket event handlers
@@ -221,9 +231,11 @@ export const useVoiceCall = (socket, user) => {
     if (!socket) return;
 
     // Call initiated successfully (confirmation from server)
-    const handleInitiated = () => {
-      console.log('[Call] Server confirmed call initiated');
-      // Already set to ringing in initiateCall, keep it
+    const handleInitiated = (data) => {
+      console.log('[Call] Server confirmed call initiated, callId:', data?.callId);
+      if (data?.callId) {
+        setCallId(data.callId);
+      }
     };
 
     // Call accepted by admin
@@ -377,6 +389,8 @@ export const useVoiceCall = (socket, user) => {
     isMuted,
     error,
     remoteUser,
+    remoteStream,
+    callId,
     initiateCall,
     acceptCall,
     rejectCall,

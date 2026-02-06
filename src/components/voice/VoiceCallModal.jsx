@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Phone, PhoneOff, Mic, MicOff, Loader2, AlertCircle, Minimize2, Maximize2,
+  Phone, PhoneOff, Mic, MicOff, Loader2, AlertCircle, Minimize2,
   MessageSquare, Tag, ExternalLink, Signal, SignalHigh, SignalLow, SignalMedium,
-  Clock, TrendingUp, Calendar, X, Save
+  Clock, TrendingUp, Calendar, Save
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import axios from 'axios';
@@ -50,9 +50,10 @@ const VoiceCallModal = ({
   isMuted,
   error,
   remoteUser,
+  remoteStream,
   onEndCall,
   onToggleMute,
-  getRemoteStream,
+  onQuickAction,
 }) => {
   const audioRef = useRef(null);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -81,23 +82,13 @@ const VoiceCallModal = ({
     );
   };
 
-  // Save notes (in real app, this would call an API)
-  const saveNotes = () => {
-    // TODO: Implement API call to save notes with conversation
-    console.log('Saving call notes:', { notes: callNotes, tags: selectedTags });
-    setNoteSaved(true);
-    setTimeout(() => setNoteSaved(false), 2000);
+  // Handle end call - pass notes and tags to be saved in DB
+  const handleEndCall = () => {
+    onEndCall(callNotes || null, selectedTags.length > 0 ? selectedTags : null);
+    setCallNotes('');
+    setSelectedTags([]);
+    setCallContext(null);
   };
-
-  // Auto-save notes on change (debounced in production)
-  useEffect(() => {
-    if (callNotes) {
-      const timer = setTimeout(() => {
-        saveNotes();
-      }, 1000);
-      return () => clearTimeout(timer);
-    }
-  }, [callNotes]);
 
   // Fetch call context (admin calling restaurant)
   useEffect(() => {
@@ -105,7 +96,7 @@ const VoiceCallModal = ({
       if (callState === 'connected' && remoteUser?.restaurantId) {
         setLoadingContext(true);
         try {
-          const token = localStorage.getItem('adminToken');
+          const token = localStorage.getItem('admin_token');
           const response = await axios.get(
             `${API_URL}/admin/restaurants/${remoteUser.restaurantId}/call-context`,
             { headers: { Authorization: `Bearer ${token}` } }
@@ -122,18 +113,16 @@ const VoiceCallModal = ({
     fetchCallContext();
   }, [callState, remoteUser?.restaurantId]);
 
-  // Play remote audio stream
+  // Play remote audio stream - depends on remoteStream STATE for proper reactivity
   useEffect(() => {
-    if (audioRef.current && callState === 'connected') {
-      const stream = getRemoteStream();
-      if (stream) {
-        audioRef.current.srcObject = stream;
-        audioRef.current.play().catch(err => {
-          console.error('[Audio] Failed to play:', err);
-        });
-      }
+    if (audioRef.current && remoteStream) {
+      console.log('[Audio] Attaching remote stream to audio element');
+      audioRef.current.srcObject = remoteStream;
+      audioRef.current.play().catch(err => {
+        console.error('[Audio] Failed to play:', err);
+      });
     }
-  }, [callState, getRemoteStream]);
+  }, [remoteStream]);
 
   // Call duration timer
   useEffect(() => {
@@ -147,18 +136,27 @@ const VoiceCallModal = ({
     }
   }, [callState]);
 
+  // Reset notes when a new call starts
+  useEffect(() => {
+    if (callState === 'ringing' || callState === 'initiating') {
+      setCallNotes('');
+      setSelectedTags([]);
+      setCallContext(null);
+      setNoteSaved(false);
+    }
+  }, [callState]);
+
   if (callState === 'idle' && !error) return null;
 
   const isConnected = callState === 'connected';
   const isRinging = callState === 'ringing' || callState === 'initiating';
   const isConnecting = callState === 'connecting';
 
-  // Minimized floating widget - Professional compact view
+  // Minimized floating widget
   if (isMinimized) {
     return (
       <div className="fixed bottom-6 right-6 z-50 animate-in slide-in-from-bottom-4 fade-in duration-300">
         <div className="bg-background border-2 border-border rounded-2xl shadow-2xl w-80 overflow-hidden">
-          {/* Thin status bar */}
           <div className={cn(
             "h-1 w-full",
             isConnected && "bg-emerald-500",
@@ -167,7 +165,6 @@ const VoiceCallModal = ({
           )} />
 
           <div className="p-4 flex items-center gap-3">
-            {/* Minimal avatar */}
             <button
               onClick={() => setIsMinimized(false)}
               className="flex-shrink-0 w-10 h-10 rounded-full bg-muted flex items-center justify-center hover:bg-muted/80 transition-colors"
@@ -175,7 +172,6 @@ const VoiceCallModal = ({
               <Phone className="w-4 h-4 text-foreground" />
             </button>
 
-            {/* Info */}
             <button
               onClick={() => setIsMinimized(false)}
               className="flex-1 min-w-0 text-left"
@@ -188,7 +184,6 @@ const VoiceCallModal = ({
               </p>
             </button>
 
-            {/* Compact controls */}
             <div className="flex items-center gap-1.5">
               {isConnected && (
                 <button
@@ -202,7 +197,7 @@ const VoiceCallModal = ({
                 </button>
               )}
               <button
-                onClick={onEndCall}
+                onClick={handleEndCall}
                 className="w-8 h-8 rounded-lg bg-red-500 text-white flex items-center justify-center hover:bg-red-600 transition-colors"
               >
                 <PhoneOff className="w-3.5 h-3.5" />
@@ -215,12 +210,12 @@ const VoiceCallModal = ({
     );
   }
 
-  // Full professional modal
+  // Full modal
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4">
       <div className="w-full max-w-2xl bg-background rounded-2xl shadow-2xl border border-border overflow-hidden animate-in zoom-in-95 fade-in duration-200">
 
-        {/* Header - Clean and minimal */}
+        {/* Header */}
         <div className="relative border-b border-border bg-muted/30 px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -244,7 +239,7 @@ const VoiceCallModal = ({
         {/* Main content area */}
         <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
 
-          {/* Contact info section */}
+          {/* Contact info */}
           <div className="flex items-center gap-4 pb-6 border-b border-border">
             <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 flex items-center justify-center text-foreground font-bold text-xl border border-border">
               {(remoteUser?.restaurantName || 'SA')[0]}
@@ -304,8 +299,8 @@ const VoiceCallModal = ({
             </div>
           )}
 
-          {/* Context info - Only show when connected */}
-          {isConnected && remoteUser?.restaurantName && (
+          {/* Context info - admin calling restaurant */}
+          {isConnected && remoteUser?.restaurantId && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {loadingContext ? (
                 <div className="col-span-1 sm:col-span-3 flex items-center justify-center py-6">
@@ -369,7 +364,7 @@ const VoiceCallModal = ({
             </div>
           )}
 
-          {/* Call notes - Only when connected */}
+          {/* Call notes */}
           {isConnected && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -407,20 +402,40 @@ const VoiceCallModal = ({
             </div>
           )}
 
-          {/* Quick actions */}
-          {isConnected && remoteUser?.restaurantName && (
+          {/* Quick actions - admin calling restaurant */}
+          {isConnected && remoteUser?.restaurantId && onQuickAction && (
             <div className="space-y-2">
               <label className="text-sm font-medium text-foreground">Actions rapides</label>
               <div className="grid grid-cols-3 gap-2">
-                <button className="flex items-center justify-center gap-2 px-3 py-2.5 bg-muted hover:bg-muted/80 border border-border rounded-lg text-xs font-medium text-foreground transition-colors">
+                <button
+                  onClick={() => onQuickAction('conversation', remoteUser)}
+                  className="flex items-center justify-center gap-2 px-3 py-2.5 bg-muted hover:bg-muted/80 border border-border rounded-lg text-xs font-medium text-foreground transition-colors"
+                >
                   <MessageSquare className="w-3.5 h-3.5" />
                   Conversation
                 </button>
-                <button className="flex items-center justify-center gap-2 px-3 py-2.5 bg-muted hover:bg-muted/80 border border-border rounded-lg text-xs font-medium text-foreground transition-colors">
+                <button
+                  onClick={() => {
+                    if (!selectedTags.includes('Urgent')) {
+                      setSelectedTags(prev => [...prev, 'Urgent']);
+                    }
+                    setNoteSaved(true);
+                    setTimeout(() => setNoteSaved(false), 2000);
+                  }}
+                  className={cn(
+                    "flex items-center justify-center gap-2 px-3 py-2.5 border rounded-lg text-xs font-medium transition-colors",
+                    selectedTags.includes('Urgent')
+                      ? "bg-red-500/10 border-red-500/30 text-red-600 dark:text-red-400"
+                      : "bg-muted hover:bg-muted/80 border-border text-foreground"
+                  )}
+                >
                   <Tag className="w-3.5 h-3.5" />
-                  Ticket urgent
+                  {selectedTags.includes('Urgent') ? 'Marqué urgent' : 'Ticket urgent'}
                 </button>
-                <button className="flex items-center justify-center gap-2 px-3 py-2.5 bg-muted hover:bg-muted/80 border border-border rounded-lg text-xs font-medium text-foreground transition-colors">
+                <button
+                  onClick={() => onQuickAction('restaurant', remoteUser)}
+                  className="flex items-center justify-center gap-2 px-3 py-2.5 bg-muted hover:bg-muted/80 border border-border rounded-lg text-xs font-medium text-foreground transition-colors"
+                >
                   <ExternalLink className="w-3.5 h-3.5" />
                   Restaurant
                 </button>
@@ -429,7 +444,7 @@ const VoiceCallModal = ({
           )}
         </div>
 
-        {/* Footer controls - Professional layout */}
+        {/* Footer controls */}
         <div className="border-t border-border bg-muted/30 px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -459,7 +474,7 @@ const VoiceCallModal = ({
             </div>
 
             <button
-              onClick={onEndCall}
+              onClick={handleEndCall}
               className="flex items-center gap-2 px-6 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-lg font-semibold text-sm transition-colors shadow-lg shadow-red-500/20"
             >
               <PhoneOff className="w-4 h-4" />
@@ -475,7 +490,7 @@ const VoiceCallModal = ({
   );
 };
 
-// Call duration component with refined typography
+// Call duration component
 const CallDuration = ({ duration }) => {
   const minutes = Math.floor(duration / 60);
   const seconds = duration % 60;

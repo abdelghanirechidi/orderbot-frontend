@@ -31,9 +31,7 @@ import useSubscriptionStore from '../stores/subscriptionStore';
 import { cn } from '../utils/cn';
 import { io } from 'socket.io-client';
 import ArchivedConversations from '../components/messaging/ArchivedConversations';
-import VoiceCallModal from '../components/voice/VoiceCallModal';
-import IncomingCallNotification from '../components/voice/IncomingCallNotification';
-import { useVoiceCall } from '../hooks/useVoiceCall';
+import { useVoiceCallContext } from '../components/providers/VoiceCallProvider';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const WS_URL = API_URL.replace('/api', '');
@@ -421,8 +419,6 @@ const MessagingPage = () => {
   const [showArchives, setShowArchives] = useState(false);
   const [archivedCount, setArchivedCount] = useState(0);
   const [currentTab, setCurrentTab] = useState('messages'); // 'messages' or 'calls'
-  const [socket, setSocket] = useState(null);
-  const [incomingCall, setIncomingCall] = useState(null);
   const [voiceCalls, setVoiceCalls] = useState([]);
   const [loadingCalls, setLoadingCalls] = useState(false);
   const messagesEndRef = useRef(null);
@@ -434,8 +430,9 @@ const MessagingPage = () => {
   const textareaRef = useRef(null);
   const conversationIdRef = useRef(null);
 
-  // Voice call hook
-  const voiceCall = useVoiceCall(socket, restaurant);
+  // Voice call from global provider
+  const voiceCallCtx = useVoiceCallContext();
+  const voiceCall = voiceCallCtx?.voiceCall;
 
   // Keep conversationIdRef in sync
   useEffect(() => {
@@ -460,8 +457,6 @@ const MessagingPage = () => {
       newSocket.emit('user_online', { restaurantId: restaurant?.id });
     });
 
-    // Make socket available to voice call hook
-    setSocket(newSocket);
     socketRef.current = newSocket;
 
     newSocket.on('disconnect', () => {
@@ -527,16 +522,7 @@ const MessagingPage = () => {
       }
     });
 
-    // Voice call: Incoming call from admin
-    newSocket.on('voice_call_incoming', (data) => {
-      console.log('[Restaurant] Incoming call from admin:', data);
-      setIncomingCall({
-        callerId: data.callerId,
-        caller: data.caller || { name: 'Support Admin', isAdmin: true },
-      });
-    });
-
-    // socketRef already set;
+    // Voice calls handled by global VoiceCallProvider
 
     const statusInterval = setInterval(() => {
       if (newSocket.connected) {
@@ -564,6 +550,19 @@ const MessagingPage = () => {
       fetchVoiceCalls();
     }
   }, [currentTab]);
+
+  // Auto-refresh call history when a call ends
+  useEffect(() => {
+    if (voiceCall?.callState === 'idle') {
+      // Small delay to let backend persist the call
+      const timer = setTimeout(() => {
+        if (currentTab === 'calls') {
+          fetchVoiceCalls();
+        }
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [voiceCall?.callState]);
 
   useEffect(() => {
     scrollToBottom();
@@ -648,21 +647,6 @@ const MessagingPage = () => {
       setError(t('common.error'));
     } finally {
       setSending(false);
-    }
-  };
-
-  // Voice call handlers
-  const handleAcceptCall = () => {
-    if (incomingCall) {
-      voiceCall.acceptCall(incomingCall.callerId, incomingCall.caller);
-      setIncomingCall(null);
-    }
-  };
-
-  const handleRejectCall = () => {
-    if (incomingCall) {
-      voiceCall.rejectCall(incomingCall.callerId);
-      setIncomingCall(null);
     }
   };
 
@@ -782,7 +766,7 @@ const MessagingPage = () => {
         </div>
 
         {/* Actions */}
-        {['ULTRA', 'PRO'].includes(plan?.code) && (
+        {['ULTRA', 'PRO'].includes(plan?.code) && voiceCall && (
           <button
             onClick={() => voiceCall.initiateCall()}
             disabled={voiceCall.callState !== 'idle'}
@@ -1145,25 +1129,7 @@ const MessagingPage = () => {
         </div>
       )}
 
-      {/* Incoming Call Notification */}
-      {incomingCall && (
-        <IncomingCallNotification
-          caller={incomingCall.caller}
-          onAccept={handleAcceptCall}
-          onReject={handleRejectCall}
-        />
-      )}
-
-      {/* Voice Call Modal */}
-      <VoiceCallModal
-        callState={voiceCall.callState}
-        isMuted={voiceCall.isMuted}
-        error={voiceCall.error}
-        remoteUser={voiceCall.remoteUser}
-        onEndCall={voiceCall.endCall}
-        onToggleMute={voiceCall.toggleMute}
-        getRemoteStream={voiceCall.getRemoteStream}
-      />
+      {/* Voice call notification and modal are handled by VoiceCallProvider (global) */}
     </div>
   );
 };

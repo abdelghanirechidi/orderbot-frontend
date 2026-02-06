@@ -3,6 +3,8 @@ import { lazy, Suspense } from 'react';
 import MainLayout from './components/layout/MainLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminProtectedRoute from './components/AdminProtectedRoute';
+import VoiceCallProvider from './components/providers/VoiceCallProvider';
+import AdminVoiceCallProvider from './components/providers/AdminVoiceCallProvider';
 import LoadingSpinner from './components/common/LoadingSpinner';
 
 // Lazy load pages
@@ -93,7 +95,7 @@ const router = createBrowserRouter([
     ),
   },
 
-  // Admin routes
+  // Admin login (public, no protection)
   {
     path: '/admin/login',
     element: (
@@ -102,55 +104,57 @@ const router = createBrowserRouter([
       </Suspense>
     ),
   },
+
+  // Admin routes (protected, with global voice call support)
   {
     path: '/admin',
     element: (
       <AdminProtectedRoute>
-        <Suspense fallback={<PageLoader />}>
-          <AdminDashboard />
-        </Suspense>
+        <AdminVoiceCallProvider />
       </AdminProtectedRoute>
     ),
-  },
-  {
-    path: '/admin/documentation',
-    element: (
-      <AdminProtectedRoute>
-        <Suspense fallback={<PageLoader />}>
-          <AdminDocumentationPage />
-        </Suspense>
-      </AdminProtectedRoute>
-    ),
-  },
-  {
-    path: '/admin/dashboard',
-    element: (
-      <AdminProtectedRoute>
-        <Suspense fallback={<PageLoader />}>
-          <AdminDashboard />
-        </Suspense>
-      </AdminProtectedRoute>
-    ),
-  },
-  {
-    path: '/admin/logs',
-    element: (
-      <AdminProtectedRoute>
-        <Suspense fallback={<PageLoader />}>
-          <AdminLogsPage />
-        </Suspense>
-      </AdminProtectedRoute>
-    ),
-  },
-  {
-    path: '/admin/messaging',
-    element: (
-      <AdminProtectedRoute>
-        <Suspense fallback={<PageLoader />}>
-          <AdminMessagingPage />
-        </Suspense>
-      </AdminProtectedRoute>
-    ),
+    children: [
+      {
+        index: true,
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <AdminDashboard />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'dashboard',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <AdminDashboard />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'documentation',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <AdminDocumentationPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'logs',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <AdminLogsPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'messaging',
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <AdminMessagingPage />
+          </Suspense>
+        ),
+      },
+    ],
   },
 
   // Menu TV Display (fullscreen, no layout)
@@ -177,12 +181,14 @@ const router = createBrowserRouter([
     ),
   },
 
-  // Restaurant dashboard routes (protected)
+  // Restaurant dashboard routes (protected, with global voice call support)
   {
     path: '/app',
     element: (
       <ProtectedRoute>
-        <MainLayout />
+        <VoiceCallProvider>
+          <MainLayout />
+        </VoiceCallProvider>
       </ProtectedRoute>
     ),
     children: [

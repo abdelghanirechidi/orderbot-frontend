@@ -35,9 +35,7 @@ import { formatRelativeTime } from '../../utils/formatters';
 import { cn } from '../../utils/cn';
 import { getImageUrl } from '../../utils/imageUrl';
 import { io } from 'socket.io-client';
-import IncomingCallNotification from '../../components/voice/IncomingCallNotification';
-import VoiceCallModal from '../../components/voice/VoiceCallModal';
-import { useVoiceCall } from '../../hooks/useVoiceCall';
+import { useAdminVoiceCallContext } from '../../components/providers/AdminVoiceCallProvider';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const WS_URL = API_URL.replace('/api', '');
@@ -408,7 +406,6 @@ const AdminMessagingPage = () => {
   const [restaurants, setRestaurants] = useState([]);
   const [loadingRestaurants, setLoadingRestaurants] = useState(false);
   const [currentTab, setCurrentTab] = useState('messages'); // 'messages' or 'calls'
-  const [socket, setSocket] = useState(null); // Socket state for voice call hook
   const [adminVoiceCalls, setAdminVoiceCalls] = useState([]);
   const [loadingCalls, setLoadingCalls] = useState(false);
   const messagesEndRef = useRef(null);
@@ -418,9 +415,9 @@ const AdminMessagingPage = () => {
   const textareaRef = useRef(null);
   const selectedConversationRef = useRef(null);
 
-  // Voice call state
-  const [incomingCall, setIncomingCall] = useState(null);
-  const voiceCall = useVoiceCall(socket, admin);
+  // Voice call from global provider
+  const voiceCallCtx = useAdminVoiceCallContext();
+  const voiceCall = voiceCallCtx?.voiceCall;
 
   // Keep ref in sync
   useEffect(() => {
@@ -454,8 +451,6 @@ const AdminMessagingPage = () => {
       newSocket.emit('admin_online');
     });
 
-    // Make socket available to voice call hook
-    setSocket(newSocket);
     socketRef.current = newSocket;
 
     newSocket.on('disconnect', () => {
@@ -540,17 +535,7 @@ const AdminMessagingPage = () => {
       }
     });
 
-    // Voice call: Incoming call from restaurant
-    newSocket.on('voice_call_incoming', (data) => {
-      console.log('[Admin] Incoming call from:', data);
-      setIncomingCall({
-        callerId: data.callerId,
-        caller: {
-          restaurantName: data.restaurantName,
-          restaurantId: data.restaurantId,
-        },
-      });
-    });
+    // Voice calls handled by global AdminVoiceCallProvider
 
     const statusInterval = setInterval(() => {
       if (newSocket.connected) {
@@ -721,6 +706,19 @@ const AdminMessagingPage = () => {
     }
   }, [currentTab, selectedConversation?.id]);
 
+  // Auto-refresh call history when a call ends
+  useEffect(() => {
+    if (voiceCall?.callState === 'idle' && selectedConversation) {
+      // Small delay to let backend persist the call
+      const timer = setTimeout(() => {
+        if (currentTab === 'calls') {
+          fetchAdminVoiceCalls(selectedConversation.restaurantId);
+        }
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [voiceCall?.callState]);
+
   const fetchAdminVoiceCalls = async (restaurantId) => {
     try {
       setLoadingCalls(true);
@@ -739,21 +737,6 @@ const AdminMessagingPage = () => {
   const handleLogout = () => {
     logout();
     navigate('/admin/login');
-  };
-
-  // Voice call handlers
-  const handleAcceptCall = () => {
-    if (incomingCall) {
-      voiceCall.acceptCall(incomingCall.callerId, incomingCall.caller);
-      setIncomingCall(null);
-    }
-  };
-
-  const handleRejectCall = () => {
-    if (incomingCall) {
-      voiceCall.rejectCall(incomingCall.callerId);
-      setIncomingCall(null);
-    }
   };
 
   const formatTime = (dateStr) => {
@@ -1051,10 +1034,9 @@ const AdminMessagingPage = () => {
                   {/* Actions */}
                   <div className="flex items-center gap-2">
                     {/* Voice call button - only if restaurant has PRO or ULTRA subscription */}
-                    {['ULTRA', 'PRO'].includes(selectedConversation.restaurant?.subscription?.plan?.code) && (
+                    {['ULTRA', 'PRO'].includes(selectedConversation.restaurant?.subscription?.plan?.code) && voiceCall && (
                       <button
                         onClick={() => {
-                          // Initiate call to this specific restaurant
                           voiceCall.initiateCall(selectedConversation.restaurant.id, selectedConversation.restaurant.name);
                         }}
                         disabled={voiceCall.callState !== 'idle'}
@@ -1455,25 +1437,7 @@ const AdminMessagingPage = () => {
       {/* Image lightbox */}
       <ImageLightbox src={lightboxImage} onClose={() => setLightboxImage(null)} />
 
-      {/* Incoming Call Notification */}
-      {incomingCall && (
-        <IncomingCallNotification
-          caller={incomingCall.caller}
-          onAccept={handleAcceptCall}
-          onReject={handleRejectCall}
-        />
-      )}
-
-      {/* Voice Call Modal */}
-      <VoiceCallModal
-        callState={voiceCall.callState}
-        isMuted={voiceCall.isMuted}
-        error={voiceCall.error}
-        remoteUser={voiceCall.remoteUser}
-        onEndCall={voiceCall.endCall}
-        onToggleMute={voiceCall.toggleMute}
-        getRemoteStream={voiceCall.getRemoteStream}
-      />
+      {/* Voice call notification and modal are handled by AdminVoiceCallProvider (global) */}
     </div>
   );
 };
