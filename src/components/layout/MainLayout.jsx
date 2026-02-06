@@ -14,7 +14,7 @@ const MainLayout = () => {
   const pageTitles = {
     '/app/dashboard': t('nav.orders'),
     '/app/menu': t('nav.menu'),
-    '/app/stats': t('nav.stats'),
+    '/app/stats': t('nav.statistics'),
     '/app/settings': t('nav.settings'),
     '/app/profile': 'Mon Profil',
     '/app/messaging': 'Messagerie',
