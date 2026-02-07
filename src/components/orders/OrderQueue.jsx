@@ -10,7 +10,6 @@ import {
   useDroppable,
   useDraggable,
 } from '@dnd-kit/core';
-import { CSS } from '@dnd-kit/utilities';
 import { cn } from '../../utils/cn';
 import { formatPrice } from '../../utils/formatters';
 import toast from 'react-hot-toast';
@@ -114,15 +113,15 @@ const OrderQueueItem = ({ order, onClick, isActivelyDragged }) => {
     return (Date.now() - new Date(order.createdAt).getTime()) / 60000;
   }, [order.createdAt]);
 
-  const { attributes, listeners, setNodeRef, transform } = useDraggable({
+  const { attributes, listeners, setNodeRef } = useDraggable({
     id: order.id,
     data: { orderId: order.id, status: order.status },
   });
 
+  // Do NOT apply transform — DragOverlay handles the floating visual
   const style = {
-    transform: CSS.Translate.toString(transform),
     opacity: isActivelyDragged ? 0.4 : 1,
-    transition: transform ? undefined : 'opacity 200ms',
+    transition: 'opacity 200ms',
   };
 
   // Couleur de bordure basée sur le temps (sans mention "urgent")
@@ -142,17 +141,18 @@ const OrderQueueItem = ({ order, onClick, isActivelyDragged }) => {
       ref={setNodeRef}
       style={style}
       {...attributes}
+      {...listeners}
       onClick={() => onClick?.(order)}
       className={cn(
         'w-full text-left p-2 sm:p-3 rounded-lg border-l-4 transition-shadow',
         'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700',
-        'hover:shadow-md',
+        'hover:shadow-md cursor-grab active:cursor-grabbing touch-none',
         getBorderColor(),
       )}
     >
       {/* Ligne 1: Code client + Timer */}
       <div className="flex items-center gap-1 sm:gap-2 mb-1">
-        <div {...listeners} className="cursor-grab active:cursor-grabbing touch-none">
+        <div>
           <GripVertical className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400 flex-shrink-0" />
         </div>
         {order.customerCode ? (

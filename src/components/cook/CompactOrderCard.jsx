@@ -1,6 +1,5 @@
 import { useState, memo } from 'react';
 import { useDraggable } from '@dnd-kit/core';
-import { CSS } from '@dnd-kit/utilities';
 import {
   ChevronDown,
   ChevronUp,
@@ -61,15 +60,16 @@ const CompactOrderCard = memo(({ order, onStatusChange, isUpdating, isActivelyDr
   const DeliveryIcon = deliveryConfig.icon;
   const action = STATUS_ACTIONS[order.status];
 
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+  const { attributes, listeners, setNodeRef } = useDraggable({
     id: order.id,
     data: { orderId: order.id, status: order.status },
   });
 
+  // Do NOT apply transform here — DragOverlay handles the floating visual.
+  // Applying transform to the original element causes it to stretch/extend.
   const style = {
-    transform: CSS.Translate.toString(transform),
     opacity: isActivelyDragged ? 0.3 : 1,
-    transition: transform ? undefined : 'opacity 150ms',
+    transition: 'opacity 150ms',
   };
 
   const orderNumber = order.customerCode
