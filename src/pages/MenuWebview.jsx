@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { getImageUrl } from '../utils/imageUrl';
@@ -11,43 +11,27 @@ export default function MenuWebview() {
   const params = useParams();
   const [searchParams] = useSearchParams();
 
-  // Parse phone and restaurantId from multiple possible URL formats:
-  // Format 1: /menu/{restaurantId}/webview?phone=xxx (CTA fallback)
-  // Format 2: /menu/%7B%7B1%7D%7D/webview{phone}_{restaurantId} (WhatsApp broken template)
-  // Format 3: /menu/webview/{phone}_{restaurantId} (future correct template)
-  // Format 4: /menu/{phone}_{restaurantId} (simple fallback)
+  // Parse phone and restaurantId from multiple possible URL formats
   let phone = searchParams.get('phone');
   let restaurantId = null;
   let combinedParam = null;
 
   if (params.combinedParam) {
-    // Format 3: /menu/webview/:combinedParam
     combinedParam = params.combinedParam;
   } else if (params.suffix) {
-    // Format 2: /menu/:_placeholder/:suffix
-    // suffix = "webview33749493584_992afb05-..." → strip "webview" prefix
     const suffix = params.suffix;
-    if (suffix.startsWith('webview')) {
-      combinedParam = suffix.substring(7); // Remove "webview" prefix
-    } else {
-      combinedParam = suffix;
-    }
+    combinedParam = suffix.startsWith('webview') ? suffix.substring(7) : suffix;
   } else if (params.restaurantId) {
-    // Format 1 or 4
     combinedParam = params.restaurantId;
   }
 
-  // Parse combinedParam: "phone_restaurantId" format
   if (combinedParam && combinedParam.includes('_')) {
     const separatorIndex = combinedParam.indexOf('_');
     phone = phone || combinedParam.substring(0, separatorIndex);
     restaurantId = combinedParam.substring(separatorIndex + 1);
   } else if (combinedParam) {
-    // No underscore - treat as restaurantId directly
     restaurantId = combinedParam;
   }
-
-  console.log('🔗 MenuWebview params:', { rawParams: params, phone, restaurantId, combinedParam });
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -69,18 +53,24 @@ export default function MenuWebview() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState(null);
   const categoryRefs = useRef({});
+  const categoryNavRef = useRef(null);
+  const activeCategoryChipRef = useRef(null);
+  const scrollContainerRef = useRef(null);
 
   // Composition modal
   const [composeItem, setComposeItem] = useState(null);
   const [selectedIngredients, setSelectedIngredients] = useState([]);
   const [selectedSauces, setSelectedSauces] = useState([]);
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // ── Setup & Cleanup ──────────────────────────────────────────────
   useEffect(() => {
     const metaTags = [
       { name: 'viewport', content: 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no' },
       { name: 'mobile-web-app-capable', content: 'yes' },
       { name: 'apple-mobile-web-app-capable', content: 'yes' },
-      { name: 'theme-color', content: '#0a0a0a' },
+      { name: 'theme-color', content: '#FAFAF7' },
     ];
 
     metaTags.forEach(({ name, content }) => {
@@ -93,12 +83,9 @@ export default function MenuWebview() {
       meta.content = content;
     });
 
-    // Fallback for browsers without :has() support (older Android WebView)
     document.documentElement.classList.add('menu-webview-active');
     document.body.classList.add('menu-webview-active');
 
-    // Override #root styles — CSS handles most via .menu-webview-active,
-    // but inline styles are needed as a belt-and-suspenders fix for Android
     const rootEl = document.getElementById('root');
     if (rootEl) {
       rootEl.style.maxWidth = '100%';
@@ -125,6 +112,41 @@ export default function MenuWebview() {
     };
   }, [restaurantId]);
 
+  // ── Intersection Observer for auto-highlighting active category ───
+  useEffect(() => {
+    if (!menuData?.categories?.length) return;
+
+    const observerOptions = {
+      root: scrollContainerRef.current,
+      rootMargin: '-30% 0px -60% 0px',
+      threshold: 0,
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          setActiveCategory(entry.target.dataset.categoryId);
+        }
+      });
+    }, observerOptions);
+
+    Object.values(categoryRefs.current).forEach((el) => {
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, [menuData]);
+
+  // ── Auto-scroll category nav to keep active chip visible ──────────
+  useEffect(() => {
+    if (!activeCategory || !categoryNavRef.current) return;
+    const chip = categoryNavRef.current.querySelector(`[data-cat-id="${activeCategory}"]`);
+    if (chip) {
+      chip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }, [activeCategory]);
+
+  // ── Data Loading ──────────────────────────────────────────────────
   const loadMenu = async () => {
     try {
       setLoading(true);
@@ -134,7 +156,6 @@ export default function MenuWebview() {
         setActiveCategory(response.data.categories[0].id);
       }
 
-      // Set default order type based on restaurant settings
       const restaurant = response.data.restaurant;
       if (restaurant.enablePickup !== false) {
         setOrderType('PICKUP');
@@ -151,60 +172,46 @@ export default function MenuWebview() {
     }
   };
 
-  // Cart functions
-  const addToCart = (item, customization = null) => {
-    const cartKey = customization
-      ? `${item.id}-${JSON.stringify(customization)}`
-      : item.id;
+  // ── Cart Functions ────────────────────────────────────────────────
+  const addToCart = useCallback((item, customization = null) => {
+    setCart(prev => {
+      const existingIndex = prev.findIndex(c => {
+        if (customization) {
+          return c.id === item.id && JSON.stringify(c.customization) === JSON.stringify(customization);
+        }
+        return c.id === item.id && !c.customization;
+      });
 
-    const existingIndex = cart.findIndex(c => {
-      if (customization) {
-        return c.id === item.id && JSON.stringify(c.customization) === JSON.stringify(customization);
+      if (existingIndex >= 0) {
+        const newCart = [...prev];
+        newCart[existingIndex] = { ...newCart[existingIndex], quantity: newCart[existingIndex].quantity + 1 };
+        return newCart;
       }
-      return c.id === item.id && !c.customization;
+
+      const cartKey = customization
+        ? `${item.id}-${JSON.stringify(customization)}`
+        : item.id;
+
+      return [...prev, { ...item, quantity: 1, customization, cartKey }];
     });
+  }, []);
 
-    if (existingIndex >= 0) {
-      const newCart = [...cart];
-      newCart[existingIndex].quantity += 1;
-      setCart(newCart);
-    } else {
-      setCart([...cart, {
-        ...item,
-        quantity: 1,
-        customization,
-        cartKey
-      }]);
-    }
-  };
-
-  const updateQuantity = (cartKey, newQuantity) => {
+  const updateQuantity = useCallback((cartKey, newQuantity) => {
     if (newQuantity === 0) {
-      setCart(cart.filter(c => c.cartKey !== cartKey));
+      setCart(prev => prev.filter(c => c.cartKey !== cartKey));
     } else {
-      setCart(cart.map(c =>
+      setCart(prev => prev.map(c =>
         c.cartKey === cartKey ? { ...c, quantity: newQuantity } : c
       ));
     }
-  };
+  }, []);
 
-  const getSubtotal = () => {
-    return cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  };
+  const getSubtotal = () => cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const getDeliveryFee = () => orderType === 'DELIVERY' ? (menuData?.restaurant?.deliveryFee || 0) : 0;
+  const getTotalPrice = () => getSubtotal() + getDeliveryFee();
+  const getTotalItems = () => cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  const getDeliveryFee = () => {
-    return orderType === 'DELIVERY' ? (menuData?.restaurant?.deliveryFee || 0) : 0;
-  };
-
-  const getTotalPrice = () => {
-    return getSubtotal() + getDeliveryFee();
-  };
-
-  const getTotalItems = () => {
-    return cart.reduce((sum, item) => sum + item.quantity, 0);
-  };
-
-  // Handle composable item click
+  // ── Item Composition ──────────────────────────────────────────────
   const handleItemClick = (item) => {
     if (item.isComposable && (item.ingredients?.length > 0 || item.sauces?.length > 0)) {
       setComposeItem(item);
@@ -215,22 +222,14 @@ export default function MenuWebview() {
     }
   };
 
-  // Add composed item to cart
   const addComposedToCart = () => {
     if (!composeItem) return;
-
-    const customization = {
-      ingredients: selectedIngredients,
-      sauces: selectedSauces
-    };
-
-    addToCart(composeItem, customization);
+    addToCart(composeItem, { ingredients: selectedIngredients, sauces: selectedSauces });
     setComposeItem(null);
     setSelectedIngredients([]);
     setSelectedSauces([]);
   };
 
-  // Toggle ingredient/sauce selection
   const toggleIngredient = (ing) => {
     setSelectedIngredients(prev =>
       prev.includes(ing) ? prev.filter(i => i !== ing) : [...prev, ing]
@@ -243,7 +242,7 @@ export default function MenuWebview() {
     );
   };
 
-  // Category navigation
+  // ── Category Nav Click ────────────────────────────────────────────
   const scrollToCategory = (categoryId) => {
     setActiveCategory(categoryId);
     const element = categoryRefs.current[categoryId];
@@ -252,7 +251,7 @@ export default function MenuWebview() {
     }
   };
 
-  // Filter items by search
+  // ── Search Filtering ──────────────────────────────────────────────
   const getFilteredCategories = () => {
     if (!menuData?.categories) return [];
     if (!searchQuery.trim()) return menuData.categories;
@@ -269,22 +268,11 @@ export default function MenuWebview() {
       .filter(cat => cat.items.length > 0);
   };
 
-  // Create order
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
+  // ── Create Order ──────────────────────────────────────────────────
   const createOrder = async () => {
     if (isSubmitting) return;
-
-    if (cart.length === 0) {
-      alert('Votre panier est vide');
-      return;
-    }
-
-    if (!customerName.trim()) {
-      alert('Veuillez entrer votre prénom');
-      return;
-    }
-
+    if (cart.length === 0) { alert('Votre panier est vide'); return; }
+    if (!customerName.trim()) { alert('Veuillez entrer votre prénom'); return; }
     if (orderType === 'DELIVERY' && !deliveryAddress.trim()) {
       alert('Veuillez entrer votre adresse de livraison');
       return;
@@ -294,7 +282,7 @@ export default function MenuWebview() {
 
     try {
       const orderPayload = {
-        phone: phone,
+        phone,
         cart: cart.map(item => ({
           id: item.id,
           name: item.name,
@@ -305,8 +293,8 @@ export default function MenuWebview() {
         customerName: customerName || 'Client Web',
         deliveryType: orderType,
         deliveryAddress: orderType === 'DELIVERY' ? deliveryAddress : '',
-        paymentMethod: paymentMethod,
-        notes: notes
+        paymentMethod,
+        notes
       };
 
       const response = await axios.post(`${BASE_URL}/menu/${restaurantId}/order`, orderPayload);
@@ -325,10 +313,9 @@ export default function MenuWebview() {
     }
   };
 
-  // Download receipt
+  // ── Download Receipt ──────────────────────────────────────────────
   const downloadReceipt = () => {
     if (!orderData) return;
-
     const { order, cart: orderCart, restaurant } = orderData;
 
     let receipt = `
@@ -360,12 +347,10 @@ ARTICLES:
       receipt += `\n  ${item.quantity}x ${item.name}`;
       receipt += `\n     ${(item.total).toFixed(2)}€`;
       if (item.customization) {
-        if (item.customization.ingredients?.length > 0) {
+        if (item.customization.ingredients?.length > 0)
           receipt += `\n     Ingrédients: ${item.customization.ingredients.join(', ')}`;
-        }
-        if (item.customization.sauces?.length > 0) {
+        if (item.customization.sauces?.length > 0)
           receipt += `\n     Sauces: ${item.customization.sauces.join(', ')}`;
-        }
       }
     });
 
@@ -375,15 +360,13 @@ ARTICLES:
 
 Sous-total: ${order.subtotal.toFixed(2)}€`;
 
-    if (order.deliveryFee > 0) {
-      receipt += `\nLivraison: ${order.deliveryFee.toFixed(2)}€`;
-    }
+    if (order.deliveryFee > 0) receipt += `\nLivraison: ${order.deliveryFee.toFixed(2)}€`;
 
     receipt += `
 TOTAL: ${order.total.toFixed(2)}€
 
 Paiement: ${paymentMethod === 'CASH' ? 'Espèces' : 'Carte bancaire'}
-Type: ${orderType === 'DELIVERY' ? 'Livraison' : 'À emporter'}
+Type: ${orderType === 'DELIVERY' ? 'Livraison' : orderType === 'DINE_IN' ? 'Sur place' : 'À emporter'}
 
 Temps estimé: ~${order.estimatedTime} minutes
 
@@ -403,7 +386,7 @@ Merci pour votre commande!
     URL.revokeObjectURL(url);
   };
 
-  // Loading state
+  // ── Loading State ─────────────────────────────────────────────────
   if (loading) {
     return (
       <div className="webview-loader">
@@ -413,7 +396,7 @@ Merci pour votre commande!
     );
   }
 
-  // Error state
+  // ── Error State ───────────────────────────────────────────────────
   if (error) {
     return (
       <div className="webview-error">
@@ -429,7 +412,7 @@ Merci pour votre commande!
   const { restaurant, categories } = menuData;
   const filteredCategories = getFilteredCategories();
 
-  // Success screen
+  // ── Success Screen ────────────────────────────────────────────────
   if (orderSuccess && orderData) {
     const { order } = orderData;
     return (
@@ -461,8 +444,8 @@ Merci pour votre commande!
             <span>{order.total.toFixed(2)}€</span>
           </div>
           <div className="detail-chip">
-            <span className="icon">{orderType === 'DELIVERY' ? '🚚' : '🏃'}</span>
-            <span>{orderType === 'DELIVERY' ? 'Livraison' : 'À emporter'}</span>
+            <span className="icon">{orderType === 'DELIVERY' ? '🚚' : orderType === 'DINE_IN' ? '🍽️' : '🏃'}</span>
+            <span>{orderType === 'DELIVERY' ? 'Livraison' : orderType === 'DINE_IN' ? 'Sur place' : 'À emporter'}</span>
           </div>
           <div className="detail-chip">
             <span className="icon">⏱️</span>
@@ -478,8 +461,9 @@ Merci pour votre commande!
     );
   }
 
+  // ── Main Menu View ────────────────────────────────────────────────
   return (
-    <div className="menu-webview">
+    <div className="menu-webview" ref={scrollContainerRef}>
       {/* Header */}
       <header className="webview-header">
         <div className="header-content">
@@ -496,11 +480,12 @@ Merci pour votre commande!
       </header>
 
       {/* Categories Navigation */}
-      <nav className="categories-nav">
+      <nav className="categories-nav" ref={categoryNavRef}>
         <div className="categories-list">
           {categories.map((category) => (
             <button
               key={category.id}
+              data-cat-id={category.id}
               onClick={() => scrollToCategory(category.id)}
               className={`category-chip ${activeCategory === category.id ? 'active' : ''}`}
             >
@@ -524,7 +509,7 @@ Merci pour votre commande!
         </div>
       </div>
 
-      {/* Menu Layout — desktop: side-by-side with cart sidebar */}
+      {/* Menu Layout */}
       <div className="menu-layout">
         {/* Menu Content */}
         <div className="menu-content">
@@ -538,6 +523,7 @@ Merci pour votre commande!
               <section
                 key={category.id}
                 className="category-section"
+                data-category-id={category.id}
                 ref={el => categoryRefs.current[category.id] = el}
               >
                 <div className="category-header">
@@ -621,7 +607,7 @@ Merci pour votre commande!
           )}
         </div>
 
-        {/* Desktop Cart Sidebar — always visible on PC */}
+        {/* Desktop Cart Sidebar */}
         <aside className="cart-sidebar">
           <div className="sidebar-header">
             <h2>Votre panier</h2>
@@ -704,7 +690,7 @@ Merci pour votre commande!
         </aside>
       </div>
 
-      {/* Floating Cart Button */}
+      {/* Floating Cart Button (mobile) */}
       {cart.length > 0 && !showCart && !showCheckout && (
         <button onClick={() => setShowCart(true)} className="floating-cart-button">
           <div className="cart-button-content">
@@ -774,10 +760,7 @@ Merci pour votre commande!
             </div>
 
             <div className="modal-footer">
-              <button
-                onClick={addComposedToCart}
-                className="add-to-cart-button"
-              >
+              <button onClick={addComposedToCart} className="add-to-cart-button">
                 Ajouter au panier - {composeItem.price.toFixed(2)}€
               </button>
             </div>
@@ -785,7 +768,7 @@ Merci pour votre commande!
         </div>
       )}
 
-      {/* Cart Modal */}
+      {/* Cart Modal (mobile) */}
       {showCart && (
         <div className="modal-overlay" onClick={() => setShowCart(false)}>
           <div className="modal-content cart-modal" onClick={(e) => e.stopPropagation()}>
@@ -895,7 +878,7 @@ Merci pour votre commande!
                   value={customerName}
                   required
                   onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="Ex: Jean Dupont"
+                  placeholder="Ex: Jean"
                   className="checkout-input"
                 />
               </div>
