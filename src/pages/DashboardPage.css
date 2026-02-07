@@ -41,17 +41,15 @@
 }
 
 /* Light Mode Variables - Warm crème brûlée tones */
-@media (prefers-color-scheme: light) {
-  :root {
-    --dashboard-bg: #ebddc8;
-    --dashboard-card: rgba(254, 250, 240, 0.98);
-    --dashboard-border: rgba(140, 110, 60, 0.18);
-    --dashboard-text: #1a1408;
-    --dashboard-text-muted: #6b5d4a;
+.light {
+  --dashboard-bg: #ebddc8;
+  --dashboard-card: rgba(254, 250, 240, 0.98);
+  --dashboard-border: rgba(140, 110, 60, 0.18);
+  --dashboard-text: #1a1408;
+  --dashboard-text-muted: #6b5d4a;
 
-    --dashboard-shadow: 0 8px 32px rgba(120, 90, 40, 0.1);
-    --dashboard-shadow-lg: 0 12px 48px rgba(120, 90, 40, 0.14);
-  }
+  --dashboard-shadow: 0 8px 32px rgba(120, 90, 40, 0.1);
+  --dashboard-shadow-lg: 0 12px 48px rgba(120, 90, 40, 0.14);
 }
 
 /* ============================================
@@ -93,11 +91,9 @@
   gap: 1.5rem;
 }
 
-@media (prefers-color-scheme: light) {
-  .command-bar__container {
-    background: linear-gradient(135deg, rgba(255, 253, 248, 0.95) 0%, rgba(250, 244, 234, 0.95) 100%);
-    border: 1px solid rgba(180, 155, 110, 0.15);
-  }
+.light .command-bar__container {
+  background: linear-gradient(135deg, rgba(255, 253, 248, 0.95) 0%, rgba(250, 244, 234, 0.95) 100%);
+  border: 1px solid rgba(180, 155, 110, 0.15);
 }
 
 .command-bar__divider {
@@ -137,18 +133,16 @@
   animation: fadeInUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
-@media (prefers-color-scheme: light) {
-  .status-card {
-    background: rgba(255, 253, 248, 0.95);
-    border-color: rgba(180, 155, 110, 0.16);
-    box-shadow: 0 2px 8px rgba(120, 90, 40, 0.07);
-  }
+.light .status-card {
+  background: rgba(255, 253, 248, 0.95);
+  border-color: rgba(180, 155, 110, 0.16);
+  box-shadow: 0 2px 8px rgba(120, 90, 40, 0.07);
+}
 
-  .status-card:hover {
-    background: rgba(255, 253, 248, 1);
-    border-color: rgba(180, 155, 110, 0.25);
-    box-shadow: 0 4px 12px rgba(120, 90, 40, 0.1);
-  }
+.light .status-card:hover {
+  background: rgba(255, 253, 248, 1);
+  border-color: rgba(180, 155, 110, 0.25);
+  box-shadow: 0 4px 12px rgba(120, 90, 40, 0.1);
 }
 
 .status-card:nth-child(1) { animation-delay: 0s; }
@@ -346,20 +340,18 @@
   -webkit-backdrop-filter: blur(12px);
 }
 
-@media (prefers-color-scheme: light) {
-  .refresh-button,
-  .cook-mode-button {
-    background: rgba(255, 253, 248, 0.95);
-    border-color: rgba(180, 155, 110, 0.16);
-    box-shadow: 0 2px 8px rgba(120, 90, 40, 0.07);
-  }
+.light .refresh-button,
+.light .cook-mode-button {
+  background: rgba(255, 253, 248, 0.95);
+  border-color: rgba(180, 155, 110, 0.16);
+  box-shadow: 0 2px 8px rgba(120, 90, 40, 0.07);
+}
 
-  .refresh-button:hover:not(:disabled),
-  .cook-mode-button:hover {
-    background: rgba(255, 253, 248, 1);
-    border-color: rgba(180, 155, 110, 0.25);
-    box-shadow: 0 4px 12px rgba(120, 90, 40, 0.1);
-  }
+.light .refresh-button:hover:not(:disabled),
+.light .cook-mode-button:hover {
+  background: rgba(255, 253, 248, 1);
+  border-color: rgba(180, 155, 110, 0.25);
+  box-shadow: 0 4px 12px rgba(120, 90, 40, 0.1);
 }
 
 .refresh-button:hover:not(:disabled) {
