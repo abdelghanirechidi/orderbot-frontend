@@ -7,7 +7,8 @@ import {
   MouseSensor,
   PointerSensor,
   TouchSensor,
-  closestCorners,
+  pointerWithin,
+  rectIntersection,
   useSensor,
   useSensors,
   useDroppable,
@@ -379,7 +380,12 @@ const CookModePage = () => {
 
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCorners}
+        collisionDetection={(args) => {
+          // Use pointer position first (most intuitive for kanban), fallback to rect intersection
+          const pointerCollisions = pointerWithin(args);
+          if (pointerCollisions.length > 0) return pointerCollisions;
+          return rectIntersection(args);
+        }}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
