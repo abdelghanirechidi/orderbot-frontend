@@ -4,10 +4,9 @@ import { useTranslation } from 'react-i18next';
 import {
   DndContext,
   DragOverlay,
-  MouseSensor,
   PointerSensor,
   TouchSensor,
-  pointerWithin,
+  closestCenter,
   rectIntersection,
   useSensor,
   useSensors,
@@ -113,17 +112,14 @@ const CookModePage = () => {
 
   const { orders, setOrders, addOrder, updateOrderStatus: updateOrderInStore } = useOrdersStore();
 
-  // @dnd-kit sensors: mouse (desktop) + pointer + touch
-  const mouseSensor = useSensor(MouseSensor, {
-    activationConstraint: { distance: 5 },
-  });
+  // @dnd-kit sensors: PointerSensor handles mouse+pen on desktop, TouchSensor for mobile
   const pointerSensor = useSensor(PointerSensor, {
-    activationConstraint: { distance: 5 },
+    activationConstraint: { distance: 8 },
   });
   const touchSensor = useSensor(TouchSensor, {
-    activationConstraint: { delay: 250, tolerance: 5 },
+    activationConstraint: { delay: 200, tolerance: 5 },
   });
-  const sensors = useSensors(mouseSensor, pointerSensor, touchSensor);
+  const sensors = useSensors(pointerSensor, touchSensor);
 
   // Clock update — every 30s is enough (cards have their own urgency calc)
   useEffect(() => {
@@ -362,7 +358,8 @@ const CookModePage = () => {
     <div className="fixed inset-0 bg-zinc-950 text-white overflow-hidden flex flex-col">
       {/* Toast Notifications */}
       <Toaster
-        position="top-center"
+        position="bottom-center"
+        containerStyle={{ bottom: lastAction ? '5rem' : '1.5rem' }}
         toastOptions={{
           duration: 2500,
           style: {
@@ -371,7 +368,6 @@ const CookModePage = () => {
             border: '1px solid #27272a',
             fontSize: '13px',
             fontWeight: 600,
-            marginTop: '4rem',
           },
           success: { iconTheme: { primary: '#10b981', secondary: '#fff' } },
           error: { iconTheme: { primary: '#ef4444', secondary: '#fff' } },
@@ -381,9 +377,15 @@ const CookModePage = () => {
       <DndContext
         sensors={sensors}
         collisionDetection={(args) => {
-          // Use pointer position first (most intuitive for kanban), fallback to rect intersection
-          const pointerCollisions = pointerWithin(args);
-          if (pointerCollisions.length > 0) return pointerCollisions;
+          // Use closestCenter anchored to actual pointer position (not the original card rect)
+          // This ensures the target column is detected even across gaps between columns
+          if (args.pointerCoordinates) {
+            const { x, y } = args.pointerCoordinates;
+            return closestCenter({
+              ...args,
+              collisionRect: { left: x, top: y, right: x + 1, bottom: y + 1, width: 1, height: 1 },
+            });
+          }
           return rectIntersection(args);
         }}
         onDragStart={handleDragStart}
