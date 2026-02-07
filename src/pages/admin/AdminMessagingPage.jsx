@@ -469,6 +469,7 @@ const AdminMessagingPage = ({ embedded = false }) => {
       console.log('Admin socket connected');
       setIsConnected(true);
       newSocket.emit('join_admin_room');
+      newSocket.emit('get_online_restaurants');
       newSocket.emit('admin_online');
     });
 

@@ -29,6 +29,7 @@ const AdminVoiceCallProvider = () => {
   const [incomingCall, setIncomingCall] = useState(null);
   const [activeCallInfo, setActiveCallInfo] = useState(null); // Track ongoing call claimed by another admin
   const [connectedAdmins, setConnectedAdmins] = useState([]);
+  const [onlineRestaurants, setOnlineRestaurants] = useState([]); // { id, name }
   const socketRef = useRef(null);
 
   const voiceCall = useVoiceCall(socket, admin);
@@ -57,11 +58,26 @@ const AdminVoiceCallProvider = () => {
     newSocket.on('disconnect', () => {
       console.log('[AdminVoiceCallProvider] Socket disconnected');
       setConnectedAdmins([]);
+      setOnlineRestaurants([]);
     });
 
     // Track connected admins
     newSocket.on('connected_admins_update', (admins) => {
       setConnectedAdmins(admins || []);
+    });
+
+    // Track online restaurants
+    newSocket.on('online_restaurants_list', (data) => {
+      setOnlineRestaurants(data.restaurants || []);
+    });
+    newSocket.on('restaurant_online', (data) => {
+      setOnlineRestaurants(prev => {
+        if (prev.some(r => r.id === data.restaurantId)) return prev;
+        return [...prev, { id: data.restaurantId, name: data.restaurantName }];
+      });
+    });
+    newSocket.on('restaurant_offline', (data) => {
+      setOnlineRestaurants(prev => prev.filter(r => r.id !== data.restaurantId));
     });
 
     // Incoming call from restaurant
@@ -146,6 +162,7 @@ const AdminVoiceCallProvider = () => {
     incomingCall,
     activeCallInfo,
     connectedAdmins,
+    onlineRestaurants,
     handleJoinOngoingCall,
   };
 
@@ -209,6 +226,7 @@ const AdminVoiceCallProvider = () => {
         isMuted={groupCall.isMuted}
         error={groupCall.error}
         connectedAdmins={connectedAdmins}
+        onlineRestaurants={onlineRestaurants}
         onLeave={groupCall.leaveGroupCall}
         onToggleMute={groupCall.toggleMute}
         onInvite={groupCall.inviteToGroupCall}
