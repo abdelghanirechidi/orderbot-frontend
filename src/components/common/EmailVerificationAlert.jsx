@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Mail, X, Send, Check, Loader2, AlertTriangle } from 'lucide-react';
 import { Button } from '../ui/button';
@@ -17,6 +17,25 @@ const EmailVerificationAlert = () => {
   const [isDismissed, setIsDismissed] = useState(() => {
     return sessionStorage.getItem(dismissKey) === 'true';
   });
+
+  // Check server for current emailVerified status on mount
+  // This handles the case where email was verified externally (e.g. admin marked in DB)
+  useEffect(() => {
+    if (!user || user.emailVerified) return;
+
+    const checkVerification = async () => {
+      try {
+        const profile = await userApi.getProfile();
+        if (profile?.user?.emailVerified && updateUser) {
+          updateUser({ emailVerified: true });
+        }
+      } catch {
+        // Silently ignore - non-critical check
+      }
+    };
+
+    checkVerification();
+  }, [user?.id]);
 
   const [isExpanded, setIsExpanded] = useState(false);
   const [isSending, setIsSending] = useState(false);

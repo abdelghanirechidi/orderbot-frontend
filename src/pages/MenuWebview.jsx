@@ -93,7 +93,24 @@ export default function MenuWebview() {
       meta.content = content;
     });
 
+    // Override #root styles from App.css for webview pages
+    const rootEl = document.getElementById('root');
+    if (rootEl) {
+      rootEl.style.maxWidth = '100%';
+      rootEl.style.padding = '0';
+      rootEl.style.textAlign = 'left';
+    }
+
     loadMenu();
+
+    return () => {
+      // Restore default #root styles on unmount
+      if (rootEl) {
+        rootEl.style.maxWidth = '';
+        rootEl.style.padding = '';
+        rootEl.style.textAlign = '';
+      }
+    };
   }, [restaurantId]);
 
   const loadMenu = async () => {
