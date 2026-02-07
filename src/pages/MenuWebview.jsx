@@ -402,7 +402,7 @@ Merci pour votre commande!
   if (error) {
     return (
       <div className="webview-error">
-        <div className="error-icon">😞</div>
+        <div className="error-icon">!</div>
         <h2>Oups !</h2>
         <p>{error}</p>
       </div>
@@ -420,7 +420,11 @@ Merci pour votre commande!
     return (
       <div className="order-success-screen">
         <div className="success-animation">
-          <div className="success-checkmark">✓</div>
+          <div className="success-checkmark">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </div>
         </div>
         <h1>Commande confirmée !</h1>
 
@@ -442,21 +446,35 @@ Merci pour votre commande!
 
         <div className="success-details">
           <div className="detail-chip">
-            <span className="icon">💰</span>
+            <span className="detail-chip-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </span>
             <span>{order.total.toFixed(2)}€</span>
           </div>
           <div className="detail-chip">
-            <span className="icon">{orderType === 'DELIVERY' ? '🚚' : orderType === 'DINE_IN' ? '🍽️' : '🏃'}</span>
+            <span className="detail-chip-icon">
+              {orderType === 'DELIVERY' ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+              ) : orderType === 'DINE_IN' ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg>
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              )}
+            </span>
             <span>{orderType === 'DELIVERY' ? 'Livraison' : orderType === 'DINE_IN' ? 'Sur place' : 'À emporter'}</span>
           </div>
           <div className="detail-chip">
-            <span className="icon">⏱️</span>
+            <span className="detail-chip-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </span>
             <span>~{order.estimatedTime} min</span>
           </div>
         </div>
 
         <button onClick={downloadReceipt} className="download-receipt-btn">
-          <span className="download-icon">📥</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
           Télécharger le reçu
         </button>
       </div>
@@ -469,19 +487,45 @@ Merci pour votre commande!
       {/* Header */}
       <header className="webview-header">
         <div className="header-content">
-          {restaurant.logoUrl && (
+          {restaurant.logoUrl ? (
             <img src={getImageUrl(restaurant.logoUrl)} alt={restaurant.name} className="restaurant-logo" />
+          ) : (
+            <div className="restaurant-logo-placeholder">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg>
+            </div>
           )}
           <div className="restaurant-info">
             <h1 className="restaurant-name">{restaurant.name}</h1>
             {restaurant.address && (
-              <p className="restaurant-address">{restaurant.address}</p>
+              <p className="restaurant-address">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                {restaurant.address}
+              </p>
             )}
           </div>
         </div>
       </header>
 
-      {/* Categories Navigation */}
+      {/* Search Bar — scrolls away as you browse */}
+      <div className="search-container">
+        <div className="search-bar">
+          <svg className="search-icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Rechercher un produit..."
+            className="search-input"
+          />
+          {searchQuery && (
+            <button className="search-clear" onClick={() => setSearchQuery('')}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Categories Navigation — sticks below header */}
       <nav className="categories-nav" ref={categoryNavRef}>
         <div className="categories-list">
           {categories.map((category) => (
@@ -497,28 +541,17 @@ Merci pour votre commande!
         </div>
       </nav>
 
-      {/* Search Bar */}
-      <div className="search-container">
-        <div className="search-bar">
-          <span className="search-icon">🔍</span>
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Rechercher un produit..."
-            className="search-input"
-          />
-        </div>
-      </div>
-
       {/* Menu Layout */}
       <div className="menu-layout">
         {/* Menu Content */}
         <div className="menu-content">
           {filteredCategories.length === 0 ? (
             <div className="no-results">
-              <div className="no-results-icon">🔍</div>
+              <div className="no-results-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </div>
               <p className="no-results-text">Aucun produit trouvé</p>
+              <p className="no-results-hint">Essayez un autre terme de recherche</p>
             </div>
           ) : (
             filteredCategories.map((category) => (
@@ -529,10 +562,13 @@ Merci pour votre commande!
                 ref={el => categoryRefs.current[category.id] = el}
               >
                 <div className="category-header">
-                  <h2 className="category-name">{category.name}</h2>
-                  {category.description && (
-                    <p className="category-description">{category.description}</p>
-                  )}
+                  <div className="category-header-text">
+                    <h2 className="category-name">{category.name}</h2>
+                    {category.description && (
+                      <p className="category-description">{category.description}</p>
+                    )}
+                  </div>
+                  <span className="category-count">{category.items.length}</span>
                 </div>
 
                 <div className="products-grid">
@@ -543,7 +579,7 @@ Merci pour votre commande!
                     return (
                       <div
                         key={item.id}
-                        className="product-card"
+                        className={`product-card ${inCart ? 'in-cart' : ''}`}
                         onClick={() => handleItemClick(item)}
                       >
                         <div className="product-image-wrapper">
@@ -555,21 +591,22 @@ Merci pour votre commande!
                               loading="lazy"
                             />
                           ) : (
-                            <div className="product-no-image">🍽️</div>
+                            <div className="product-no-image">
+                              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.3"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                            </div>
+                          )}
+                          {item.isComposable && (
+                            <span className="product-composable-badge">Personnalisable</span>
+                          )}
+                          {inCart && (
+                            <span className="product-cart-indicator">{cartItem.quantity}</span>
                           )}
                         </div>
                         <div className="product-details">
-                          <div className="product-info">
-                            <h3 className="product-name">{item.name}</h3>
-                            {item.description && (
-                              <p className="product-description">{item.description}</p>
-                            )}
-                            {item.isComposable && (
-                              <span className="product-composable-badge">
-                                ✨ Personnalisable
-                              </span>
-                            )}
-                          </div>
+                          <h3 className="product-name">{item.name}</h3>
+                          {item.description && (
+                            <p className="product-description">{item.description}</p>
+                          )}
                           <div className="product-footer">
                             <span className="product-price">{item.price.toFixed(2)}€</span>
                             {!item.isComposable && (
@@ -579,14 +616,14 @@ Merci pour votre commande!
                                     onClick={() => updateQuantity(cartItem.cartKey, cartItem.quantity - 1)}
                                     className="quantity-btn"
                                   >
-                                    −
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="5" y1="12" x2="19" y2="12"/></svg>
                                   </button>
                                   <span className="quantity-value">{cartItem.quantity}</span>
                                   <button
                                     onClick={() => updateQuantity(cartItem.cartKey, cartItem.quantity + 1)}
                                     className="quantity-btn"
                                   >
-                                    +
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                                   </button>
                                 </div>
                               ) : (
@@ -594,7 +631,7 @@ Merci pour votre commande!
                                   onClick={(e) => { e.stopPropagation(); addToCart(item); }}
                                   className="add-button"
                                 >
-                                  +
+                                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                                 </button>
                               )
                             )}
@@ -612,7 +649,10 @@ Merci pour votre commande!
         {/* Desktop Cart Sidebar */}
         <aside className="cart-sidebar">
           <div className="sidebar-header">
-            <h2>Votre panier</h2>
+            <h2>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+              Votre panier
+            </h2>
             {cart.length > 0 && (
               <span className="sidebar-badge">{getTotalItems()}</span>
             )}
@@ -620,9 +660,11 @@ Merci pour votre commande!
 
           {cart.length === 0 ? (
             <div className="sidebar-empty">
-              <span>🛒</span>
+              <div className="sidebar-empty-icon">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.4"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+              </div>
               <p>Votre panier est vide</p>
-              <p style={{ fontSize: '12px', marginTop: '0.5rem', opacity: 0.6 }}>
+              <p className="sidebar-empty-hint">
                 Ajoutez des articles depuis le menu
               </p>
             </div>
@@ -647,14 +689,14 @@ Merci pour votre commande!
                           onClick={() => updateQuantity(item.cartKey, item.quantity - 1)}
                           className="quantity-btn-small"
                         >
-                          −
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="5" y1="12" x2="19" y2="12"/></svg>
                         </button>
                         <span className="quantity-value-small">{item.quantity}</span>
                         <button
                           onClick={() => updateQuantity(item.cartKey, item.quantity + 1)}
                           className="quantity-btn-small"
                         >
-                          +
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                         </button>
                       </div>
                       <span className="sidebar-item-price">{(item.price * item.quantity).toFixed(2)}€</span>
@@ -697,7 +739,7 @@ Merci pour votre commande!
         <button onClick={() => setShowCart(true)} className="floating-cart-button">
           <div className="cart-button-content">
             <div className="cart-icon-wrapper">
-              <span className="cart-icon">🛒</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
               <span className="cart-badge">{getTotalItems()}</span>
             </div>
             <span className="cart-label">Voir le panier</span>
@@ -712,7 +754,9 @@ Merci pour votre commande!
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2>Personnaliser</h2>
-              <button onClick={() => setComposeItem(null)} className="close-button">✕</button>
+              <button onClick={() => setComposeItem(null)} className="close-button">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
             </div>
 
             <div className="modal-body">
@@ -728,7 +772,7 @@ Merci pour votre commande!
 
               {composeItem.ingredients?.length > 0 && (
                 <div className="compose-section">
-                  <h4 className="compose-section-title">🥗 Ingrédients</h4>
+                  <h4 className="compose-section-title">Ingrédients</h4>
                   <div className="compose-options">
                     {composeItem.ingredients.map((ing, idx) => (
                       <button
@@ -736,6 +780,9 @@ Merci pour votre commande!
                         onClick={() => toggleIngredient(ing)}
                         className={`compose-option ${selectedIngredients.includes(ing) ? 'selected' : ''}`}
                       >
+                        {selectedIngredients.includes(ing) && (
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+                        )}
                         {ing}
                       </button>
                     ))}
@@ -745,7 +792,7 @@ Merci pour votre commande!
 
               {composeItem.sauces?.length > 0 && (
                 <div className="compose-section">
-                  <h4 className="compose-section-title">🧂 Sauces</h4>
+                  <h4 className="compose-section-title">Sauces</h4>
                   <div className="compose-options">
                     {composeItem.sauces.map((sauce, idx) => (
                       <button
@@ -753,6 +800,9 @@ Merci pour votre commande!
                         onClick={() => toggleSauce(sauce)}
                         className={`compose-option ${selectedSauces.includes(sauce) ? 'selected' : ''}`}
                       >
+                        {selectedSauces.includes(sauce) && (
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+                        )}
                         {sauce}
                       </button>
                     ))}
@@ -763,7 +813,7 @@ Merci pour votre commande!
 
             <div className="modal-footer">
               <button onClick={addComposedToCart} className="add-to-cart-button">
-                Ajouter au panier - {composeItem.price.toFixed(2)}€
+                Ajouter au panier — {composeItem.price.toFixed(2)}€
               </button>
             </div>
           </div>
@@ -776,13 +826,17 @@ Merci pour votre commande!
           <div className="modal-content cart-modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2>Votre panier</h2>
-              <button onClick={() => setShowCart(false)} className="close-button">✕</button>
+              <button onClick={() => setShowCart(false)} className="close-button">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
             </div>
 
             <div className="modal-body">
               {cart.length === 0 ? (
                 <div className="empty-cart">
-                  <div className="empty-cart-icon">🛒</div>
+                  <div className="empty-cart-icon">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.4"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                  </div>
                   <p className="empty-cart-text">Votre panier est vide</p>
                 </div>
               ) : (
@@ -798,10 +852,11 @@ Merci pour votre commande!
                           {item.customization && (
                             <p className="cart-item-customization">
                               {item.customization.ingredients?.length > 0 && (
-                                <>🥗 {item.customization.ingredients.join(', ')}<br /></>
+                                <>{item.customization.ingredients.join(', ')}</>
                               )}
+                              {item.customization.ingredients?.length > 0 && item.customization.sauces?.length > 0 && ' · '}
                               {item.customization.sauces?.length > 0 && (
-                                <>🧂 {item.customization.sauces.join(', ')}</>
+                                <>{item.customization.sauces.join(', ')}</>
                               )}
                             </p>
                           )}
@@ -813,14 +868,14 @@ Merci pour votre commande!
                               onClick={() => updateQuantity(item.cartKey, item.quantity - 1)}
                               className="quantity-btn-small"
                             >
-                              −
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="5" y1="12" x2="19" y2="12"/></svg>
                             </button>
                             <span className="quantity-value-small">{item.quantity}</span>
                             <button
                               onClick={() => updateQuantity(item.cartKey, item.quantity + 1)}
                               className="quantity-btn-small"
                             >
-                              +
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                             </button>
                           </div>
                           <p className="cart-item-subtotal">{(item.price * item.quantity).toFixed(2)}€</p>
@@ -855,7 +910,7 @@ Merci pour votre commande!
                   onClick={() => { setShowCart(false); setShowCheckout(true); }}
                   className="checkout-button"
                 >
-                  Commander - {getTotalPrice().toFixed(2)}€
+                  Commander — {getTotalPrice().toFixed(2)}€
                 </button>
               </div>
             )}
@@ -869,12 +924,14 @@ Merci pour votre commande!
           <div className="modal-content checkout-modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2>Finaliser</h2>
-              <button onClick={() => setShowCheckout(false)} className="close-button">✕</button>
+              <button onClick={() => setShowCheckout(false)} className="close-button">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
             </div>
 
             <div className="modal-body">
               <div className="checkout-section">
-                <label className="checkout-label">Votre prénom <span style={{ color: '#ef4444' }}>*</span></label>
+                <label className="checkout-label">Votre prénom <span className="required-star">*</span></label>
                 <input
                   type="text"
                   value={customerName}
@@ -893,7 +950,7 @@ Merci pour votre commande!
                       onClick={() => setOrderType('PICKUP')}
                       className={`order-type-button ${orderType === 'PICKUP' ? 'active' : ''}`}
                     >
-                      <span className="order-type-icon">🏃</span>
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                       <span className="order-type-text">À emporter</span>
                     </button>
                   )}
@@ -902,7 +959,7 @@ Merci pour votre commande!
                       onClick={() => setOrderType('DELIVERY')}
                       className={`order-type-button ${orderType === 'DELIVERY' ? 'active' : ''}`}
                     >
-                      <span className="order-type-icon">🚚</span>
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
                       <span className="order-type-text">Livraison</span>
                     </button>
                   )}
@@ -911,7 +968,7 @@ Merci pour votre commande!
                       onClick={() => setOrderType('DINE_IN')}
                       className={`order-type-button ${orderType === 'DINE_IN' ? 'active' : ''}`}
                     >
-                      <span className="order-type-icon">🍽️</span>
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg>
                       <span className="order-type-text">Sur place</span>
                     </button>
                   )}
@@ -920,7 +977,7 @@ Merci pour votre commande!
 
               {orderType === 'DELIVERY' && menuData.restaurant.enableDelivery !== false && (
                 <div className="checkout-section">
-                  <label className="checkout-label">Adresse de livraison <span style={{ color: '#ef4444' }}>*</span></label>
+                  <label className="checkout-label">Adresse de livraison <span className="required-star">*</span></label>
                   <textarea
                     value={deliveryAddress}
                     onChange={(e) => setDeliveryAddress(e.target.value)}
@@ -938,14 +995,14 @@ Merci pour votre commande!
                     onClick={() => setPaymentMethod('CASH')}
                     className={`payment-button ${paymentMethod === 'CASH' ? 'active' : ''}`}
                   >
-                    <span className="payment-icon">💵</span>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
                     <span className="payment-text">Espèces</span>
                   </button>
                   <button
                     onClick={() => setPaymentMethod('CARD')}
                     className={`payment-button ${paymentMethod === 'CARD' ? 'active' : ''}`}
                   >
-                    <span className="payment-icon">💳</span>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
                     <span className="payment-text">Carte</span>
                   </button>
                 </div>
@@ -1003,9 +1060,15 @@ Merci pour votre commande!
                 onClick={createOrder}
                 disabled={isSubmitting || !customerName.trim() || (orderType === 'DELIVERY' && !deliveryAddress.trim())}
                 className="confirm-button"
-                style={isSubmitting ? { opacity: 0.6 } : {}}
               >
-                {isSubmitting ? 'Envoi en cours...' : 'Confirmer la commande'}
+                {isSubmitting ? (
+                  <>
+                    <span className="btn-spinner"></span>
+                    Envoi en cours...
+                  </>
+                ) : (
+                  'Confirmer la commande'
+                )}
               </button>
             </div>
           </div>
