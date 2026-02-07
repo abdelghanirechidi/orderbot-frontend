@@ -3,8 +3,10 @@ import { io } from 'socket.io-client';
 import useAuthStore from '../../stores/authStore';
 import useSubscriptionStore from '../../stores/subscriptionStore';
 import { useVoiceCall } from '../../hooks/useVoiceCall';
+import { useGroupVoiceCall } from '../../hooks/useGroupVoiceCall';
 import IncomingCallNotification from '../voice/IncomingCallNotification';
 import VoiceCallModal from '../voice/VoiceCallModal';
+import GroupCallModal, { IncomingGroupCallNotification } from '../voice/GroupCallModal';
 
 const WS_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace('/api', '');
 
@@ -16,15 +18,17 @@ export const useVoiceCallContext = () => useContext(VoiceCallContext);
  * Global voice call provider for restaurant users.
  * Creates a dedicated socket for voice call signaling so incoming calls
  * are visible on ALL pages, not just the messaging page.
+ * Supports both 1-on-1 and group voice calls.
  */
 const VoiceCallProvider = ({ children }) => {
-  const { restaurant, isAuthenticated } = useAuthStore();
+  const { restaurant, user, isAuthenticated } = useAuthStore();
   const { plan } = useSubscriptionStore();
   const [socket, setSocket] = useState(null);
   const [incomingCall, setIncomingCall] = useState(null);
   const socketRef = useRef(null);
 
   const voiceCall = useVoiceCall(socket, restaurant);
+  const groupCall = useGroupVoiceCall(socket, { ...user, name: restaurant?.name || user?.firstName });
 
   // Create dedicated socket for voice calls
   useEffect(() => {
@@ -49,7 +53,7 @@ const VoiceCallProvider = ({ children }) => {
       console.log('[VoiceCallProvider] Socket disconnected');
     });
 
-    // Incoming call from admin
+    // Incoming 1-on-1 call from admin
     newSocket.on('voice_call_incoming', (data) => {
       console.log('[VoiceCallProvider] Incoming call:', data);
       setIncomingCall({
@@ -83,6 +87,7 @@ const VoiceCallProvider = ({ children }) => {
 
   const value = {
     voiceCall,
+    groupCall,
     incomingCall,
   };
 
@@ -90,7 +95,7 @@ const VoiceCallProvider = ({ children }) => {
     <VoiceCallContext.Provider value={value}>
       {children}
 
-      {/* Global incoming call notification - visible on ALL pages */}
+      {/* Global incoming 1-on-1 call notification */}
       {incomingCall && (
         <IncomingCallNotification
           caller={incomingCall.caller}
@@ -99,7 +104,14 @@ const VoiceCallProvider = ({ children }) => {
         />
       )}
 
-      {/* Global voice call modal */}
+      {/* Global incoming group call notification */}
+      <IncomingGroupCallNotification
+        incomingGroupCall={groupCall.incomingGroupCall}
+        onAccept={() => groupCall.joinGroupCall(groupCall.incomingGroupCall?.roomId)}
+        onReject={() => groupCall.leaveGroupCall()}
+      />
+
+      {/* Global 1-on-1 voice call modal */}
       <VoiceCallModal
         callState={voiceCall.callState}
         isMuted={voiceCall.isMuted}
@@ -108,6 +120,17 @@ const VoiceCallProvider = ({ children }) => {
         remoteStream={voiceCall.remoteStream}
         onEndCall={voiceCall.endCall}
         onToggleMute={voiceCall.toggleMute}
+      />
+
+      {/* Global group call modal */}
+      <GroupCallModal
+        groupCallState={groupCall.groupCallState}
+        participants={groupCall.participants}
+        isMuted={groupCall.isMuted}
+        error={groupCall.error}
+        onLeave={groupCall.leaveGroupCall}
+        onToggleMute={groupCall.toggleMute}
+        onInvite={groupCall.inviteToGroupCall}
       />
     </VoiceCallContext.Provider>
   );

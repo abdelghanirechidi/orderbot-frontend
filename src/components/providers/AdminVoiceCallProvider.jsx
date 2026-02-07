@@ -93,6 +93,14 @@ const AdminVoiceCallProvider = () => {
       });
     });
 
+    // Hydrate active calls from server (persistence across refresh)
+    newSocket.on('active_calls_list', (calls) => {
+      console.log('[AdminVoiceCallProvider] Received active calls list:', calls);
+      if (calls && typeof calls === 'object') {
+        setActiveCalls(calls);
+      }
+    });
+
     // Another admin claimed (accepted) the call - dismiss our notification & track active call
     newSocket.on('voice_call_claimed', (data) => {
       console.log('[AdminVoiceCallProvider] Call claimed by:', data.claimedBy?.name, 'restaurant:', data.restaurantId);

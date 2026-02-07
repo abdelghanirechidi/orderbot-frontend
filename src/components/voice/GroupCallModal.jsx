@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import {
   Phone,
   PhoneOff,
@@ -6,11 +6,56 @@ import {
   MicOff,
   UserPlus,
   Users,
-  X,
   Minimize2,
-  Maximize2,
+  LogOut,
+  LogIn,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
+
+// Web Audio API sound helpers
+const playJoinSound = () => {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = ctx.currentTime;
+    // Ascending two-note chime (C5 → E5)
+    [523.25, 659.25].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0, now + i * 0.12);
+      gain.gain.linearRampToValueAtTime(0.18, now + i * 0.12 + 0.03);
+      gain.gain.linearRampToValueAtTime(0, now + i * 0.12 + 0.2);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.12);
+      osc.stop(now + i * 0.12 + 0.2);
+    });
+    setTimeout(() => ctx.close(), 1000);
+  } catch {}
+};
+
+const playLeaveSound = () => {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = ctx.currentTime;
+    // Descending two-note (E5 → C5)
+    [659.25, 523.25].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0, now + i * 0.12);
+      gain.gain.linearRampToValueAtTime(0.15, now + i * 0.12 + 0.03);
+      gain.gain.linearRampToValueAtTime(0, now + i * 0.12 + 0.2);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.12);
+      osc.stop(now + i * 0.12 + 0.2);
+    });
+    setTimeout(() => ctx.close(), 1000);
+  } catch {}
+};
 
 const GroupCallModal = ({
   groupCallState,
@@ -26,8 +71,10 @@ const GroupCallModal = ({
   const [isMinimized, setIsMinimized] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
   const [callDuration, setCallDuration] = useState(0);
+  const [events, setEvents] = useState([]); // [{ type: 'join'|'leave', name, id }]
   const audioRefs = useRef(new Map());
   const timerRef = useRef(null);
+  const prevParticipantsRef = useRef([]);
 
   // Timer
   useEffect(() => {
@@ -38,11 +85,51 @@ const GroupCallModal = ({
       }, 1000);
     } else {
       if (timerRef.current) clearInterval(timerRef.current);
+      setCallDuration(0);
     }
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
   }, [groupCallState]);
+
+  // Detect joins and leaves to show toasts + play sounds
+  useEffect(() => {
+    if (groupCallState !== 'active') {
+      prevParticipantsRef.current = [];
+      return;
+    }
+
+    const prevIds = new Set(prevParticipantsRef.current.map(p => p.socketId));
+    const currIds = new Set(participants.map(p => p.socketId));
+
+    // Detect new joins (skip initial load)
+    if (prevParticipantsRef.current.length > 0) {
+      participants.forEach(p => {
+        if (!prevIds.has(p.socketId) && !p.isSelf) {
+          playJoinSound();
+          const eventId = `join-${p.socketId}-${Date.now()}`;
+          setEvents(prev => [...prev, { type: 'join', name: p.name, id: eventId }]);
+          setTimeout(() => {
+            setEvents(prev => prev.filter(e => e.id !== eventId));
+          }, 3000);
+        }
+      });
+
+      // Detect leaves
+      prevParticipantsRef.current.forEach(p => {
+        if (!currIds.has(p.socketId) && !p.isSelf) {
+          playLeaveSound();
+          const eventId = `leave-${p.socketId}-${Date.now()}`;
+          setEvents(prev => [...prev, { type: 'leave', name: p.name, id: eventId }]);
+          setTimeout(() => {
+            setEvents(prev => prev.filter(e => e.id !== eventId));
+          }, 3000);
+        }
+      });
+    }
+
+    prevParticipantsRef.current = [...participants];
+  }, [participants, groupCallState]);
 
   // Attach remote streams to audio elements
   useEffect(() => {
@@ -64,13 +151,11 @@ const GroupCallModal = ({
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  // Get initials
   const getInitials = (name) => {
     if (!name) return '?';
     return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
   };
 
-  // Color palette for participant avatars
   const colors = [
     'from-violet-500 to-purple-600',
     'from-blue-500 to-cyan-500',
@@ -80,37 +165,63 @@ const GroupCallModal = ({
     'from-amber-500 to-yellow-500',
   ];
 
-  // Admins available to invite (not already in the call)
   const invitableAdmins = connectedAdmins.filter(
     ca => !participants.some(p => p.id === ca.id)
   );
 
-  // Audio elements (always mounted) - exclude self to prevent echo
+  const invitableRestaurants = onlineRestaurants.filter(
+    r => !participants.some(p => p.id === r.id && p.type === 'restaurant')
+  );
+
   const audioElements = participants
     .filter(p => !p.isSelf && p.stream)
     .map(p => (
       <audio
         key={`audio-${p.socketId}`}
-        ref={el => {
-          if (el) audioRefs.current.set(p.socketId, el);
-        }}
+        ref={el => { if (el) audioRefs.current.set(p.socketId, el); }}
         autoPlay
         playsInline
         style={{ display: 'none' }}
       />
     ));
 
+  // Event toasts (join/leave notifications)
+  const eventToasts = events.length > 0 && (
+    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 pointer-events-none">
+      {events.map(ev => (
+        <div
+          key={ev.id}
+          className={cn(
+            'flex items-center gap-2 px-4 py-2 rounded-full backdrop-blur-xl border shadow-lg animate-in slide-in-from-top-2 duration-300',
+            ev.type === 'join'
+              ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
+              : 'bg-red-500/15 border-red-500/30 text-red-400'
+          )}
+        >
+          {ev.type === 'join' ? (
+            <LogIn className="w-3.5 h-3.5" />
+          ) : (
+            <LogOut className="w-3.5 h-3.5" />
+          )}
+          <span className="text-xs font-semibold">
+            {ev.name} {ev.type === 'join' ? 'a rejoint' : 'a quitté'}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+
   // Minimized view
   if (isMinimized) {
     return (
       <>
         {audioElements}
+        {eventToasts}
         <div
           className="fixed bottom-6 right-6 z-50 cursor-pointer"
           onClick={() => setIsMinimized(false)}
         >
           <div className="bg-card/95 backdrop-blur-xl border border-border/50 rounded-2xl shadow-2xl p-3 flex items-center gap-3 hover:translate-y-[-2px] transition-transform">
-            {/* Participant avatars stacked */}
             <div className="flex -space-x-2">
               {participants.slice(0, 4).map((p, i) => (
                 <div
@@ -130,12 +241,10 @@ const GroupCallModal = ({
                 </div>
               )}
             </div>
-
             <div className="flex items-center gap-2">
               <span className="text-xs font-mono font-bold">{formatDuration(callDuration)}</span>
               <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             </div>
-
             <button
               onClick={(e) => { e.stopPropagation(); onLeave(); }}
               className="p-1.5 rounded-lg bg-red-500 text-white hover:bg-red-600 transition-colors"
@@ -151,6 +260,7 @@ const GroupCallModal = ({
   return (
     <>
       {audioElements}
+      {eventToasts}
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
         <div className="bg-card/95 backdrop-blur-xl border border-border/50 rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden">
           {/* Header */}
@@ -161,7 +271,7 @@ const GroupCallModal = ({
                 <h3 className="font-bold text-sm">Appel de groupe</h3>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <span>{participants.length} participant{participants.length > 1 ? 's' : ''}</span>
-                  <span>•</span>
+                  <span>·</span>
                   <span className="font-mono">{formatDuration(callDuration)}</span>
                   <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 </div>
@@ -187,15 +297,17 @@ const GroupCallModal = ({
                 <div
                   key={p.socketId}
                   className={cn(
-                    'flex flex-col items-center gap-2 p-3 rounded-xl transition-all',
-                    p.isSpeaking ? 'bg-emerald-500/10 border-2 border-emerald-500/30' : 'bg-muted/30 border-2 border-transparent'
+                    'flex flex-col items-center gap-2 p-3 rounded-xl transition-all duration-300',
+                    p.isSpeaking
+                      ? 'bg-emerald-500/10 border border-emerald-500/30 shadow-lg shadow-emerald-500/10'
+                      : 'bg-muted/30 border border-transparent'
                   )}
                 >
                   <div className="relative">
                     <div className={cn(
-                      'w-14 h-14 rounded-full bg-gradient-to-br flex items-center justify-center text-white text-lg font-bold transition-all',
+                      'w-14 h-14 rounded-full bg-gradient-to-br flex items-center justify-center text-white text-lg font-bold transition-all duration-300',
                       colors[i % colors.length],
-                      p.isSpeaking && 'ring-3 ring-emerald-400 ring-offset-2 ring-offset-card scale-105'
+                      p.isSpeaking && 'ring-[3px] ring-emerald-400 ring-offset-2 ring-offset-card scale-110'
                     )}>
                       {getInitials(p.name)}
                     </div>
@@ -254,14 +366,14 @@ const GroupCallModal = ({
               </div>
 
               {/* Restaurants section */}
-              {onlineRestaurants.length > 0 && (
+              {invitableRestaurants.length > 0 && (
                 <div>
                   <h4 className="text-xs font-bold mb-2 flex items-center gap-1.5 text-primary">
                     <Users className="w-3.5 h-3.5" />
                     Inviter un restaurant
                   </h4>
                   <div className="space-y-1.5 max-h-32 overflow-y-auto">
-                    {onlineRestaurants.map((r) => (
+                    {invitableRestaurants.map((r) => (
                       <button
                         key={r.id}
                         onClick={() => {
@@ -288,7 +400,7 @@ const GroupCallModal = ({
             <button
               onClick={onToggleMute}
               className={cn(
-                'p-3 rounded-xl border-2 transition-all',
+                'p-3 rounded-xl border transition-all',
                 isMuted
                   ? 'bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500/20'
                   : 'bg-muted/30 border-border hover:bg-muted/50'
@@ -300,7 +412,7 @@ const GroupCallModal = ({
             <button
               onClick={() => setShowInvite(!showInvite)}
               className={cn(
-                'p-3 rounded-xl border-2 transition-all',
+                'p-3 rounded-xl border transition-all',
                 showInvite
                   ? 'bg-violet-500/10 border-violet-500/30 text-violet-400'
                   : 'bg-muted/30 border-border hover:bg-muted/50'
@@ -322,42 +434,192 @@ const GroupCallModal = ({
   );
 };
 
-// Incoming group call notification
+// Full-screen incoming group call notification with ringtone
 export const IncomingGroupCallNotification = ({ incomingGroupCall, onAccept, onReject }) => {
+  const audioContextRef = useRef(null);
+
+  // Ringtone (slightly different melody from 1-on-1)
+  useEffect(() => {
+    if (!incomingGroupCall) return;
+
+    try {
+      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      audioContextRef.current = audioContext;
+
+      const playRingtone = () => {
+        const now = audioContext.currentTime;
+        // Group call melody: C5, E5, G5 (major chord arpeggio)
+        const notes = [523.25, 659.25, 783.99];
+        const duration = 0.25;
+        const gap = 0.08;
+
+        notes.forEach((freq, i) => {
+          const osc = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0, now + i * (duration + gap));
+          gain.gain.linearRampToValueAtTime(0.15, now + i * (duration + gap) + 0.04);
+          gain.gain.linearRampToValueAtTime(0, now + i * (duration + gap) + duration);
+          osc.connect(gain);
+          gain.connect(audioContext.destination);
+          osc.start(now + i * (duration + gap));
+          osc.stop(now + i * (duration + gap) + duration);
+        });
+      };
+
+      playRingtone();
+      const interval = setInterval(playRingtone, 2500);
+
+      return () => {
+        clearInterval(interval);
+        if (audioContext.state !== 'closed') {
+          audioContext.close();
+        }
+      };
+    } catch (err) {
+      console.error('[GroupCall Ringtone] Failed:', err);
+    }
+  }, [incomingGroupCall]);
+
   if (!incomingGroupCall) return null;
 
+  const inviterName = incomingGroupCall.inviter?.name || 'Quelqu\'un';
+  const initials = inviterName.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+
   return (
-    <div className="fixed top-6 right-6 z-[60] animate-in slide-in-from-top-4 duration-300">
-      <div className="bg-card/95 backdrop-blur-xl border border-border/50 rounded-2xl shadow-2xl p-4 w-72">
-        <div className="flex items-center gap-3 mb-3">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center animate-pulse">
-            <Users className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <p className="font-bold text-sm">Appel de groupe</p>
-            <p className="text-xs text-muted-foreground">
-              {incomingGroupCall.inviter.name} vous invite
+    <div className="fixed inset-0 z-[70] flex items-center justify-center group-call-incoming-overlay">
+      {/* Backdrop */}
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-xl" />
+
+      {/* Animated rings */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <div className="gc-ring gc-ring-1" />
+        <div className="gc-ring gc-ring-2" />
+        <div className="gc-ring gc-ring-3" />
+      </div>
+
+      {/* Card */}
+      <div className="relative z-10 w-full max-w-[340px] mx-4 gc-card">
+        <div className="relative overflow-hidden rounded-3xl bg-card/80 backdrop-blur-2xl border border-white/[0.08] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.5)]">
+          {/* Top glow */}
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-24 bg-violet-500/20 rounded-full blur-3xl" />
+
+          <div className="relative px-8 pt-10 pb-8 flex flex-col items-center">
+            {/* Status label */}
+            <div className="flex items-center gap-2 mb-6">
+              <Users className="w-4 h-4 text-violet-400 gc-icon-pulse" />
+              <span className="text-xs font-semibold text-violet-400 uppercase tracking-widest">
+                Appel de groupe
+              </span>
+            </div>
+
+            {/* Avatar */}
+            <div className="relative mb-5">
+              <div className="w-24 h-24 rounded-full bg-gradient-to-br from-violet-400 via-purple-500 to-indigo-600 flex items-center justify-center shadow-2xl shadow-violet-500/30 gc-avatar-pulse">
+                <span className="text-3xl font-black text-white drop-shadow-sm">
+                  {initials}
+                </span>
+              </div>
+              <div className="absolute -bottom-1 right-1 w-5 h-5 rounded-full bg-violet-400 border-[3px] border-card shadow-lg shadow-violet-400/50 gc-dot-ping" />
+            </div>
+
+            {/* Name */}
+            <h3 className="text-xl font-bold text-foreground mb-1 text-center">
+              {inviterName}
+            </h3>
+            <p className="text-sm text-muted-foreground mb-1">
+              vous invite à rejoindre
             </p>
-            <p className="text-[10px] text-muted-foreground">
-              {incomingGroupCall.participantCount} participant{incomingGroupCall.participantCount > 1 ? 's' : ''}
+            <p className="text-xs text-violet-400 font-medium mb-8">
+              {incomingGroupCall.participantCount} participant{incomingGroupCall.participantCount > 1 ? 's' : ''} dans l'appel
             </p>
+
+            {/* Action buttons */}
+            <div className="flex items-center gap-6">
+              {/* Reject */}
+              <div className="flex flex-col items-center gap-2">
+                <button
+                  onClick={onReject}
+                  className="group w-16 h-16 rounded-full bg-red-500/15 border border-red-500/25 flex items-center justify-center hover:bg-red-500 hover:border-red-500 hover:shadow-lg hover:shadow-red-500/30 active:scale-90 transition-all duration-200"
+                >
+                  <PhoneOff className="w-6 h-6 text-red-400 group-hover:text-white transition-colors" />
+                </button>
+                <span className="text-[11px] text-muted-foreground font-medium">Refuser</span>
+              </div>
+
+              {/* Accept */}
+              <div className="flex flex-col items-center gap-2">
+                <button
+                  onClick={onAccept}
+                  className="group w-16 h-16 rounded-full bg-violet-500 border border-violet-400/50 flex items-center justify-center shadow-lg shadow-violet-500/40 hover:shadow-xl hover:shadow-violet-500/50 hover:bg-violet-400 active:scale-90 transition-all duration-200 gc-accept-ring"
+                >
+                  <Phone className="w-6 h-6 text-white" />
+                </button>
+                <span className="text-[11px] text-violet-400 font-medium">Rejoindre</span>
+              </div>
+            </div>
           </div>
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={onReject}
-            className="flex-1 py-2 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 text-xs font-bold transition-colors"
-          >
-            Refuser
-          </button>
-          <button
-            onClick={onAccept}
-            className="flex-1 py-2 rounded-xl bg-emerald-500 text-white border border-emerald-600/50 hover:bg-emerald-600 text-xs font-bold transition-colors shadow-lg shadow-emerald-500/30"
-          >
-            Rejoindre
-          </button>
         </div>
       </div>
+
+      <style>{`
+        .group-call-incoming-overlay {
+          animation: gcFadeIn 0.4s ease-out;
+        }
+        .gc-card {
+          animation: gcSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .gc-icon-pulse {
+          animation: gcIconPulse 1.5s ease-in-out infinite;
+        }
+        .gc-avatar-pulse {
+          animation: gcAvatarPulse 2s ease-in-out infinite;
+        }
+        .gc-dot-ping {
+          animation: gcDotPing 2s ease-in-out infinite;
+        }
+        .gc-accept-ring {
+          animation: gcAcceptRing 2s ease-out infinite;
+        }
+        .gc-ring {
+          position: absolute;
+          border-radius: 9999px;
+          border: 1px solid rgba(139, 92, 246, 0.15);
+          animation: gcRingExpand 3s ease-out infinite;
+        }
+        .gc-ring-1 { width: 200px; height: 200px; animation-delay: 0s; }
+        .gc-ring-2 { width: 200px; height: 200px; animation-delay: 1s; }
+        .gc-ring-3 { width: 200px; height: 200px; animation-delay: 2s; }
+        @keyframes gcFadeIn {
+          from { opacity: 0; } to { opacity: 1; }
+        }
+        @keyframes gcSlideUp {
+          from { opacity: 0; transform: translateY(40px) scale(0.95); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes gcIconPulse {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.15); }
+        }
+        @keyframes gcAvatarPulse {
+          0%, 100% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.3), 0 25px 50px -12px rgba(139, 92, 246, 0.3); }
+          50% { box-shadow: 0 0 0 12px rgba(139, 92, 246, 0), 0 25px 50px -12px rgba(139, 92, 246, 0.2); }
+        }
+        @keyframes gcDotPing {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.2); }
+        }
+        @keyframes gcAcceptRing {
+          0% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.5), 0 10px 25px -5px rgba(139, 92, 246, 0.4); }
+          70% { box-shadow: 0 0 0 14px rgba(139, 92, 246, 0), 0 10px 25px -5px rgba(139, 92, 246, 0.4); }
+          100% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0), 0 10px 25px -5px rgba(139, 92, 246, 0.4); }
+        }
+        @keyframes gcRingExpand {
+          0% { transform: scale(1); opacity: 0.4; }
+          100% { transform: scale(3.5); opacity: 0; }
+        }
+      `}</style>
     </div>
   );
 };
