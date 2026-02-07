@@ -554,6 +554,7 @@
     "noNewOrders": "Aucune nouvelle commande",
     "viewAll": "Voir toutes les commandes",
     "hideNotification": "Masquer cette notification",
+    "clearAll": "Tout effacer",
     "customer": "Client",
     "admin": "Admin",
     "lightMode": "Mode clair",

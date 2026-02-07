@@ -625,6 +625,14 @@ Merci pour votre commande!
               </section>
             ))
           )}
+          {/* Discover nearby link */}
+          <div className="discover-nearby">
+            <a href="/nearby" className="discover-nearby-link">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              D&eacute;couvrir d'autres restaurants
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 18l6-6-6-6"/></svg>
+            </a>
+          </div>
         </div>
 
         {/* Desktop Cart Sidebar */}

@@ -125,6 +125,14 @@ const Header = ({ title }) => {
     localStorage.removeItem('dismissed-notifications');
   };
 
+  // Dismiss ALL visible notifications at once
+  const handleDismissAllNotifications = () => {
+    const allVisibleIds = visibleNewOrders.map(o => o.id);
+    const newDismissed = [...new Set([...dismissedNotifications, ...allVisibleIds])];
+    setDismissedNotifications(newDismissed);
+    localStorage.setItem('dismissed-notifications', JSON.stringify(newDismissed));
+  };
+
   // Check if browser notifications need to be enabled
   const needsNotificationPermission = 'Notification' in window && Notification.permission === 'default';
   const notificationsBlocked = 'Notification' in window && Notification.permission === 'denied';
@@ -173,12 +181,22 @@ const Header = ({ title }) => {
                     <Bell className="w-4 h-4 text-primary" />
                     <span className="font-semibold">{t('notifications.title')}</span>
                   </div>
-                  <button
-                    onClick={() => setShowNotifications(false)}
-                    className="p-1.5 hover:bg-muted/50 rounded-lg transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    {visibleNewOrders.length > 0 && (
+                      <button
+                        onClick={handleDismissAllNotifications}
+                        className="px-2 py-1 text-[10px] font-medium text-muted-foreground hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"
+                      >
+                        {t('notifications.clearAll', 'Tout effacer')}
+                      </button>
+                    )}
+                    <button
+                      onClick={() => setShowNotifications(false)}
+                      className="p-1.5 hover:bg-muted/50 rounded-lg transition-colors"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
 
                 {/* Notification permission banner */}

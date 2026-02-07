@@ -1906,3 +1906,39 @@ html.menu-webview-active #root {
     max-width: 540px;
   }
 }
+
+/* ============================================
+   DISCOVER NEARBY LINK
+   ============================================ */
+
+.discover-nearby {
+  padding: 20px 16px 28px;
+  text-align: center;
+}
+
+.discover-nearby-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.discover-nearby-link:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-brutal-sm);
+  transform: translate(-2px, -2px);
+}
+
+.discover-nearby-link:active {
+  transform: translate(0, 0);
+  box-shadow: none;
+}

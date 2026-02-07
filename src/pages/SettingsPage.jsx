@@ -192,6 +192,8 @@ const SettingsPage = () => {
       phone: '',
       whatsappNumber: '',
       address: '',
+      latitude: '',
+      longitude: '',
       email: '',
       logoUrl: '',
     },
@@ -290,6 +292,8 @@ const SettingsPage = () => {
           phone: settings.restaurant?.phone || '',
           whatsappNumber: settings.restaurant?.whatsappNumber || '',
           address: settings.restaurant?.address || '',
+          latitude: settings.restaurant?.latitude || '',
+          longitude: settings.restaurant?.longitude || '',
           email: settings.restaurant?.email || '',
           logoUrl: settings.restaurant?.logoUrl || '',
         },
@@ -700,6 +704,56 @@ const SettingsPage = () => {
                     className="h-11"
                     placeholder={t('settings.addressPlaceholder', '15 rue de la Paix, 75001 Paris')}
                   />
+                </div>
+                <div>
+                  <label className="flex items-center gap-2 text-sm font-medium mb-2">
+                    <MapPin className="w-4 h-4 text-muted-foreground" />
+                    {t('settings.gpsCoordinates', 'Coordonn\u00e9es GPS')}
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Input
+                      name="restaurant.latitude"
+                      type="number"
+                      step="any"
+                      value={formData.restaurant.latitude}
+                      onChange={handleChange}
+                      className="h-11"
+                      placeholder="Latitude"
+                    />
+                    <Input
+                      name="restaurant.longitude"
+                      type="number"
+                      step="any"
+                      value={formData.restaurant.longitude}
+                      onChange={handleChange}
+                      className="h-11"
+                      placeholder="Longitude"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (navigator.geolocation) {
+                        navigator.geolocation.getCurrentPosition(
+                          (pos) => {
+                            setFormData(prev => ({
+                              ...prev,
+                              restaurant: {
+                                ...prev.restaurant,
+                                latitude: pos.coords.latitude,
+                                longitude: pos.coords.longitude,
+                              },
+                            }));
+                          },
+                          () => alert(t('settings.geoError', 'Impossible de d\u00e9tecter la position')),
+                          { enableHighAccuracy: true, timeout: 10000 }
+                        );
+                      }
+                    }}
+                    className="mt-2 px-3 py-1.5 text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 rounded-lg transition-colors"
+                  >
+                    {t('settings.detectPosition', 'D\u00e9tecter ma position')}
+                  </button>
                 </div>
                 <div>
                   <label className="flex items-center gap-2 text-sm font-medium mb-2">

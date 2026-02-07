@@ -20,6 +20,7 @@ const MessagingPage = lazy(() => import('./pages/MessagingPage'));
 const MenuTVDisplay = lazy(() => import('./pages/MenuTVDisplay'));
 const CookModePage = lazy(() => import('./pages/CookModePage'));
 const MenuWebview = lazy(() => import('./pages/MenuWebview'));
+const NearbyPage = lazy(() => import('./pages/NearbyPage'));
 
 // Admin pages
 const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'));
@@ -91,6 +92,16 @@ const router = createBrowserRouter([
     element: (
       <Suspense fallback={<PageLoader />}>
         <MenuWebview />
+      </Suspense>
+    ),
+  },
+
+  // Public Nearby Restaurants Map
+  {
+    path: '/nearby',
+    element: (
+      <Suspense fallback={<PageLoader />}>
+        <NearbyPage />
       </Suspense>
     ),
   },
