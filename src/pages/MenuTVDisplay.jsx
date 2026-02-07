@@ -13,7 +13,7 @@ import { getImageUrl } from '../utils/imageUrl';
 // ─── Constants ────────────────────────────────────
 const SLIDE_DURATION = 15000;
 const TRANSITION_MS = 600;
-const HOURS_SLIDE_INDEX = -1; // Special index for the hours "slide"
+const ITEMS_PER_SLIDE = 8; // Max items per category slide before splitting
 
 // ─── WhatsApp SVG Icon ────────────────────────────
 const WhatsAppIcon = ({ className }) => (
@@ -138,7 +138,12 @@ const CategorySlide = ({ group, isActive }) => {
     <div className={cn('tv-category-slide', isActive && 'tv-slide-active')}>
       <div className="tv-category-header">
         <div className="tv-category-line" />
-        <h2 className="tv-category-name">{capitalize(group.category.name)}</h2>
+        <h2 className="tv-category-name">
+          {capitalize(group.category.name)}
+          {group.totalPages > 1 && (
+            <span className="tv-category-page">{group.page}/{group.totalPages}</span>
+          )}
+        </h2>
         <div className="tv-category-line" />
       </div>
 
@@ -217,17 +222,38 @@ const MenuTVDisplay = () => {
     fetchData();
   }, []);
 
-  // ─── Build slides array ─────────────────────────
-  const itemsByCategory = categories
-    .map((cat) => ({
+  // ─── Build slides array (split large categories) ─
+  const slides = [];
+  const categoryNavItems = [];
+  const seenCategories = new Set();
+
+  categories.forEach((cat) => {
+    const catItems = items.filter((item) => item.categoryId === cat.id);
+    if (catItems.length === 0) return;
+
+    const totalPages = Math.ceil(catItems.length / ITEMS_PER_SLIDE);
+    const firstSlideIndex = slides.length;
+    const slideIndices = [];
+
+    for (let i = 0; i < totalPages; i++) {
+      slideIndices.push(slides.length);
+      slides.push({
+        category: cat,
+        items: catItems.slice(i * ITEMS_PER_SLIDE, (i + 1) * ITEMS_PER_SLIDE),
+        page: i + 1,
+        totalPages,
+      });
+    }
+
+    categoryNavItems.push({
       category: cat,
-      items: items.filter((item) => item.categoryId === cat.id),
-    }))
-    .filter((group) => group.items.length > 0);
+      firstSlideIndex,
+      slideIndices,
+    });
+  });
 
   const hasHours = !!settings?.settings?.openingHours;
-  // Slides: categories + optionally hours at the end
-  const totalSlides = itemsByCategory.length + (hasHours ? 1 : 0);
+  const totalSlides = slides.length + (hasHours ? 1 : 0);
 
   // ─── Auto-rotate slides ────────────────────────
   const goToNextSlide = useCallback(() => {
@@ -295,8 +321,8 @@ const MenuTVDisplay = () => {
   };
 
   // ─── Is current slide the hours slide? ─────────
-  const isHoursSlide = hasHours && currentSlide === itemsByCategory.length;
-  const currentCategoryGroup = !isHoursSlide ? itemsByCategory[currentSlide] : null;
+  const isHoursSlide = hasHours && currentSlide === slides.length;
+  const currentCategoryGroup = !isHoursSlide ? slides[currentSlide] : null;
 
   // Parse opening hours (supports both string and object formats)
   const openingHours = (() => {
@@ -365,18 +391,18 @@ const MenuTVDisplay = () => {
         {/* ─── Slide Navigation Tabs ─── */}
         {totalSlides > 1 && (
           <nav className="tv-nav">
-            {itemsByCategory.map((group, index) => (
+            {categoryNavItems.map((navItem) => (
               <button
-                key={group.category.id}
-                onClick={() => goToSlide(index)}
-                className={cn('tv-nav-tab', currentSlide === index && 'tv-nav-tab-active')}
+                key={navItem.category.id}
+                onClick={() => goToSlide(navItem.firstSlideIndex)}
+                className={cn('tv-nav-tab', navItem.slideIndices.includes(currentSlide) && 'tv-nav-tab-active')}
               >
-                {capitalize(group.category.name)}
+                {capitalize(navItem.category.name)}
               </button>
             ))}
             {hasHours && (
               <button
-                onClick={() => goToSlide(itemsByCategory.length)}
+                onClick={() => goToSlide(slides.length)}
                 className={cn('tv-nav-tab', isHoursSlide && 'tv-nav-tab-active')}
               >
                 <Clock className="w-4 h-4" />
@@ -741,6 +767,13 @@ const MenuTVDisplay = () => {
           white-space: nowrap;
           letter-spacing: -0.01em;
         }
+        .tv-category-page {
+          margin-left: 0.6rem;
+          font-size: 0.85rem;
+          font-weight: 500;
+          color: rgba(255,255,255,0.35);
+          letter-spacing: 0.02em;
+        }
         .tv-category-line {
           flex: 1;
           height: 1px;
@@ -905,7 +938,6 @@ const MenuTVDisplay = () => {
           background: rgba(255,255,255,0.03);
           border: 1px solid rgba(255,255,255,0.04);
           transition: all 0.3s ease;
-          position: relative;
         }
         .tv-hours-today {
           background: rgba(249,115,22,0.1);
@@ -940,8 +972,8 @@ const MenuTVDisplay = () => {
           font-weight: 500;
         }
         .tv-hours-badge {
-          position: absolute;
-          right: 1rem;
+          flex-shrink: 0;
+          margin-left: 0.5rem;
           padding: 0.15rem 0.6rem;
           background: linear-gradient(135deg, #f97316, #fbbf24);
           border-radius: 999px;
@@ -949,6 +981,7 @@ const MenuTVDisplay = () => {
           font-weight: 700;
           color: #000;
           letter-spacing: 0.02em;
+          white-space: nowrap;
         }
 
         /* ── Footer ───────────────────────────── */

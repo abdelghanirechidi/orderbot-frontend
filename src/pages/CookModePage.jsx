@@ -4,8 +4,10 @@ import { useTranslation } from 'react-i18next';
 import {
   DndContext,
   DragOverlay,
+  MouseSensor,
   PointerSensor,
   TouchSensor,
+  closestCorners,
   useSensor,
   useSensors,
   useDroppable,
@@ -21,6 +23,7 @@ import {
 import { getOrders, updateOrderStatus } from '../api/orders';
 import useOrdersStore from '../stores/ordersStore';
 import useAuthStore from '../stores/authStore';
+import useNotificationStore, { playNotificationSound as playSound } from '../stores/notificationStore';
 import { io } from 'socket.io-client';
 import toast, { Toaster } from 'react-hot-toast';
 
@@ -97,27 +100,29 @@ const COLUMN_STATUSES = {
 const CookModePage = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const { soundEnabled, setSoundEnabled, soundVolume, soundType } = useNotificationStore();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [updatingOrders, setUpdatingOrders] = useState(new Set());
   const [isLoading, setIsLoading] = useState(true);
   const [lastAction, setLastAction] = useState(null);
   const [activeId, setActiveId] = useState(null);
   const [mobileTab, setMobileTab] = useState('new');
-  const audioRef = useRef(null);
   const socketRef = useRef(null);
   const newOrderCountRef = useRef(0); // Track new order arrivals for smart alerts
 
   const { orders, setOrders, addOrder, updateOrderStatus: updateOrderInStore } = useOrdersStore();
 
-  // @dnd-kit sensors: pointer + touch
+  // @dnd-kit sensors: mouse (desktop) + pointer + touch
+  const mouseSensor = useSensor(MouseSensor, {
+    activationConstraint: { distance: 5 },
+  });
   const pointerSensor = useSensor(PointerSensor, {
     activationConstraint: { distance: 5 },
   });
   const touchSensor = useSensor(TouchSensor, {
     activationConstraint: { delay: 250, tolerance: 5 },
   });
-  const sensors = useSensors(pointerSensor, touchSensor);
+  const sensors = useSensors(mouseSensor, pointerSensor, touchSensor);
 
   // Clock update — every 30s is enough (cards have their own urgency calc)
   useEffect(() => {
@@ -125,13 +130,10 @@ const CookModePage = () => {
     return () => clearInterval(interval);
   }, []);
 
-  // Play notification sound
+  // Play notification sound (uses persisted settings from notification store)
   const playNotificationSound = useCallback(() => {
-    if (soundEnabled && audioRef.current) {
-      audioRef.current.currentTime = 0;
-      audioRef.current.play().catch(() => {});
-    }
-  }, [soundEnabled]);
+    playSound(soundEnabled, soundVolume, soundType);
+  }, [soundEnabled, soundVolume, soundType]);
 
   // Fetch orders
   const fetchOrders = useCallback(async () => {
@@ -359,7 +361,7 @@ const CookModePage = () => {
     <div className="fixed inset-0 bg-zinc-950 text-white overflow-hidden flex flex-col">
       {/* Toast Notifications */}
       <Toaster
-        position="bottom-center"
+        position="top-center"
         toastOptions={{
           duration: 2500,
           style: {
@@ -368,20 +370,16 @@ const CookModePage = () => {
             border: '1px solid #27272a',
             fontSize: '13px',
             fontWeight: 600,
+            marginTop: '4rem',
           },
           success: { iconTheme: { primary: '#10b981', secondary: '#fff' } },
           error: { iconTheme: { primary: '#ef4444', secondary: '#fff' } },
         }}
       />
 
-      {/* Notification Sound */}
-      <audio ref={audioRef} preload="auto">
-        <source src="/sounds/notification.mp3" type="audio/mpeg" />
-        <source src="/sounds/notification.wav" type="audio/wav" />
-      </audio>
-
       <DndContext
         sensors={sensors}
+        collisionDetection={closestCorners}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}

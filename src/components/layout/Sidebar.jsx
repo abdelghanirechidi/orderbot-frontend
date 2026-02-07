@@ -36,8 +36,8 @@ const Sidebar = () => {
     { name: t('nav.orders'), href: '/app/dashboard', icon: ClipboardList },
     { name: t('nav.menu'), href: '/app/menu', icon: UtensilsCrossed },
     { name: t('nav.statistics'), href: '/app/stats', icon: BarChart3 },
-    { name: t('nav.settings'), href: '/app/settings', icon: Settings },
     { name: t('nav.support'), href: '/app/messaging', icon: MessageCircle },
+    { name: t('nav.settings'), href: '/app/settings', icon: Settings },
   ];
   const newOrdersCount = useOrdersStore((state) => state.getNewOrdersCount());
   const { unreadCount: unreadMessagesCount, fetchUnreadCount } = useMessagingStore();

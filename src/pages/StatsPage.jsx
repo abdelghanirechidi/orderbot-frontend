@@ -191,113 +191,249 @@ const StatsPage = () => {
     ? `${trends.orderTrend > 0 ? t('statistics.increase') : t('statistics.decrease')} ${Math.abs(trends.orderTrend).toFixed(1)}%`
     : '';
 
+  // Widget size config: 'full' | 'half' | 'third'
+  const WIDGET_SIZES = {
+    statsCards: 'full',
+    revenueChart: 'full',
+    topItems: 'half',
+    ordersChart: 'half',
+    categoryChart: 'third',
+    performanceScore: 'third',
+    trendsInsight: 'third',
+  };
+
+  const WIDGET_GRID_CLASS = {
+    full: 'col-span-12',
+    half: 'col-span-12 lg:col-span-6',
+    third: 'col-span-12 md:col-span-6 lg:col-span-4',
+  };
+
   // Widget rendering functions
   const renderWidget = (widgetId, index) => {
     const delay = `${(index + 1) * 100}ms`;
+    const sizeClass = WIDGET_GRID_CLASS[WIDGET_SIZES[widgetId] || 'full'];
 
     switch (widgetId) {
       case 'statsCards':
-        return <StatsCards key={widgetId} overview={overview} />;
+        return <div key={widgetId} className={sizeClass}><StatsCards overview={overview} /></div>;
 
       case 'categoryChart':
         return (
-          <div key={widgetId} className="card-premium rounded-2xl p-6 animate-in" style={{ animationDelay: delay }}>
-            {allocationData.length > 0 ? (
-              <AllocationChart
-                data={allocationData}
-                title={t('statistics.categoryPerformance')}
-              />
-            ) : (
-              <div className="flex flex-col items-center justify-center h-[200px] text-muted-foreground">
-                <BarChart3 className="w-12 h-12 mb-3 opacity-30" />
-                <p className="text-sm">{t('statistics.noCategoryData')}</p>
-                <p className="text-xs mt-1">{t('statistics.categoryDataWillAppear')}</p>
-              </div>
-            )}
+          <div key={widgetId} className={sizeClass}>
+            <div className="card-premium rounded-2xl p-6 animate-in h-full" style={{ animationDelay: delay }}>
+              {allocationData.length > 0 ? (
+                <AllocationChart
+                  data={allocationData}
+                  title={t('statistics.categoryPerformance')}
+                />
+              ) : (
+                <div className="flex flex-col items-center justify-center h-[200px] text-muted-foreground">
+                  <BarChart3 className="w-12 h-12 mb-3 opacity-30" />
+                  <p className="text-sm">{t('statistics.noCategoryData')}</p>
+                  <p className="text-xs mt-1">{t('statistics.categoryDataWillAppear')}</p>
+                </div>
+              )}
+            </div>
           </div>
         );
 
       case 'performanceScore':
         return (
-          <div key={widgetId} className="card-premium rounded-2xl p-6 animate-in" style={{ animationDelay: delay }}>
-            <div className="flex items-start justify-between mb-2">
-              <div>
-                <h3 className="text-sm font-medium text-muted-foreground">{t('statistics.performanceScore')}</h3>
+          <div key={widgetId} className={sizeClass}>
+            <div className="card-premium rounded-2xl p-6 animate-in h-full" style={{ animationDelay: delay }}>
+              <div className="flex items-start justify-between mb-2">
+                <div>
+                  <h3 className="text-sm font-medium text-muted-foreground">{t('statistics.performanceScore')}</h3>
+                </div>
+                <button className="w-8 h-8 rounded-full bg-muted/30 hover:bg-muted/50 flex items-center justify-center transition-colors">
+                  <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
+                </button>
               </div>
-              <button className="w-8 h-8 rounded-full bg-muted/30 hover:bg-muted/50 flex items-center justify-center transition-colors">
-                <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
-              </button>
+              <div className="flex items-center justify-center">
+                <GaugeScore
+                  value={performanceScore}
+                  max={100}
+                  size="md"
+                  showArrow={false}
+                />
+              </div>
+              <p className="text-center text-sm text-muted-foreground mt-2">
+                {performanceScore >= 70 ? (
+                  <span className="text-emerald-500 dark:text-emerald-400">{t('statistics.excellentPerformance')}</span>
+                ) : performanceScore >= 40 ? (
+                  <span className="text-yellow-500 dark:text-yellow-400">{t('statistics.stablePerformance')}</span>
+                ) : (
+                  <span className="text-red-500 dark:text-red-400">{t('statistics.attentionRequired')}</span>
+                )}
+              </p>
             </div>
-            <div className="flex items-center justify-center">
-              <GaugeScore
-                value={performanceScore}
-                max={100}
-                size="md"
-                showArrow={false}
-              />
-            </div>
-            <p className="text-center text-sm text-muted-foreground mt-2">
-              {performanceScore >= 70 ? (
-                <span className="text-emerald-500 dark:text-emerald-400">{t('statistics.excellentPerformance')}</span>
-              ) : performanceScore >= 40 ? (
-                <span className="text-yellow-500 dark:text-yellow-400">{t('statistics.stablePerformance')}</span>
-              ) : (
-                <span className="text-red-500 dark:text-red-400">{t('statistics.attentionRequired')}</span>
-              )}
-            </p>
           </div>
         );
 
       case 'trendsInsight':
         return (
-          <div key={widgetId} className="card-premium rounded-2xl p-6 animate-in" style={{ animationDelay: delay }}>
-            <InsightCard
-              title={t('statistics.dailyTrends')}
-              content={trendMessage}
-              highlight={trendHighlight}
-              sources={[
-                { id: 'orders', letter: 'O', bg: 'bg-orange-500', text: 'text-white' },
-                { id: 'revenue', letter: 'R', bg: 'bg-yellow-400', text: 'text-black' },
-                { id: 'items', letter: 'I', bg: 'bg-white dark:bg-slate-200', text: 'text-black' },
-                { id: 'time', letter: 'T', bg: 'bg-emerald-500', text: 'text-white' },
-              ]}
-            />
+          <div key={widgetId} className={sizeClass}>
+            <div className="card-premium rounded-2xl p-6 animate-in h-full" style={{ animationDelay: delay }}>
+              <InsightCard
+                title={t('statistics.dailyTrends')}
+                content={trendMessage}
+                highlight={trendHighlight}
+                sources={[
+                  { id: 'orders', letter: 'O', bg: 'bg-orange-500', text: 'text-white' },
+                  { id: 'revenue', letter: 'R', bg: 'bg-yellow-400', text: 'text-black' },
+                  { id: 'items', letter: 'I', bg: 'bg-white dark:bg-slate-200', text: 'text-black' },
+                  { id: 'time', letter: 'T', bg: 'bg-emerald-500', text: 'text-white' },
+                ]}
+              />
+            </div>
           </div>
         );
 
       case 'revenueChart':
         return (
-          <div key={widgetId} className="card-premium rounded-2xl p-6 animate-in" style={{ animationDelay: delay }}>
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary/10 rounded-xl">
-                  <TrendingUp className="w-5 h-5 text-primary" />
+          <div key={widgetId} className={sizeClass}>
+            <div className="card-premium rounded-2xl p-6 animate-in" style={{ animationDelay: delay }}>
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-primary/10 rounded-xl">
+                    <TrendingUp className="w-5 h-5 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold">{t('statistics.revenue')}</h3>
+                    <p className="text-xs text-muted-foreground">{t('statistics.revenueEvolution')}</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-semibold">{t('statistics.revenue')}</h3>
-                  <p className="text-xs text-muted-foreground">{t('statistics.revenueEvolution')}</p>
-                </div>
+                <button className="w-8 h-8 rounded-full bg-muted/30 hover:bg-muted/50 flex items-center justify-center transition-colors">
+                  <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
+                </button>
               </div>
-              <button className="w-8 h-8 rounded-full bg-muted/30 hover:bg-muted/50 flex items-center justify-center transition-colors">
-                <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
-              </button>
-            </div>
 
-            {chartData.length === 0 ? (
-              <div className="h-64 flex items-center justify-center text-muted-foreground">
-                <div className="text-center">
-                  <BarChart3 className="w-12 h-12 mx-auto mb-3 text-muted-foreground/30" />
-                  <p className="text-sm">{t('statistics.noDataPeriod')}</p>
+              {chartData.length === 0 ? (
+                <div className="h-64 flex items-center justify-center text-muted-foreground">
+                  <div className="text-center">
+                    <BarChart3 className="w-12 h-12 mx-auto mb-3 text-muted-foreground/30" />
+                    <p className="text-sm">{t('statistics.noDataPeriod')}</p>
+                  </div>
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height={280}>
+                  <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="colorRevenuePremium" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={chartColors.primary} stopOpacity={chartColors.gradient.start}/>
+                        <stop offset="50%" stopColor={chartColors.primary} stopOpacity={chartColors.gradient.mid}/>
+                        <stop offset="100%" stopColor={chartColors.primary} stopOpacity={chartColors.gradient.end}/>
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke={chartColors.grid}
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fontSize: 11, fill: chartColors.tick }}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 11, fill: chartColors.tick }}
+                      tickFormatter={formatYAxisValue}
+                      tickLine={false}
+                      axisLine={false}
+                      width={55}
+                      domain={['auto', 'auto']}
+                      allowDecimals={false}
+                    />
+                    <Tooltip content={<CustomTooltip />} />
+                    <Area
+                      type="monotone"
+                      dataKey="revenue"
+                      stroke={chartColors.primary}
+                      strokeWidth={2.5}
+                      fill="url(#colorRevenuePremium)"
+                      dot={false}
+                      activeDot={{
+                        r: 6,
+                        fill: chartColors.primary,
+                        stroke: chartColors.background,
+                        strokeWidth: 3,
+                      }}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </div>
+        );
+
+      case 'topItems':
+        return (
+          <div key={widgetId} className={sizeClass}>
+            <div className="card-premium rounded-2xl p-6 animate-in h-full" style={{ animationDelay: delay }}>
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-yellow-500/10 rounded-xl">
+                    <Trophy className="w-5 h-5 text-yellow-500 dark:text-yellow-400" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold">{t('statistics.topSales')}</h3>
+                    <p className="text-xs text-muted-foreground">{t('statistics.bestSellingItems')}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 px-2 py-1 bg-yellow-500/10 rounded-lg">
+                  <Flame className="w-3 h-3 text-yellow-500 dark:text-yellow-400" />
+                  <span className="text-xs font-medium text-yellow-500 dark:text-yellow-400">{t('statistics.hot')}</span>
                 </div>
               </div>
-            ) : (
-              <ResponsiveContainer width="100%" height={280}>
-                <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+
+              {topItems.length === 0 ? (
+                <div className="h-64 flex items-center justify-center text-muted-foreground">
+                  <div className="text-center">
+                    <Trophy className="w-12 h-12 mx-auto mb-3 text-muted-foreground/30" />
+                    <p className="text-sm">{t('statistics.noSalesPeriod')}</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-[280px] overflow-y-auto scrollbar-thin pr-1">
+                  {topItems.slice(0, 8).map((item, index) => (
+                    <TopItemCard
+                      key={item.menuItem?.id || index}
+                      item={item}
+                      rank={index + 1}
+                      t={t}
+                      medalColors={medalColors}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+
+      case 'ordersChart':
+        if (chartData.length === 0) return null;
+        return (
+          <div key={widgetId} className={sizeClass}>
+            <div className="card-premium rounded-2xl p-6 animate-in h-full" style={{ animationDelay: delay }}>
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-blue-500/10 rounded-xl">
+                    <BarChart3 className="w-5 h-5 text-blue-500 dark:text-blue-400" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold">{t('statistics.ordersCount')}</h3>
+                    <p className="text-xs text-muted-foreground">{t('statistics.dailyVolume')}</p>
+                  </div>
+                </div>
+              </div>
+
+              <ResponsiveContainer width="100%" height={180}>
+                <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                   <defs>
-                    <linearGradient id="colorRevenuePremium" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={chartColors.primary} stopOpacity={chartColors.gradient.start}/>
-                      <stop offset="50%" stopColor={chartColors.primary} stopOpacity={chartColors.gradient.mid}/>
-                      <stop offset="100%" stopColor={chartColors.primary} stopOpacity={chartColors.gradient.end}/>
+                    <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={isLight ? '#d97706' : '#fbbf24'} stopOpacity={1}/>
+                      <stop offset="100%" stopColor={chartColors.primary} stopOpacity={1}/>
                     </linearGradient>
                   </defs>
                   <CartesianGrid
@@ -313,141 +449,35 @@ const StatsPage = () => {
                   />
                   <YAxis
                     tick={{ fontSize: 11, fill: chartColors.tick }}
-                    tickFormatter={formatYAxisValue}
                     tickLine={false}
                     axisLine={false}
-                    width={55}
-                    domain={['auto', 'auto']}
+                    width={35}
                     allowDecimals={false}
+                    domain={[0, 'auto']}
                   />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Area
-                    type="monotone"
-                    dataKey="revenue"
-                    stroke={chartColors.primary}
-                    strokeWidth={2.5}
-                    fill="url(#colorRevenuePremium)"
-                    dot={false}
-                    activeDot={{
-                      r: 6,
-                      fill: chartColors.primary,
-                      stroke: chartColors.background,
-                      strokeWidth: 3,
+                  <Tooltip
+                    content={({ active, payload, label }) => {
+                      if (!active || !payload?.length) return null;
+                      return (
+                        <div className="bg-card border border-border rounded-xl shadow-2xl p-3">
+                          <p className="text-xs font-medium text-muted-foreground mb-1">{label}</p>
+                          <p className="text-sm">
+                            <span className="font-bold text-primary">{payload[0].value}</span>
+                            <span className="text-muted-foreground ml-1">{payload[0].value > 1 ? t('statistics.orders') : t('statistics.order')}</span>
+                          </p>
+                        </div>
+                      );
                     }}
                   />
-                </AreaChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        );
-
-      case 'topItems':
-        return (
-          <div key={widgetId} className="card-premium rounded-2xl p-6 animate-in" style={{ animationDelay: delay }}>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-yellow-500/10 rounded-xl">
-                  <Trophy className="w-5 h-5 text-yellow-500 dark:text-yellow-400" />
-                </div>
-                <div>
-                  <h3 className="font-semibold">{t('statistics.topSales')}</h3>
-                  <p className="text-xs text-muted-foreground">{t('statistics.bestSellingItems')}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-1 px-2 py-1 bg-yellow-500/10 rounded-lg">
-                <Flame className="w-3 h-3 text-yellow-500 dark:text-yellow-400" />
-                <span className="text-xs font-medium text-yellow-500 dark:text-yellow-400">{t('statistics.hot')}</span>
-              </div>
-            </div>
-
-            {topItems.length === 0 ? (
-              <div className="h-64 flex items-center justify-center text-muted-foreground">
-                <div className="text-center">
-                  <Trophy className="w-12 h-12 mx-auto mb-3 text-muted-foreground/30" />
-                  <p className="text-sm">{t('statistics.noSalesPeriod')}</p>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-2 max-h-[280px] overflow-y-auto scrollbar-thin pr-1">
-                {topItems.slice(0, 8).map((item, index) => (
-                  <TopItemCard
-                    key={item.menuItem?.id || index}
-                    item={item}
-                    rank={index + 1}
-                    t={t}
-                    medalColors={medalColors}
+                  <Bar
+                    dataKey="orders"
+                    fill="url(#barGradient)"
+                    radius={[8, 8, 0, 0]}
+                    maxBarSize={45}
                   />
-                ))}
-              </div>
-            )}
-          </div>
-        );
-
-      case 'ordersChart':
-        if (chartData.length === 0) return null;
-        return (
-          <div key={widgetId} className="card-premium rounded-2xl p-6 animate-in" style={{ animationDelay: delay }}>
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-blue-500/10 rounded-xl">
-                  <BarChart3 className="w-5 h-5 text-blue-500 dark:text-blue-400" />
-                </div>
-                <div>
-                  <h3 className="font-semibold">{t('statistics.ordersCount')}</h3>
-                  <p className="text-xs text-muted-foreground">{t('statistics.dailyVolume')}</p>
-                </div>
-              </div>
+                </BarChart>
+              </ResponsiveContainer>
             </div>
-
-            <ResponsiveContainer width="100%" height={180}>
-              <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={isLight ? '#d97706' : '#fbbf24'} stopOpacity={1}/>
-                    <stop offset="100%" stopColor={chartColors.primary} stopOpacity={1}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  stroke={chartColors.grid}
-                  vertical={false}
-                />
-                <XAxis
-                  dataKey="date"
-                  tick={{ fontSize: 11, fill: chartColors.tick }}
-                  tickLine={false}
-                  axisLine={false}
-                />
-                <YAxis
-                  tick={{ fontSize: 11, fill: chartColors.tick }}
-                  tickLine={false}
-                  axisLine={false}
-                  width={35}
-                  allowDecimals={false}
-                  domain={[0, 'auto']}
-                />
-                <Tooltip
-                  content={({ active, payload, label }) => {
-                    if (!active || !payload?.length) return null;
-                    return (
-                      <div className="bg-card border border-border rounded-xl shadow-2xl p-3">
-                        <p className="text-xs font-medium text-muted-foreground mb-1">{label}</p>
-                        <p className="text-sm">
-                          <span className="font-bold text-primary">{payload[0].value}</span>
-                          <span className="text-muted-foreground ml-1">{payload[0].value > 1 ? t('statistics.orders') : t('statistics.order')}</span>
-                        </p>
-                      </div>
-                    );
-                  }}
-                />
-                <Bar
-                  dataKey="orders"
-                  fill="url(#barGradient)"
-                  radius={[8, 8, 0, 0]}
-                  maxBarSize={45}
-                />
-              </BarChart>
-            </ResponsiveContainer>
           </div>
         );
 
@@ -520,8 +550,8 @@ const StatsPage = () => {
         </div>
       </div>
 
-      {/* Render widgets dynamically in order */}
-      <div className="space-y-6">
+      {/* Render widgets dynamically in responsive grid */}
+      <div className="grid grid-cols-12 gap-4 sm:gap-6">
         {enabledWidgets.map((widget, index) => renderWidget(widget.id, index))}
       </div>
 
