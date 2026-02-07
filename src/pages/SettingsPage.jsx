@@ -189,33 +189,6 @@ const SettingsPage = () => {
   const [isGeocoding, setIsGeocoding] = useState(false);
   const lastGeocodedAddress = useRef('');
 
-  // Auto-geocode address on blur
-  const handleAddressBlur = useCallback(async () => {
-    const address = formData.restaurant.address?.trim();
-    if (!address || address.length < 5) return;
-    if (address === lastGeocodedAddress.current) return;
-    // Only auto-fill if coordinates are empty
-    if (formData.restaurant.latitude && formData.restaurant.longitude) return;
-
-    lastGeocodedAddress.current = address;
-    setIsGeocoding(true);
-    try {
-      const result = await geocodeAddress(address);
-      if (result) {
-        setFormData(prev => ({
-          ...prev,
-          restaurant: {
-            ...prev.restaurant,
-            latitude: result.lat,
-            longitude: result.lng,
-          },
-        }));
-      }
-    } finally {
-      setIsGeocoding(false);
-    }
-  }, [formData.restaurant.address, formData.restaurant.latitude, formData.restaurant.longitude]);
-
   const currentPlanCode = getPlanCode();
 
   const [formData, setFormData] = useState({
@@ -245,6 +218,33 @@ const SettingsPage = () => {
     openingHours: DEFAULT_OPENING_HOURS,
   });
   const [saveSuccess, setSaveSuccess] = useState(false);
+
+  // Auto-geocode address on blur
+  const handleAddressBlur = useCallback(async () => {
+    const address = formData.restaurant.address?.trim();
+    if (!address || address.length < 5) return;
+    if (address === lastGeocodedAddress.current) return;
+    // Only auto-fill if coordinates are empty
+    if (formData.restaurant.latitude && formData.restaurant.longitude) return;
+
+    lastGeocodedAddress.current = address;
+    setIsGeocoding(true);
+    try {
+      const result = await geocodeAddress(address);
+      if (result) {
+        setFormData(prev => ({
+          ...prev,
+          restaurant: {
+            ...prev.restaurant,
+            latitude: result.lat,
+            longitude: result.lng,
+          },
+        }));
+      }
+    } finally {
+      setIsGeocoding(false);
+    }
+  }, [formData.restaurant.address, formData.restaurant.latitude, formData.restaurant.longitude]);
 
   useEffect(() => {
     fetchSettings();
