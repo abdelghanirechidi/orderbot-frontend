@@ -198,10 +198,10 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
         <div className="flex flex-wrap items-center gap-1.5">
           {/* Delivery type */}
           <div className={cn(
-            'inline-flex items-center gap-1 px-2 py-1 text-[10px] font-semibold rounded border',
+            'inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold rounded border',
             isDelivery
-              ? 'bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300'
-              : 'bg-purple-50 dark:bg-purple-950/30 border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300'
+              ? 'bg-blue-100 dark:bg-blue-950/30 border-blue-300 dark:border-blue-800 text-blue-800 dark:text-blue-300'
+              : 'bg-purple-100 dark:bg-purple-950/30 border-purple-300 dark:border-purple-800 text-purple-800 dark:text-purple-300'
           )}>
             {isDelivery ? <Bike className="w-3 h-3" /> : <ShoppingBag className="w-3 h-3" />}
             {isDelivery ? t('orders.delivery') : t('orders.pickup')}
@@ -209,10 +209,10 @@ const OrderCard = ({ order, onStatusChange, onViewDetails, onUndoStatus }) => {
 
           {/* Payment status */}
           <div className={cn(
-            'inline-flex items-center gap-1 px-2 py-1 text-[10px] font-semibold rounded border',
+            'inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold rounded border',
             order.isPaid
-              ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
-              : 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300'
+              ? 'bg-emerald-100 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
+              : 'bg-red-100 dark:bg-red-950/30 border-red-300 dark:border-red-800 text-red-800 dark:text-red-300'
           )}>
             <CreditCard className="w-3 h-3" />
             {order.isPaid ? t('orders.paid') : t('orders.unpaid')}

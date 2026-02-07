@@ -66,30 +66,30 @@
   --color-primary: #ea580c;
   --color-primary-hover: #c2410c;
   --color-primary-foreground: #fffdf7;
-  --color-secondary: #faf4ea;
+  --color-secondary: #f7efe0;
   --color-secondary-foreground: #1a1408;
-  --color-muted: #f3eadb;
-  --color-muted-foreground: #887a68;
+  --color-muted: #f0e5d0;
+  --color-muted-foreground: #80725f;
   --color-accent: #f59e0b;
   --color-accent-foreground: #1a1408;
   --color-destructive: #dc2626;
   --color-destructive-foreground: #fffdf7;
   --color-success: #16a34a;
   --color-success-foreground: #fffdf7;
-  --color-border: #e3d5bf;
-  --color-border-subtle: #f0e3cd;
-  --color-input: #e3d5bf;
+  --color-border: #dfd0b6;
+  --color-border-subtle: #ecdbc3;
+  --color-input: #dfd0b6;
   --color-ring: #ea580c;
-  --color-background: #fefcf6;
+  --color-background: #fdf8ee;
   --color-foreground: #1a1408;
-  --color-card: #fffdf8;
+  --color-card: #fefaf0;
   --color-card-foreground: #1a1408;
-  --color-card-elevated: #faf4ea;
-  --color-popover: #fffdf8;
+  --color-card-elevated: #f7efe0;
+  --color-popover: #fefaf0;
   --color-popover-foreground: #1a1408;
-  --color-sidebar: #faf3e7;
+  --color-sidebar: #f7eddc;
   --color-sidebar-foreground: #1a1408;
-  --color-sidebar-border: #e3d5bf;
+  --color-sidebar-border: #dfd0b6;
 
   /* Light mode status colors - slightly muted for elegance */
   --color-status-new: #2563eb;
@@ -214,9 +214,9 @@
   }
 
   .light .glass {
-    background: rgba(254, 252, 246, 0.88);
-    border: 1px solid rgba(180, 155, 110, 0.12);
-    box-shadow: 0 1px 3px rgba(120, 90, 40, 0.06);
+    background: rgba(253, 248, 238, 0.88);
+    border: 1px solid rgba(180, 155, 110, 0.15);
+    box-shadow: 0 1px 3px rgba(120, 90, 40, 0.07);
   }
 
   /* Premium Card - Dark mode */
@@ -243,15 +243,15 @@
 
   /* Premium Card - Light mode: warm cream with soft shadows */
   .light .card-premium {
-    background: #fffdf8;
-    border: 1px solid #e3d5bf;
+    background: #fefaf0;
+    border: 1px solid #dfd0b6;
     box-shadow:
       0 1px 3px rgba(120, 90, 40, 0.06),
       0 1px 2px rgba(120, 90, 40, 0.04);
   }
 
   .light .card-premium:hover {
-    border-color: #d4c3a8;
+    border-color: #cebea2;
     box-shadow:
       0 4px 6px -1px rgba(120, 90, 40, 0.08),
       0 2px 4px -2px rgba(120, 90, 40, 0.05);

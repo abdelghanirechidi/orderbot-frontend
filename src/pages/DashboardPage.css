@@ -43,8 +43,8 @@
 /* Light Mode Variables - Warm crème brûlée tones */
 @media (prefers-color-scheme: light) {
   :root {
-    --dashboard-bg: #efe4d0;
-    --dashboard-card: rgba(255, 253, 248, 0.98);
+    --dashboard-bg: #ebddc8;
+    --dashboard-card: rgba(254, 250, 240, 0.98);
     --dashboard-border: rgba(140, 110, 60, 0.18);
     --dashboard-text: #1a1408;
     --dashboard-text-muted: #6b5d4a;
