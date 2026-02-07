@@ -354,6 +354,28 @@ export const useVoiceCall = (socket, user) => {
       cleanup();
     };
 
+    // Call upgraded to group - clean up 1-on-1 connection
+    const handleUpgradeToGroup = (data) => {
+      console.log('[Call] Upgrading to group call, room:', data.roomId);
+      // Close peer connection without sending end signal
+      if (localStreamRef.current) {
+        localStreamRef.current.getTracks().forEach(track => track.stop());
+        localStreamRef.current = null;
+      }
+      if (peerConnectionRef.current) {
+        peerConnectionRef.current.close();
+        peerConnectionRef.current = null;
+      }
+      remoteStreamRef.current = null;
+      targetIdRef.current = null;
+      setRemoteStream(null);
+      setCallState('idle');
+      setIsMuted(false);
+      setError(null);
+      setRemoteUser(null);
+      setCallId(null);
+    };
+
     socket.on('voice_call_initiated', handleInitiated);
     socket.on('voice_call_accepted', handleAccepted);
     socket.on('voice_call_offer', handleOffer);
@@ -363,6 +385,7 @@ export const useVoiceCall = (socket, user) => {
     socket.on('voice_call_ended', handleEnded);
     socket.on('voice_call_error', handleError);
     socket.on('voice_call_cancelled', handleCancelled);
+    socket.on('voice_call_upgrade_to_group', handleUpgradeToGroup);
 
     return () => {
       socket.off('voice_call_initiated', handleInitiated);
@@ -374,6 +397,7 @@ export const useVoiceCall = (socket, user) => {
       socket.off('voice_call_ended', handleEnded);
       socket.off('voice_call_error', handleError);
       socket.off('voice_call_cancelled', handleCancelled);
+      socket.off('voice_call_upgrade_to_group', handleUpgradeToGroup);
     };
   }, [socket, cleanup]);
 

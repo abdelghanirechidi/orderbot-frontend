@@ -224,13 +224,14 @@ export const useGroupVoiceCall = (socket, user) => {
     }
   }, [socket, getLocalStream, setupSpeakingDetection]);
 
-  // Invite someone to the group call
-  const inviteToGroupCall = useCallback((targetSocketId, targetName) => {
+  // Invite someone to the group call (admin by socketId, or restaurant by restaurantId)
+  const inviteToGroupCall = useCallback((targetSocketId, targetName, targetRestaurantId = null) => {
     if (!socket || !roomIdRef.current) return;
     socket.emit('group_call_invite', {
       roomId: roomIdRef.current,
-      targetSocketId,
+      targetSocketId: targetRestaurantId ? null : targetSocketId,
       targetName,
+      targetRestaurantId,
     });
   }, [socket]);
 
@@ -399,6 +400,48 @@ export const useGroupVoiceCall = (socket, user) => {
       setTimeout(() => setError(null), 5000);
     };
 
+    // Handle upgrade from 1-on-1 call to group call
+    const handleUpgradeToGroup = async (data) => {
+      console.log('[GroupCall] Upgrading from 1-on-1 to group, room:', data.roomId);
+      try {
+        setGroupCallState('creating');
+        setError(null);
+        await getLocalStream();
+        setupSpeakingDetection('self', localStreamRef.current);
+
+        roomIdRef.current = data.roomId;
+        setRoomId(data.roomId);
+        setCallId(data.callId);
+        setGroupCallState('active');
+
+        // Set participants (self + others)
+        const selfInfo = {
+          id: user?.id,
+          name: user?.name || user?.username || 'Moi',
+          type: 'admin',
+          socketId: socket.id,
+          stream: localStreamRef.current,
+          isSpeaking: false,
+          isMuted: false,
+        };
+
+        const others = data.participants
+          .filter(p => p.socketId !== socket.id)
+          .map(p => ({ ...p, stream: null, isSpeaking: false, isMuted: false }));
+
+        setParticipants([selfInfo, ...others]);
+
+        // Create peer connections to all other participants
+        for (const participant of others) {
+          await createPeerConnection(participant.socketId, true);
+        }
+      } catch (err) {
+        console.error('[GroupCall] Error upgrading to group:', err);
+        setError('Failed to upgrade to group call');
+        setGroupCallState('idle');
+      }
+    };
+
     socket.on('group_call_created', handleCreated);
     socket.on('group_call_joined', handleJoined);
     socket.on('group_call_participant_joined', handleParticipantJoined);
@@ -408,6 +451,7 @@ export const useGroupVoiceCall = (socket, user) => {
     socket.on('group_call_ice_candidate', handleGroupIce);
     socket.on('group_call_incoming', handleIncoming);
     socket.on('group_call_error', handleError);
+    socket.on('voice_call_upgrade_to_group', handleUpgradeToGroup);
 
     return () => {
       socket.off('group_call_created', handleCreated);
@@ -419,8 +463,9 @@ export const useGroupVoiceCall = (socket, user) => {
       socket.off('group_call_ice_candidate', handleGroupIce);
       socket.off('group_call_incoming', handleIncoming);
       socket.off('group_call_error', handleError);
+      socket.off('voice_call_upgrade_to_group', handleUpgradeToGroup);
     };
-  }, [socket, user, createPeerConnection, cleanupPeerConnection]);
+  }, [socket, user, createPeerConnection, cleanupPeerConnection, getLocalStream, setupSpeakingDetection]);
 
   // Cleanup on unmount
   useEffect(() => {

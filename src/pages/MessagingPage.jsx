@@ -59,7 +59,7 @@ const TypingIndicator = () => (
 );
 
 // Message bubble component - Mobile optimized
-const MessageBubble = ({ message, isFromAdmin, formatTime, getImageSrc, onImageClick, t }) => {
+const MessageBubble = ({ message, isFromAdmin, formatTime, getImageSrc, onImageClick, t, senderName }) => {
   const imageSrc = getImageSrc(message);
 
   return (
@@ -85,7 +85,9 @@ const MessageBubble = ({ message, isFromAdmin, formatTime, getImageSrc, onImageC
             <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center">
               <Headphones className="w-2 h-2 sm:w-2.5 sm:h-2.5 text-white" />
             </div>
-            <span className="text-[10px] sm:text-[11px] font-semibold text-primary">{t('messaging.support')}</span>
+            <span className="text-[10px] sm:text-[11px] font-semibold text-primary">
+              {senderName ? `${t('messaging.support')} — ${senderName}` : t('messaging.support')}
+            </span>
           </div>
         )}
 
@@ -940,6 +942,7 @@ const MessagingPage = () => {
                   key={item.id}
                   message={item}
                   isFromAdmin={item.isFromAdmin}
+                  senderName={item.senderName}
                   formatTime={formatTime}
                   getImageSrc={getImageSrc}
                   onImageClick={setLightboxImage}

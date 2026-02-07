@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { io } from 'socket.io-client';
+import { Phone } from 'lucide-react';
 import useAdminStore from '../../stores/adminStore';
 import { useVoiceCall } from '../../hooks/useVoiceCall';
 import { useGroupVoiceCall } from '../../hooks/useGroupVoiceCall';
@@ -26,6 +27,7 @@ const AdminVoiceCallProvider = () => {
   const { admin } = useAdminStore();
   const [socket, setSocket] = useState(null);
   const [incomingCall, setIncomingCall] = useState(null);
+  const [activeCallInfo, setActiveCallInfo] = useState(null); // Track ongoing call claimed by another admin
   const [connectedAdmins, setConnectedAdmins] = useState([]);
   const socketRef = useRef(null);
 
@@ -74,6 +76,22 @@ const AdminVoiceCallProvider = () => {
       });
     });
 
+    // Another admin claimed (accepted) the call - dismiss our notification
+    newSocket.on('voice_call_claimed', (data) => {
+      console.log('[AdminVoiceCallProvider] Call claimed by:', data.claimedBy?.name);
+      setIncomingCall((prev) => {
+        if (prev && prev.callerId === data.callerId) {
+          return null; // Dismiss notification
+        }
+        return prev;
+      });
+      // Store info about the active call so we can offer "join" option
+      setActiveCallInfo({
+        callerId: data.callerId,
+        claimedBy: data.claimedBy,
+      });
+    });
+
     setSocket(newSocket);
     socketRef.current = newSocket;
 
@@ -97,11 +115,36 @@ const AdminVoiceCallProvider = () => {
     }
   };
 
+  // Clear activeCallInfo when the call ends
+  useEffect(() => {
+    if (!socket) return;
+    const handleCallEnded = () => setActiveCallInfo(null);
+    const handleClaimedCleared = () => setActiveCallInfo(null);
+    socket.on('voice_call_ended', handleCallEnded);
+    socket.on('voice_call_cancelled', handleCallEnded);
+    socket.on('voice_call_claimed_cleared', handleClaimedCleared);
+    return () => {
+      socket.off('voice_call_ended', handleCallEnded);
+      socket.off('voice_call_cancelled', handleCallEnded);
+      socket.off('voice_call_claimed_cleared', handleClaimedCleared);
+    };
+  }, [socket]);
+
+  // Join an ongoing 1-on-1 call (converts to group)
+  const handleJoinOngoingCall = () => {
+    if (activeCallInfo && socket) {
+      socket.emit('voice_call_join_ongoing', { callerId: activeCallInfo.callerId });
+      setActiveCallInfo(null);
+    }
+  };
+
   const value = {
     voiceCall,
     groupCall,
     incomingCall,
+    activeCallInfo,
     connectedAdmins,
+    handleJoinOngoingCall,
   };
 
   return (
@@ -115,6 +158,21 @@ const AdminVoiceCallProvider = () => {
           onAccept={handleAcceptCall}
           onReject={handleRejectCall}
         />
+      )}
+
+      {/* Floating "Join ongoing call" button when another admin is in a call */}
+      {activeCallInfo && voiceCall.callState === 'idle' && groupCall.groupCallState === 'idle' && (
+        <div className="fixed bottom-6 left-6 z-50 animate-in">
+          <button
+            onClick={handleJoinOngoingCall}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary/90 text-primary-foreground backdrop-blur-sm border border-primary/50 shadow-lg hover:bg-primary transition-all hover:scale-105"
+          >
+            <Phone className="w-4 h-4" />
+            <span className="text-sm font-medium">
+              Rejoindre l'appel ({activeCallInfo.claimedBy?.name})
+            </span>
+          </button>
+        </div>
       )}
 
       {/* Global incoming group call notification */}

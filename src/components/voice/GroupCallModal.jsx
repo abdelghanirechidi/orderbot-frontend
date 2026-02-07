@@ -18,6 +18,7 @@ const GroupCallModal = ({
   isMuted,
   error,
   connectedAdmins = [],
+  onlineRestaurants = [],
   onLeave,
   onToggleMute,
   onInvite,
@@ -108,7 +109,7 @@ const GroupCallModal = ({
           className="fixed bottom-6 right-6 z-50 cursor-pointer"
           onClick={() => setIsMinimized(false)}
         >
-          <div className="bg-card border-3 border-foreground rounded-2xl shadow-[4px_4px_0px_0px_rgba(0,0,0,0.8)] p-3 flex items-center gap-3 hover:translate-y-[-2px] transition-transform">
+          <div className="bg-card/95 backdrop-blur-xl border border-border/50 rounded-2xl shadow-2xl p-3 flex items-center gap-3 hover:translate-y-[-2px] transition-transform">
             {/* Participant avatars stacked */}
             <div className="flex -space-x-2">
               {participants.slice(0, 4).map((p, i) => (
@@ -151,9 +152,9 @@ const GroupCallModal = ({
     <>
       {audioElements}
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-        <div className="bg-card border-3 border-foreground rounded-2xl shadow-[8px_8px_0px_0px_rgba(0,0,0,0.8)] w-full max-w-lg mx-4 overflow-hidden">
+        <div className="bg-card/95 backdrop-blur-xl border border-border/50 rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden">
           {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b-3 border-foreground bg-gradient-to-r from-violet-500/10 to-purple-500/10">
+          <div className="flex items-center justify-between p-4 border-b border-border/50 bg-gradient-to-r from-violet-500/10 to-purple-500/10">
             <div className="flex items-center gap-2">
               <Users className="w-5 h-5 text-violet-400" />
               <div>
@@ -221,38 +222,69 @@ const GroupCallModal = ({
 
           {/* Invite panel */}
           {showInvite && (
-            <div className="mx-4 mb-3 p-3 bg-muted/30 border-2 border-border rounded-xl">
-              <h4 className="text-xs font-bold mb-2 flex items-center gap-1.5">
-                <UserPlus className="w-3.5 h-3.5" />
-                Inviter un admin
-              </h4>
-              {invitableAdmins.length === 0 ? (
-                <p className="text-xs text-muted-foreground">Aucun autre admin en ligne</p>
-              ) : (
-                <div className="space-y-1.5 max-h-32 overflow-y-auto">
-                  {invitableAdmins.map((ca) => (
-                    <button
-                      key={ca.id}
-                      onClick={() => {
-                        onInvite(ca.socketId, ca.name);
-                        setShowInvite(false);
-                      }}
-                      className="w-full flex items-center gap-2 p-2 rounded-lg hover:bg-muted/50 transition-colors text-left"
-                    >
-                      <div className="w-7 h-7 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-xs font-bold">
-                        {getInitials(ca.name)}
-                      </div>
-                      <span className="text-xs font-medium">{ca.name}</span>
-                      <Phone className="w-3 h-3 ml-auto text-emerald-400" />
-                    </button>
-                  ))}
+            <div className="mx-4 mb-3 p-3 bg-muted/30 border border-border/50 rounded-xl space-y-3">
+              {/* Admins section */}
+              <div>
+                <h4 className="text-xs font-bold mb-2 flex items-center gap-1.5">
+                  <UserPlus className="w-3.5 h-3.5" />
+                  Inviter un admin
+                </h4>
+                {invitableAdmins.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">Aucun autre admin en ligne</p>
+                ) : (
+                  <div className="space-y-1.5 max-h-32 overflow-y-auto">
+                    {invitableAdmins.map((ca) => (
+                      <button
+                        key={ca.id}
+                        onClick={() => {
+                          onInvite(ca.socketId, ca.name);
+                          setShowInvite(false);
+                        }}
+                        className="w-full flex items-center gap-2 p-2 rounded-lg hover:bg-muted/50 transition-colors text-left"
+                      >
+                        <div className="w-7 h-7 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-xs font-bold">
+                          {getInitials(ca.name)}
+                        </div>
+                        <span className="text-xs font-medium">{ca.name}</span>
+                        <Phone className="w-3 h-3 ml-auto text-emerald-400" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Restaurants section */}
+              {onlineRestaurants.length > 0 && (
+                <div>
+                  <h4 className="text-xs font-bold mb-2 flex items-center gap-1.5 text-primary">
+                    <Users className="w-3.5 h-3.5" />
+                    Inviter un restaurant
+                  </h4>
+                  <div className="space-y-1.5 max-h-32 overflow-y-auto">
+                    {onlineRestaurants.map((r) => (
+                      <button
+                        key={r.id}
+                        onClick={() => {
+                          onInvite(null, r.name, r.id);
+                          setShowInvite(false);
+                        }}
+                        className="w-full flex items-center gap-2 p-2 rounded-lg hover:bg-muted/50 transition-colors text-left"
+                      >
+                        <div className="w-7 h-7 rounded-full bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center text-white text-xs font-bold">
+                          {r.name?.charAt(0) || '?'}
+                        </div>
+                        <span className="text-xs font-medium">{r.name}</span>
+                        <Phone className="w-3 h-3 ml-auto text-emerald-400" />
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
           )}
 
           {/* Controls */}
-          <div className="flex items-center justify-center gap-3 p-4 border-t-3 border-foreground bg-muted/20">
+          <div className="flex items-center justify-center gap-3 p-4 border-t border-border/50 bg-muted/20">
             <button
               onClick={onToggleMute}
               className={cn(
@@ -279,7 +311,7 @@ const GroupCallModal = ({
 
             <button
               onClick={onLeave}
-              className="p-3 rounded-xl bg-red-500 text-white border-2 border-red-600 hover:bg-red-600 transition-all shadow-[3px_3px_0px_0px_rgba(0,0,0,0.3)]"
+              className="p-3 rounded-xl bg-red-500 text-white border border-red-600/50 hover:bg-red-600 transition-all shadow-lg shadow-red-500/30"
             >
               <PhoneOff className="w-5 h-5" />
             </button>
@@ -296,7 +328,7 @@ export const IncomingGroupCallNotification = ({ incomingGroupCall, onAccept, onR
 
   return (
     <div className="fixed top-6 right-6 z-[60] animate-in slide-in-from-top-4 duration-300">
-      <div className="bg-card border-3 border-foreground rounded-2xl shadow-[6px_6px_0px_0px_rgba(0,0,0,0.8)] p-4 w-72">
+      <div className="bg-card/95 backdrop-blur-xl border border-border/50 rounded-2xl shadow-2xl p-4 w-72">
         <div className="flex items-center gap-3 mb-3">
           <div className="w-10 h-10 rounded-full bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center animate-pulse">
             <Users className="w-5 h-5 text-white" />
@@ -314,13 +346,13 @@ export const IncomingGroupCallNotification = ({ incomingGroupCall, onAccept, onR
         <div className="flex gap-2">
           <button
             onClick={onReject}
-            className="flex-1 py-2 rounded-xl bg-red-500/10 text-red-400 border-2 border-red-500/20 hover:bg-red-500/20 text-xs font-bold transition-colors"
+            className="flex-1 py-2 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 text-xs font-bold transition-colors"
           >
             Refuser
           </button>
           <button
             onClick={onAccept}
-            className="flex-1 py-2 rounded-xl bg-emerald-500 text-white border-2 border-emerald-600 hover:bg-emerald-600 text-xs font-bold transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)]"
+            className="flex-1 py-2 rounded-xl bg-emerald-500 text-white border border-emerald-600/50 hover:bg-emerald-600 text-xs font-bold transition-colors shadow-lg shadow-emerald-500/30"
           >
             Rejoindre
           </button>

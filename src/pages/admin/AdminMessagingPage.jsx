@@ -309,7 +309,7 @@ const ConversationItem = ({ conversation, isSelected, onClick, isOnline }) => {
 };
 
 // Message bubble component
-const MessageBubble = ({ message, isFromAdmin, restaurantName, restaurantLogo, formatTime, getImageSrc, onImageClick }) => {
+const MessageBubble = ({ message, isFromAdmin, restaurantName, restaurantLogo, formatTime, getImageSrc, onImageClick, senderName }) => {
   const imageSrc = getImageSrc(message);
 
   return (
@@ -341,6 +341,13 @@ const MessageBubble = ({ message, isFromAdmin, restaurantName, restaurantLogo, f
               </div>
             )}
             <span className="text-[11px] font-semibold text-primary">{restaurantName}</span>
+          </div>
+        )}
+        {isFromAdmin && senderName && (
+          <div className="mb-1">
+            <span className="text-[11px] font-semibold text-primary-foreground/80">
+              Support — {senderName}
+            </span>
           </div>
         )}
 
@@ -405,9 +412,14 @@ const AdminMessagingPage = ({ embedded = false }) => {
   const [restaurantSearchTerm, setRestaurantSearchTerm] = useState('');
   const [restaurants, setRestaurants] = useState([]);
   const [loadingRestaurants, setLoadingRestaurants] = useState(false);
-  const [currentTab, setCurrentTab] = useState('messages'); // 'messages' or 'calls'
+  const [currentTab, setCurrentTab] = useState('messages'); // 'messages', 'calls', or 'admins'
   const [adminVoiceCalls, setAdminVoiceCalls] = useState([]);
   const [loadingCalls, setLoadingCalls] = useState(false);
+  // Admin DM state
+  const [adminDMs, setAdminDMs] = useState({}); // { adminId: [messages] }
+  const [selectedAdminDM, setSelectedAdminDM] = useState(null); // { id, name, socketId }
+  const [adminDMTyping, setAdminDMTyping] = useState(null);
+  const adminDMTypingTimeoutRef = useRef(null);
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
   const socketRef = useRef(null);
@@ -418,11 +430,17 @@ const AdminMessagingPage = ({ embedded = false }) => {
   // Voice call from global provider
   const voiceCallCtx = useAdminVoiceCallContext();
   const voiceCall = voiceCallCtx?.voiceCall;
+  const connectedAdminsList = voiceCallCtx?.connectedAdmins || [];
+  const selectedAdminDMRef = useRef(null);
 
   // Keep ref in sync
   useEffect(() => {
     selectedConversationRef.current = selectedConversation;
   }, [selectedConversation]);
+
+  useEffect(() => {
+    selectedAdminDMRef.current = selectedAdminDM;
+  }, [selectedAdminDM]);
 
   // Fetch conversations on mount
   useEffect(() => {
@@ -537,6 +555,32 @@ const AdminMessagingPage = ({ embedded = false }) => {
 
     // Voice calls handled by global AdminVoiceCallProvider
 
+    // Admin DM listeners
+    newSocket.on('admin_dm_receive', (message) => {
+      const currentDM = selectedAdminDMRef.current;
+      const otherAdminId = message.fromId === admin?.id ? message.toId : message.fromId;
+
+      setAdminDMs(prev => {
+        const existing = prev[otherAdminId] || [];
+        // Avoid duplicates
+        if (existing.some(m => m.id === message.id)) return prev;
+        return { ...prev, [otherAdminId]: [...existing, message] };
+      });
+    });
+
+    newSocket.on('admin_dm_history_result', (data) => {
+      setAdminDMs(prev => ({ ...prev, [data.targetId]: data.messages || [] }));
+    });
+
+    newSocket.on('admin_dm_typing', (data) => {
+      const currentDM = selectedAdminDMRef.current;
+      if (currentDM?.id === data.fromId) {
+        setAdminDMTyping(data.fromName);
+        if (adminDMTypingTimeoutRef.current) clearTimeout(adminDMTypingTimeoutRef.current);
+        adminDMTypingTimeoutRef.current = setTimeout(() => setAdminDMTyping(null), 3000);
+      }
+    });
+
     const statusInterval = setInterval(() => {
       if (newSocket.connected) {
         newSocket.emit('get_online_restaurants');
@@ -604,6 +648,37 @@ const AdminMessagingPage = ({ embedded = false }) => {
     if (imagePreview) URL.revokeObjectURL(imagePreview);
     setImagePreview(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  // Select an admin for DM
+  const handleSelectAdminDM = (adminUser) => {
+    setSelectedAdminDM(adminUser);
+    setSelectedConversation(null);
+    setMessages([]);
+    // Request history
+    if (socketRef.current) {
+      socketRef.current.emit('admin_dm_history', { targetId: adminUser.id });
+    }
+  };
+
+  // Send admin DM
+  const handleSendAdminDM = (e) => {
+    e.preventDefault();
+    if (!newMessage.trim() || !selectedAdminDM || !socketRef.current) return;
+
+    socketRef.current.emit('admin_dm_send', {
+      targetId: selectedAdminDM.id,
+      content: newMessage.trim(),
+    });
+    setNewMessage('');
+    if (textareaRef.current) textareaRef.current.style.height = 'auto';
+  };
+
+  // Admin DM typing
+  const handleAdminDMTyping = () => {
+    if (selectedAdminDM && socketRef.current) {
+      socketRef.current.emit('admin_dm_typing', { targetId: selectedAdminDM.id });
+    }
   };
 
   const handleSendMessage = async (e) => {
@@ -889,97 +964,258 @@ const AdminMessagingPage = ({ embedded = false }) => {
 
       {/* Main content */}
       <div className={cn(!embedded && "max-w-7xl mx-auto")}>
-        <div className={cn("flex", embedded ? "h-[calc(100vh-180px)]" : "h-[calc(100vh-64px)]")}>
+        <div className={cn("flex", embedded ? "h-[calc(100vh-140px)]" : "h-[calc(100vh-64px)]")}>
 
           {/* Conversations list */}
           <div className={cn(
             'w-full md:w-[340px] lg:w-[380px] border-r border-border/50 flex flex-col bg-card/30',
-            selectedConversation && 'hidden md:flex'
+            (selectedConversation || selectedAdminDM) && 'hidden md:flex'
           )}>
-            {/* Search & filters */}
-            <div className="p-4 border-b border-border/50 space-y-3">
-              <div className="relative">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <input
-                  type="text"
-                  placeholder="Rechercher..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 bg-muted/50 border border-border/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all placeholder:text-muted-foreground/60"
-                />
-              </div>
-
-              {/* Filter tabs */}
-              <div className="flex gap-2">
-                {[
-                  { id: 'all', label: 'Tous' },
-                  { id: 'open', label: 'Ouverts' },
-                  { id: 'unread', label: 'Non lus' },
-                  { id: 'archived', label: 'Archives' },
-                ].map((filter) => (
-                  <button
-                    key={filter.id}
-                    onClick={() => {
-                      setActiveFilter(filter.id);
-                      if (filter.id === 'archived') fetchArchivedConversations();
-                    }}
-                    className={cn(
-                      'px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
-                      activeFilter === filter.id
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-muted/50 text-muted-foreground hover:bg-muted'
-                    )}
-                  >
-                    {filter.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Conversations */}
-            <div className="flex-1 overflow-y-auto scrollbar-thin">
-              {loading ? (
-                <div className="flex flex-col items-center justify-center h-48">
-                  <div className="relative">
-                    <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center">
-                      <MessageCircle className="w-7 h-7 text-primary" />
+            {currentTab === 'admins' ? (
+              /* Admin DM list */
+              <>
+                <div className="p-4 border-b border-border/50">
+                  <p className="text-xs text-muted-foreground font-medium">
+                    {connectedAdminsList.length} admin{connectedAdminsList.length > 1 ? 's' : ''} en ligne
+                  </p>
+                </div>
+                <div className="flex-1 overflow-y-auto scrollbar-thin">
+                  {connectedAdminsList.filter(ca => ca.id !== admin?.id).length === 0 ? (
+                    <div className="flex flex-col items-center justify-center h-48 text-center p-6">
+                      <Users className="w-10 h-10 text-muted-foreground/30 mb-3" />
+                      <p className="text-muted-foreground text-sm">Aucun autre admin en ligne</p>
                     </div>
-                    <div className="absolute inset-0 rounded-xl border-2 border-primary/30 border-t-primary animate-spin" />
-                  </div>
-                  <p className="mt-4 text-sm text-muted-foreground">Chargement...</p>
+                  ) : (
+                    connectedAdminsList
+                      .filter(ca => ca.id !== admin?.id)
+                      .map((ca) => {
+                        const lastDM = (adminDMs[ca.id] || []).slice(-1)[0];
+                        return (
+                          <button
+                            key={ca.id}
+                            onClick={() => handleSelectAdminDM(ca)}
+                            className={cn(
+                              'w-full flex items-center gap-3 px-4 py-3 hover:bg-muted/30 transition-colors text-left border-b border-border/30',
+                              selectedAdminDM?.id === ca.id && 'bg-primary/5 border-l-2 border-l-primary'
+                            )}
+                          >
+                            <div className="relative">
+                              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-violet-500 to-purple-500 flex items-center justify-center text-white text-sm font-bold">
+                                {(ca.name || '?').charAt(0).toUpperCase()}
+                              </div>
+                              <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 border-2 border-card" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium truncate">{ca.name || ca.username}</p>
+                              {lastDM && (
+                                <p className="text-xs text-muted-foreground truncate">{lastDM.content}</p>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })
+                  )}
                 </div>
-              ) : filteredConversations.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-64 text-center p-6">
-                  <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center mb-4">
-                    <Inbox className="w-8 h-8 text-muted-foreground/50" />
+              </>
+            ) : (
+              /* Restaurant conversations list */
+              <>
+                {/* Search & filters */}
+                <div className="p-4 border-b border-border/50 space-y-3">
+                  <div className="relative">
+                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <input
+                      type="text"
+                      placeholder="Rechercher..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2.5 bg-muted/50 border border-border/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all placeholder:text-muted-foreground/60"
+                    />
                   </div>
-                  <p className="text-muted-foreground font-medium">
-                    {searchTerm ? 'Aucun résultat' : 'Aucune conversation'}
-                  </p>
-                  <p className="text-muted-foreground/70 text-sm mt-1">
-                    {searchTerm ? 'Essayez un autre terme' : 'Les messages apparaîtront ici'}
-                  </p>
+
+                  {/* Filter tabs */}
+                  <div className="flex gap-2">
+                    {[
+                      { id: 'all', label: 'Tous' },
+                      { id: 'open', label: 'Ouverts' },
+                      { id: 'unread', label: 'Non lus' },
+                      { id: 'archived', label: 'Archives' },
+                    ].map((filter) => (
+                      <button
+                        key={filter.id}
+                        onClick={() => {
+                          setActiveFilter(filter.id);
+                          if (filter.id === 'archived') fetchArchivedConversations();
+                        }}
+                        className={cn(
+                          'px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
+                          activeFilter === filter.id
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-muted/50 text-muted-foreground hover:bg-muted'
+                        )}
+                      >
+                        {filter.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              ) : (
-                filteredConversations.map(conversation => (
-                  <ConversationItem
-                    key={conversation.id}
-                    conversation={conversation}
-                    isSelected={selectedConversation?.id === conversation.id}
-                    isOnline={onlineRestaurants.has(conversation.restaurantId)}
-                    onClick={() => setSelectedConversation(conversation)}
-                  />
-                ))
-              )}
-            </div>
+
+                {/* Conversations */}
+                <div className="flex-1 overflow-y-auto scrollbar-thin">
+                  {loading ? (
+                    <div className="flex flex-col items-center justify-center h-48">
+                      <div className="relative">
+                        <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center">
+                          <MessageCircle className="w-7 h-7 text-primary" />
+                        </div>
+                        <div className="absolute inset-0 rounded-xl border-2 border-primary/30 border-t-primary animate-spin" />
+                      </div>
+                      <p className="mt-4 text-sm text-muted-foreground">Chargement...</p>
+                    </div>
+                  ) : filteredConversations.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center h-64 text-center p-6">
+                      <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center mb-4">
+                        <Inbox className="w-8 h-8 text-muted-foreground/50" />
+                      </div>
+                      <p className="text-muted-foreground font-medium">
+                        {searchTerm ? 'Aucun résultat' : 'Aucune conversation'}
+                      </p>
+                      <p className="text-muted-foreground/70 text-sm mt-1">
+                        {searchTerm ? 'Essayez un autre terme' : 'Les messages apparaîtront ici'}
+                      </p>
+                    </div>
+                  ) : (
+                    filteredConversations.map(conversation => (
+                      <ConversationItem
+                        key={conversation.id}
+                        conversation={conversation}
+                        isSelected={selectedConversation?.id === conversation.id}
+                        isOnline={onlineRestaurants.has(conversation.restaurantId)}
+                        onClick={() => { setSelectedConversation(conversation); setSelectedAdminDM(null); }}
+                      />
+                    ))
+                  )}
+                </div>
+              </>
+            )}
           </div>
 
           {/* Chat area */}
           <div className={cn(
             'flex-1 flex flex-col',
-            !selectedConversation && 'hidden md:flex'
+            !selectedConversation && !selectedAdminDM && 'hidden md:flex'
           )}>
-            {selectedConversation ? (
+            {/* Admin DM Chat */}
+            {selectedAdminDM ? (
+              <>
+                {/* DM Header */}
+                <div className="px-4 py-3 bg-card/80 backdrop-blur-xl border-b border-border/50 flex items-center gap-3">
+                  <button
+                    onClick={() => setSelectedAdminDM(null)}
+                    className="md:hidden p-2 rounded-xl hover:bg-muted/50"
+                  >
+                    <ArrowLeft className="w-5 h-5" />
+                  </button>
+                  <div className="relative">
+                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-violet-500 to-purple-500 flex items-center justify-center text-white text-sm font-bold">
+                      {(selectedAdminDM.name || '?').charAt(0).toUpperCase()}
+                    </div>
+                    <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-card" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold">{selectedAdminDM.name}</h3>
+                    <p className="text-[11px] text-emerald-400">En ligne</p>
+                  </div>
+                </div>
+
+                {/* DM Messages */}
+                <div
+                  className="flex-1 overflow-y-auto px-4 py-4 scrollbar-thin"
+                  style={{
+                    backgroundImage: `radial-gradient(circle at 1px 1px, var(--color-border) 1px, transparent 0)`,
+                    backgroundSize: '24px 24px',
+                  }}
+                >
+                  {(adminDMs[selectedAdminDM.id] || []).length === 0 ? (
+                    <div className="flex flex-col items-center justify-center h-full text-center">
+                      <Users className="w-12 h-12 text-muted-foreground/20 mb-3" />
+                      <p className="text-muted-foreground text-sm">Commencez la conversation</p>
+                    </div>
+                  ) : (
+                    <>
+                      {(adminDMs[selectedAdminDM.id] || []).map((msg) => {
+                        const isMe = msg.fromId === admin?.id;
+                        return (
+                          <div key={msg.id} className={cn('flex w-full mb-3', isMe ? 'justify-end' : 'justify-start')}>
+                            <div className={cn(
+                              'relative max-w-[80%] sm:max-w-[70%] rounded-2xl px-4 py-2.5 shadow-sm',
+                              isMe
+                                ? 'bg-gradient-to-br from-violet-500 to-purple-500 text-white rounded-tr-sm'
+                                : 'bg-card border border-border/50 rounded-tl-sm'
+                            )}>
+                              {!isMe && (
+                                <div className="mb-1">
+                                  <span className="text-[11px] font-semibold text-violet-400">{msg.fromName}</span>
+                                </div>
+                              )}
+                              <p className="text-[14px] leading-relaxed whitespace-pre-wrap break-words">{msg.content}</p>
+                              <div className={cn('flex mt-1', isMe ? 'justify-end' : 'justify-start')}>
+                                <span className={cn('text-[10px] font-medium', isMe ? 'text-white/70' : 'text-muted-foreground')}>
+                                  {new Date(msg.timestamp).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                      {adminDMTyping && (
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
+                          <div className="flex gap-1">
+                            <span className="w-1.5 h-1.5 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                            <span className="w-1.5 h-1.5 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                            <span className="w-1.5 h-1.5 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                          </div>
+                          <span>{adminDMTyping} écrit...</span>
+                        </div>
+                      )}
+                      <div ref={messagesEndRef} />
+                    </>
+                  )}
+                </div>
+
+                {/* DM Input */}
+                <form onSubmit={handleSendAdminDM} className="p-3 border-t border-border/50 bg-card/50">
+                  <div className="flex items-end gap-2">
+                    <textarea
+                      ref={textareaRef}
+                      value={newMessage}
+                      onChange={(e) => {
+                        setNewMessage(e.target.value);
+                        handleAdminDMTyping();
+                        e.target.style.height = 'auto';
+                        e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px';
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault();
+                          handleSendAdminDM(e);
+                        }
+                      }}
+                      placeholder={`Message à ${selectedAdminDM.name}...`}
+                      className="flex-1 resize-none bg-muted/50 border border-border/50 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-500/50 transition-all placeholder:text-muted-foreground/60"
+                      rows={1}
+                    />
+                    <button
+                      type="submit"
+                      disabled={!newMessage.trim()}
+                      className="p-2.5 bg-violet-500 text-white rounded-xl hover:bg-violet-600 disabled:opacity-40 transition-all"
+                    >
+                      <Send className="w-4.5 h-4.5" />
+                    </button>
+                  </div>
+                </form>
+              </>
+            ) : selectedConversation ? (
               <>
                 {/* Chat header */}
                 <div className="px-4 py-3 bg-card/80 backdrop-blur-xl border-b border-border/50 flex items-center justify-between">
@@ -1105,6 +1341,18 @@ const AdminMessagingPage = ({ embedded = false }) => {
                     <Phone className="w-4 h-4 inline mr-1.5" />
                     Appels
                   </button>
+                  <button
+                    onClick={() => { setCurrentTab('admins'); setSelectedConversation(null); setMessages([]); }}
+                    className={cn(
+                      'flex-1 px-3 py-2 text-sm font-medium rounded-lg transition-all',
+                      currentTab === 'admins'
+                        ? 'bg-primary text-primary-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                    )}
+                  >
+                    <Users className="w-4 h-4 inline mr-1.5" />
+                    Admins
+                  </button>
                 </div>
 
                 {/* Messages / Calls content */}
@@ -1192,6 +1440,7 @@ const AdminMessagingPage = ({ embedded = false }) => {
                             key={item.id}
                             message={item}
                             isFromAdmin={item.isFromAdmin}
+                            senderName={item.senderName}
                             restaurantName={selectedConversation.restaurant?.name}
                             restaurantLogo={selectedConversation.restaurant?.logoUrl}
                             formatTime={formatTime}
