@@ -1,4 +1,4 @@
-import { useState, memo } from 'react';
+import { useState, memo, useRef, useEffect } from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import {
   ChevronDown,
@@ -55,6 +55,7 @@ const STATUS_ACTIONS = {
 
 const CompactOrderCard = memo(({ order, onStatusChange, isUpdating, isActivelyDragged, statusConfig }) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const wasDraggedRef = useRef(false);
   const urgency = getUrgency(order.createdAt);
   const deliveryConfig = DELIVERY_CONFIG[order.deliveryType] || DELIVERY_CONFIG.PICKUP;
   const DeliveryIcon = deliveryConfig.icon;
@@ -65,8 +66,22 @@ const CompactOrderCard = memo(({ order, onStatusChange, isUpdating, isActivelyDr
     data: { orderId: order.id, status: order.status },
   });
 
+  // Track drag state to prevent click from toggling expand after a drag on PC
+  useEffect(() => {
+    if (isActivelyDragged) {
+      wasDraggedRef.current = true;
+    }
+  }, [isActivelyDragged]);
+
+  const handleHeaderClick = () => {
+    if (wasDraggedRef.current) {
+      wasDraggedRef.current = false;
+      return;
+    }
+    setIsExpanded(!isExpanded);
+  };
+
   // Do NOT apply transform here — DragOverlay handles the floating visual.
-  // Applying transform to the original element causes it to stretch/extend.
   const style = {
     opacity: isActivelyDragged ? 0.3 : 1,
     transition: 'opacity 150ms',
@@ -102,7 +117,7 @@ const CompactOrderCard = memo(({ order, onStatusChange, isUpdating, isActivelyDr
           flex items-center gap-2 px-2.5 py-2 select-none
           cursor-grab active:cursor-grabbing touch-none
         `}
-        onClick={() => setIsExpanded(!isExpanded)}
+        onClick={handleHeaderClick}
       >
         {/* Drag grip icon */}
         <GripVertical size={16} className="text-zinc-500 shrink-0" />

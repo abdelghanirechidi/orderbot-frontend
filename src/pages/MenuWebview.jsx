@@ -93,35 +93,35 @@ export default function MenuWebview() {
       meta.content = content;
     });
 
-    // Override #root styles from App.css for webview pages
+    // Fallback for browsers without :has() support (older Android WebView)
+    document.documentElement.classList.add('menu-webview-active');
+    document.body.classList.add('menu-webview-active');
+
+    // Override #root styles — CSS handles most via .menu-webview-active,
+    // but inline styles are needed as a belt-and-suspenders fix for Android
     const rootEl = document.getElementById('root');
     if (rootEl) {
       rootEl.style.maxWidth = '100%';
       rootEl.style.padding = '0';
       rootEl.style.textAlign = 'left';
-      rootEl.style.minHeight = 'auto';
-      rootEl.style.overflow = 'visible';
-      rootEl.style.height = 'auto';
+      rootEl.style.minHeight = '0';
+      rootEl.style.height = '100%';
+      rootEl.style.overflow = 'hidden';
     }
-
-    // Fallback for browsers without :has() support (older Android WebView)
-    document.documentElement.classList.add('menu-webview-active');
-    document.body.classList.add('menu-webview-active');
 
     loadMenu();
 
     return () => {
-      // Restore default #root styles on unmount
+      document.documentElement.classList.remove('menu-webview-active');
+      document.body.classList.remove('menu-webview-active');
       if (rootEl) {
         rootEl.style.maxWidth = '';
         rootEl.style.padding = '';
         rootEl.style.textAlign = '';
         rootEl.style.minHeight = '';
-        rootEl.style.overflow = '';
         rootEl.style.height = '';
+        rootEl.style.overflow = '';
       }
-      document.documentElement.classList.remove('menu-webview-active');
-      document.body.classList.remove('menu-webview-active');
     };
   }, [restaurantId]);
 
@@ -524,99 +524,184 @@ Merci pour votre commande!
         </div>
       </div>
 
-      {/* Menu Content */}
-      <div className="menu-content">
-        {filteredCategories.length === 0 ? (
-          <div className="no-results">
-            <div className="no-results-icon">🔍</div>
-            <p className="no-results-text">Aucun produit trouvé</p>
-          </div>
-        ) : (
-          filteredCategories.map((category) => (
-            <section
-              key={category.id}
-              className="category-section"
-              ref={el => categoryRefs.current[category.id] = el}
-            >
-              <div className="category-header">
-                <h2 className="category-name">{category.name}</h2>
-                {category.description && (
-                  <p className="category-description">{category.description}</p>
-                )}
-              </div>
+      {/* Menu Layout — desktop: side-by-side with cart sidebar */}
+      <div className="menu-layout">
+        {/* Menu Content */}
+        <div className="menu-content">
+          {filteredCategories.length === 0 ? (
+            <div className="no-results">
+              <div className="no-results-icon">🔍</div>
+              <p className="no-results-text">Aucun produit trouvé</p>
+            </div>
+          ) : (
+            filteredCategories.map((category) => (
+              <section
+                key={category.id}
+                className="category-section"
+                ref={el => categoryRefs.current[category.id] = el}
+              >
+                <div className="category-header">
+                  <h2 className="category-name">{category.name}</h2>
+                  {category.description && (
+                    <p className="category-description">{category.description}</p>
+                  )}
+                </div>
 
-              <div className="products-grid">
-                {category.items.map((item) => {
-                  const cartItem = cart.find(c => c.id === item.id && !c.customization);
-                  const inCart = !!cartItem;
+                <div className="products-grid">
+                  {category.items.map((item) => {
+                    const cartItem = cart.find(c => c.id === item.id && !c.customization);
+                    const inCart = !!cartItem;
 
-                  return (
-                    <div
-                      key={item.id}
-                      className="product-card"
-                      onClick={() => handleItemClick(item)}
-                    >
-                      <div className="product-image-wrapper">
-                        {item.imageUrl ? (
-                          <img
-                            src={getImageUrl(item.imageUrl)}
-                            alt={item.name}
-                            className="product-image"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div className="product-no-image">🍽️</div>
-                        )}
-                      </div>
-                      <div className="product-details">
-                        <div className="product-info">
-                          <h3 className="product-name">{item.name}</h3>
-                          {item.description && (
-                            <p className="product-description">{item.description}</p>
-                          )}
-                          {item.isComposable && (
-                            <span className="product-composable-badge">
-                              ✨ Personnalisable
-                            </span>
+                    return (
+                      <div
+                        key={item.id}
+                        className="product-card"
+                        onClick={() => handleItemClick(item)}
+                      >
+                        <div className="product-image-wrapper">
+                          {item.imageUrl ? (
+                            <img
+                              src={getImageUrl(item.imageUrl)}
+                              alt={item.name}
+                              className="product-image"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <div className="product-no-image">🍽️</div>
                           )}
                         </div>
-                        <div className="product-footer">
-                          <span className="product-price">{item.price.toFixed(2)}€</span>
-                          {!item.isComposable && (
-                            inCart ? (
-                              <div className="quantity-controls" onClick={e => e.stopPropagation()}>
+                        <div className="product-details">
+                          <div className="product-info">
+                            <h3 className="product-name">{item.name}</h3>
+                            {item.description && (
+                              <p className="product-description">{item.description}</p>
+                            )}
+                            {item.isComposable && (
+                              <span className="product-composable-badge">
+                                ✨ Personnalisable
+                              </span>
+                            )}
+                          </div>
+                          <div className="product-footer">
+                            <span className="product-price">{item.price.toFixed(2)}€</span>
+                            {!item.isComposable && (
+                              inCart ? (
+                                <div className="quantity-controls" onClick={e => e.stopPropagation()}>
+                                  <button
+                                    onClick={() => updateQuantity(cartItem.cartKey, cartItem.quantity - 1)}
+                                    className="quantity-btn"
+                                  >
+                                    −
+                                  </button>
+                                  <span className="quantity-value">{cartItem.quantity}</span>
+                                  <button
+                                    onClick={() => updateQuantity(cartItem.cartKey, cartItem.quantity + 1)}
+                                    className="quantity-btn"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              ) : (
                                 <button
-                                  onClick={() => updateQuantity(cartItem.cartKey, cartItem.quantity - 1)}
-                                  className="quantity-btn"
-                                >
-                                  −
-                                </button>
-                                <span className="quantity-value">{cartItem.quantity}</span>
-                                <button
-                                  onClick={() => updateQuantity(cartItem.cartKey, cartItem.quantity + 1)}
-                                  className="quantity-btn"
+                                  onClick={(e) => { e.stopPropagation(); addToCart(item); }}
+                                  className="add-button"
                                 >
                                   +
                                 </button>
-                              </div>
-                            ) : (
-                              <button
-                                onClick={(e) => { e.stopPropagation(); addToCart(item); }}
-                                className="add-button"
-                              >
-                                +
-                              </button>
-                            )
-                          )}
+                              )
+                            )}
+                          </div>
                         </div>
                       </div>
+                    );
+                  })}
+                </div>
+              </section>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Cart Sidebar — always visible on PC */}
+        <aside className="cart-sidebar">
+          <div className="sidebar-header">
+            <h2>Votre panier</h2>
+            {cart.length > 0 && (
+              <span className="sidebar-badge">{getTotalItems()}</span>
+            )}
+          </div>
+
+          {cart.length === 0 ? (
+            <div className="sidebar-empty">
+              <span>🛒</span>
+              <p>Votre panier est vide</p>
+              <p style={{ fontSize: '12px', marginTop: '0.5rem', opacity: 0.6 }}>
+                Ajoutez des articles depuis le menu
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="sidebar-items-scroll">
+                {cart.map((item) => (
+                  <div key={item.cartKey} className="sidebar-item">
+                    <div className="sidebar-item-info">
+                      <span className="sidebar-item-name">{item.name}</span>
+                      {item.customization && (
+                        <span className="sidebar-item-custom">
+                          {item.customization.ingredients?.length > 0 && item.customization.ingredients.join(', ')}
+                          {item.customization.ingredients?.length > 0 && item.customization.sauces?.length > 0 && ' · '}
+                          {item.customization.sauces?.length > 0 && item.customization.sauces.join(', ')}
+                        </span>
+                      )}
                     </div>
-                  );
-                })}
+                    <div className="sidebar-item-controls">
+                      <div className="quantity-controls-inline" onClick={e => e.stopPropagation()}>
+                        <button
+                          onClick={() => updateQuantity(item.cartKey, item.quantity - 1)}
+                          className="quantity-btn-small"
+                        >
+                          −
+                        </button>
+                        <span className="quantity-value-small">{item.quantity}</span>
+                        <button
+                          onClick={() => updateQuantity(item.cartKey, item.quantity + 1)}
+                          className="quantity-btn-small"
+                        >
+                          +
+                        </button>
+                      </div>
+                      <span className="sidebar-item-price">{(item.price * item.quantity).toFixed(2)}€</span>
+                    </div>
+                  </div>
+                ))}
               </div>
-            </section>
-          ))
-        )}
+
+              <div className="sidebar-footer">
+                <div className="sidebar-summary">
+                  <div className="summary-row">
+                    <span>Sous-total</span>
+                    <span>{getSubtotal().toFixed(2)}€</span>
+                  </div>
+                  {orderType === 'DELIVERY' && (
+                    <div className="summary-row">
+                      <span>Livraison</span>
+                      <span>{getDeliveryFee().toFixed(2)}€</span>
+                    </div>
+                  )}
+                  <div className="summary-row total-row">
+                    <span>Total</span>
+                    <span className="total-amount">{getTotalPrice().toFixed(2)}€</span>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setShowCheckout(true)}
+                  className="sidebar-checkout-btn"
+                >
+                  Commander — {getTotalPrice().toFixed(2)}€
+                </button>
+              </div>
+            </>
+          )}
+        </aside>
       </div>
 
       {/* Floating Cart Button */}

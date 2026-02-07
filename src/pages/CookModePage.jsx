@@ -112,7 +112,7 @@ const CookModePage = () => {
 
   // @dnd-kit sensors: pointer + touch
   const pointerSensor = useSensor(PointerSensor, {
-    activationConstraint: { distance: 8 },
+    activationConstraint: { distance: 5 },
   });
   const touchSensor = useSensor(TouchSensor, {
     activationConstraint: { delay: 250, tolerance: 5 },
@@ -359,7 +359,7 @@ const CookModePage = () => {
     <div className="fixed inset-0 bg-zinc-950 text-white overflow-hidden flex flex-col">
       {/* Toast Notifications */}
       <Toaster
-        position="top-center"
+        position="bottom-center"
         toastOptions={{
           duration: 2500,
           style: {
@@ -400,26 +400,8 @@ const CookModePage = () => {
               </div>
             </div>
 
-            {/* Center: Clock + Undo */}
+            {/* Center: Clock */}
             <div className="flex items-center gap-2 sm:gap-3">
-              {lastAction && (
-                <button
-                  onClick={handleUndo}
-                  disabled={updatingOrders.has(lastAction.orderId)}
-                  className="
-                    flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg
-                    bg-red-500/15 text-red-400 hover:bg-red-500/25
-                    border border-red-500/25 font-bold text-xs
-                    transition-all duration-150 active:scale-95
-                    disabled:opacity-40
-                  "
-                >
-                  <Undo2 size={14} />
-                  <span className="hidden lg:inline">{t('cookMode.undo')}</span>
-                  <span className="text-[10px] opacity-60">#{lastAction.orderNumber?.slice(-4)}</span>
-                </button>
-              )}
-
               <div className="text-center">
                 <div className="text-lg sm:text-2xl lg:text-3xl font-black tracking-tight text-white tabular-nums">
                   {currentTime.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
@@ -633,6 +615,27 @@ const CookModePage = () => {
           ) : null}
         </DragOverlay>
       </DndContext>
+
+      {/* Floating undo overlay — bottom center */}
+      {lastAction && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 animate-in slide-in-from-bottom-4 fade-in duration-300">
+          <button
+            onClick={handleUndo}
+            disabled={updatingOrders.has(lastAction.orderId)}
+            className="
+              flex items-center gap-2 px-4 py-3 rounded-xl
+              bg-zinc-800/95 backdrop-blur-md text-white
+              border border-zinc-600/50 shadow-2xl shadow-black/60
+              hover:bg-zinc-700 active:scale-95 transition-all
+              disabled:opacity-40
+            "
+          >
+            <Undo2 size={16} className="text-red-400" />
+            <span className="font-bold text-sm">{t('cookMode.undo')}</span>
+            <span className="text-xs text-zinc-400 font-mono">#{lastAction.orderNumber?.slice(-4)}</span>
+          </button>
+        </div>
+      )}
 
       {/* Custom scrollbar for dark theme */}
       <style>{`

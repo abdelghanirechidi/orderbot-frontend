@@ -39,7 +39,7 @@ import { Input } from '../components/ui/input';
 import { Switch } from '../components/ui/switch';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import useSettingsStore from '../stores/settingsStore';
-import useNotificationStore from '../stores/notificationStore';
+import useNotificationStore, { SOUND_TYPES } from '../stores/notificationStore';
 import useSubscriptionStore from '../stores/subscriptionStore';
 import useAuthStore from '../stores/authStore';
 import useThemeStore from '../stores/themeStore';
@@ -132,7 +132,15 @@ const DAY_NAMES = (t) => ({
 const SettingsPage = () => {
   const { t, i18n } = useTranslation();
   const { settings, isLoading, isSaving, setSettings, setLoading, setSaving } = useSettingsStore();
-  const { soundEnabled, setSoundEnabled, testNotification, requestPermission, permissionGranted } = useNotificationStore();
+  const {
+    soundEnabled, setSoundEnabled,
+    soundVolume, setSoundVolume,
+    soundType, setSoundType,
+    browserNotificationsEnabled, setBrowserNotificationsEnabled,
+    backgroundAlertsEnabled, setBackgroundAlertsEnabled,
+    testNotification, previewSound,
+    requestPermission, permissionGranted,
+  } = useNotificationStore();
   const { getPlanCode, getPlanName, isPlanAtLeast } = useSubscriptionStore();
   const { user, setUser, logout } = useAuthStore();
   const { theme, setTheme } = useThemeStore();
@@ -1074,6 +1082,63 @@ const SettingsPage = () => {
                   />
                 </div>
 
+                {/* Sound type picker — 5 choices */}
+                {soundEnabled && (
+                  <div className="p-4 rounded-xl bg-muted/50">
+                    <p className="font-medium mb-1">{t('settings.chooseSound', 'Sonnerie')}</p>
+                    <p className="text-sm text-muted-foreground mb-3">{t('settings.chooseSoundDesc', 'Choisissez parmi 5 sonneries')}</p>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                      {Object.entries(SOUND_TYPES).map(([key, { name, emoji }]) => (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => { setSoundType(key); previewSound(key); }}
+                          className={cn(
+                            'flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all',
+                            soundType === key
+                              ? 'border-primary bg-primary/10 shadow-sm'
+                              : 'border-muted hover:border-muted-foreground/50 bg-muted/30'
+                          )}
+                        >
+                          <span className="text-2xl">{emoji}</span>
+                          <span className="text-[11px] font-medium text-center leading-tight">{name}</span>
+                          {soundType === key && (
+                            <Check className="w-3.5 h-3.5 text-primary" />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Volume slider */}
+                {soundEnabled && (
+                  <div className="p-4 rounded-xl bg-muted/50">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-3">
+                        <Volume2 className="w-5 h-5 text-primary" />
+                        <div>
+                          <p className="font-medium">{t('settings.volume', 'Volume')}</p>
+                          <p className="text-sm text-muted-foreground">{Math.round(soundVolume * 100)}%</p>
+                        </div>
+                      </div>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={Math.round(soundVolume * 100)}
+                      onChange={(e) => setSoundVolume(Number(e.target.value) / 100)}
+                      className="w-full h-2 bg-muted rounded-full appearance-none cursor-pointer accent-primary"
+                    />
+                    <div className="flex justify-between text-[10px] text-muted-foreground mt-1">
+                      <span>0%</span>
+                      <span>50%</span>
+                      <span>100%</span>
+                    </div>
+                  </div>
+                )}
+
                 {/* Browser notifications */}
                 <div className="flex items-center justify-between p-4 rounded-xl bg-muted/50">
                   <div className="flex items-center gap-3">
@@ -1095,6 +1160,32 @@ const SettingsPage = () => {
                     </Button>
                   )}
                 </div>
+
+                {/* Background alerts */}
+                <div className="flex items-center justify-between p-4 rounded-xl bg-muted/50">
+                  <div className="flex items-center gap-3">
+                    <Bell className="w-5 h-5 text-primary" />
+                    <div>
+                      <p className="font-medium">{t('settings.backgroundAlerts', 'Alertes en arrière-plan')}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {t('settings.backgroundAlertsDesc', 'Recevoir les alertes même quand le tableau de bord n\'est pas au premier plan')}
+                      </p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={backgroundAlertsEnabled}
+                    onCheckedChange={setBackgroundAlertsEnabled}
+                  />
+                </div>
+
+                {/* Background alerts info */}
+                {backgroundAlertsEnabled && permissionGranted && (
+                  <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                    <p className="text-xs text-emerald-600 dark:text-emerald-400">
+                      {t('settings.backgroundAlertsInfo', 'Les notifications apparaîtront dans la barre système de votre navigateur, même si vous êtes sur un autre onglet. Le son sera joué tant que l\'onglet du dashboard reste ouvert.')}
+                    </p>
+                  </div>
+                )}
 
                 {/* Test notification */}
                 <Button
@@ -1612,7 +1703,7 @@ const SettingsPage = () => {
   };
 
   return (
-    <div className="pb-20 lg:pb-0">
+    <div className="pb-20 lg:pb-0 overflow-x-hidden">
       {/* Payment status messages */}
       {paymentStatus === 'success' && (
         <div className="mb-6 p-4 rounded-xl bg-green-500/10 border border-green-500/20 text-green-600 dark:text-green-400">
