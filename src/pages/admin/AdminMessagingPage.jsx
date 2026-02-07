@@ -211,99 +211,118 @@ const TypingIndicator = () => (
 );
 
 // Conversation item component
-const ConversationItem = ({ conversation, isSelected, onClick, isOnline }) => {
+const ConversationItem = ({ conversation, isSelected, onClick, isOnline, activeCall, onJoinCall }) => {
   const hasUnread = conversation.unreadCount > 0;
   const badgeText = formatBadgeCount(conversation.unreadCount);
   const logoUrl = conversation.restaurant?.logoUrl;
 
   return (
-    <div
-      onClick={onClick}
-      className={cn(
-        'group flex items-center gap-3 p-3 cursor-pointer transition-all duration-200',
-        'border-b border-border/30 hover:bg-muted/50',
-        isSelected && 'bg-primary/10 border-l-2 border-l-primary',
-        hasUnread && !isSelected && 'bg-primary/5'
-      )}
-    >
-      {/* Avatar */}
-      <div className="relative shrink-0">
-        {logoUrl ? (
-          <img
-            src={getImageUrl(logoUrl)}
-            alt={conversation.restaurant?.name}
-            className={cn(
-              'w-12 h-12 rounded-xl object-cover',
-              'shadow-lg shadow-primary/20 transition-transform group-hover:scale-105'
-            )}
-          />
-        ) : (
-          <div className={cn(
-            'w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold text-base',
-            'bg-gradient-to-br from-primary via-orange-500 to-amber-400',
-            'shadow-lg shadow-primary/20 transition-transform group-hover:scale-105'
-          )}>
-            {conversation.restaurant?.name?.charAt(0)?.toUpperCase() || '?'}
-          </div>
+    <div className="border-b border-border/30">
+      <div
+        onClick={onClick}
+        className={cn(
+          'group flex items-center gap-3 p-3 cursor-pointer transition-all duration-200',
+          'hover:bg-muted/50',
+          isSelected && 'bg-primary/10 border-l-2 border-l-primary',
+          hasUnread && !isSelected && 'bg-primary/5'
         )}
-        <span className={cn(
-          'absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-[2.5px] border-background transition-all',
-          isOnline ? 'bg-emerald-500 shadow-lg shadow-emerald-500/50' : 'bg-zinc-400'
-        )} />
-      </div>
-
-      {/* Content */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between gap-2 mb-0.5">
-          <p className={cn(
-            'font-semibold truncate text-[14px]',
-            hasUnread && 'text-foreground'
-          )}>
-            {conversation.restaurant?.name || 'Restaurant'}
-          </p>
-          <span className="text-[10px] text-muted-foreground shrink-0 font-medium">
-            {formatRelativeTime(conversation.lastMessageAt)}
-          </span>
+      >
+        {/* Avatar */}
+        <div className="relative shrink-0">
+          {logoUrl ? (
+            <img
+              src={getImageUrl(logoUrl)}
+              alt={conversation.restaurant?.name}
+              className={cn(
+                'w-12 h-12 rounded-xl object-cover',
+                'shadow-lg shadow-primary/20 transition-transform group-hover:scale-105'
+              )}
+            />
+          ) : (
+            <div className={cn(
+              'w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold text-base',
+              'bg-gradient-to-br from-primary via-orange-500 to-amber-400',
+              'shadow-lg shadow-primary/20 transition-transform group-hover:scale-105'
+            )}>
+              {conversation.restaurant?.name?.charAt(0)?.toUpperCase() || '?'}
+            </div>
+          )}
+          <span className={cn(
+            'absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-[2.5px] border-background transition-all',
+            isOnline ? 'bg-emerald-500 shadow-lg shadow-emerald-500/50' : 'bg-zinc-400'
+          )} />
         </div>
 
-        <div className="flex items-center justify-between gap-2">
-          <p className={cn(
-            'text-[13px] truncate',
-            hasUnread ? 'text-foreground font-medium' : 'text-muted-foreground'
-          )}>
-            {conversation.lastMessage?.isFromAdmin && (
-              <span className="text-primary">Vous: </span>
-            )}
-            {(conversation.lastMessage?.imageData || conversation.lastMessage?.imageUrl)
-              ? '📷 Image'
-              : conversation.lastMessage?.content || 'Nouvelle conversation'}
-          </p>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Status badge */}
-            <span className={cn(
-              'text-[9px] px-1.5 py-0.5 rounded-full font-semibold uppercase tracking-wide',
-              conversation.status === 'OPEN'
-                ? 'bg-emerald-500/15 text-emerald-500'
-                : conversation.status === 'CLOSED'
-                  ? 'bg-zinc-500/15 text-zinc-400'
-                  : 'bg-amber-500/15 text-amber-500'
+        {/* Content */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between gap-2 mb-0.5">
+            <p className={cn(
+              'font-semibold truncate text-[14px]',
+              hasUnread && 'text-foreground'
             )}>
-              {conversation.status === 'OPEN' ? 'Ouvert' :
-               conversation.status === 'CLOSED' ? 'Fermé' : 'Archivé'}
+              {conversation.restaurant?.name || 'Restaurant'}
+            </p>
+            <span className="text-[10px] text-muted-foreground shrink-0 font-medium">
+              {formatRelativeTime(conversation.lastMessageAt)}
             </span>
+          </div>
 
-            {/* Unread badge */}
-            {badgeText && (
-              <span className="bg-primary text-primary-foreground text-[10px] font-bold min-w-[20px] h-[20px] px-1.5 rounded-full flex items-center justify-center">
-                {badgeText}
+          <div className="flex items-center justify-between gap-2">
+            <p className={cn(
+              'text-[13px] truncate',
+              hasUnread ? 'text-foreground font-medium' : 'text-muted-foreground'
+            )}>
+              {conversation.lastMessage?.isFromAdmin && (
+                <span className="text-primary">Vous: </span>
+              )}
+              {(conversation.lastMessage?.imageData || conversation.lastMessage?.imageUrl)
+                ? '📷 Image'
+                : conversation.lastMessage?.content || 'Nouvelle conversation'}
+            </p>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {/* Status badge */}
+              <span className={cn(
+                'text-[9px] px-1.5 py-0.5 rounded-full font-semibold uppercase tracking-wide',
+                conversation.status === 'OPEN'
+                  ? 'bg-emerald-500/15 text-emerald-500'
+                  : conversation.status === 'CLOSED'
+                    ? 'bg-zinc-500/15 text-zinc-400'
+                    : 'bg-amber-500/15 text-amber-500'
+              )}>
+                {conversation.status === 'OPEN' ? 'Ouvert' :
+                 conversation.status === 'CLOSED' ? 'Fermé' : 'Archivé'}
               </span>
-            )}
+
+              {/* Unread badge */}
+              {badgeText && (
+                <span className="bg-primary text-primary-foreground text-[10px] font-bold min-w-[20px] h-[20px] px-1.5 rounded-full flex items-center justify-center">
+                  {badgeText}
+                </span>
+              )}
+            </div>
           </div>
         </div>
+
+        <ChevronRight className="w-4 h-4 text-muted-foreground/50 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
       </div>
 
-      <ChevronRight className="w-4 h-4 text-muted-foreground/50 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
+      {/* Discord-style active call indicator */}
+      {activeCall && (
+        <div className="mx-3 mb-2 flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+          <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+          <Phone className="w-3 h-3 text-emerald-400 shrink-0" />
+          <span className="text-[11px] text-emerald-400 font-medium truncate flex-1">
+            {activeCall.claimedBy?.name || 'Admin'} en appel
+          </span>
+          <button
+            onClick={(e) => { e.stopPropagation(); onJoinCall?.(conversation.restaurantId); }}
+            className="text-[10px] font-bold text-emerald-400 hover:text-emerald-300 px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 transition-colors shrink-0"
+          >
+            Rejoindre
+          </button>
+        </div>
+      )}
     </div>
   );
 };
@@ -432,6 +451,7 @@ const AdminMessagingPage = ({ embedded = false }) => {
   const voiceCallCtx = useAdminVoiceCallContext();
   const voiceCall = voiceCallCtx?.voiceCall;
   const activeCallInfo = voiceCallCtx?.activeCallInfo;
+  const activeCalls = voiceCallCtx?.activeCalls || {};
   const handleJoinOngoingCall = voiceCallCtx?.handleJoinOngoingCall;
   const connectedAdminsList = voiceCallCtx?.connectedAdmins || [];
   const selectedAdminDMRef = useRef(null);
@@ -1128,6 +1148,8 @@ const AdminMessagingPage = ({ embedded = false }) => {
                         conversation={conversation}
                         isSelected={selectedConversation?.id === conversation.id}
                         isOnline={onlineRestaurants.has(conversation.restaurantId)}
+                        activeCall={voiceCall?.callState === 'idle' ? activeCalls[conversation.restaurantId] : null}
+                        onJoinCall={handleJoinOngoingCall}
                         onClick={() => { setSelectedConversation(conversation); setSelectedAdminDM(null); }}
                       />
                     ))
@@ -1308,19 +1330,19 @@ const AdminMessagingPage = ({ embedded = false }) => {
                   {/* Actions */}
                   <div className="flex items-center gap-2">
                     {/* "In call" indicator - show if this restaurant is in a call with another admin */}
-                    {activeCallInfo && activeCallInfo.restaurantId === selectedConversation.restaurantId && voiceCall?.callState === 'idle' && (
+                    {activeCalls[selectedConversation.restaurantId] && voiceCall?.callState === 'idle' && (
                       <button
-                        onClick={handleJoinOngoingCall}
+                        onClick={() => handleJoinOngoingCall(selectedConversation.restaurantId)}
                         className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-lg text-xs font-medium hover:bg-emerald-500/20 transition-all animate-pulse"
-                        title={`En appel avec ${activeCallInfo.claimedBy?.name}`}
+                        title={`En appel avec ${activeCalls[selectedConversation.restaurantId]?.claimedBy?.name}`}
                       >
                         <Phone className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">En appel — {activeCallInfo.claimedBy?.name}</span>
+                        <span className="hidden sm:inline">En appel — {activeCalls[selectedConversation.restaurantId]?.claimedBy?.name}</span>
                         <span className="sm:hidden">Rejoindre</span>
                       </button>
                     )}
                     {/* Voice call button - only if restaurant has PRO or ULTRA subscription */}
-                    {['ULTRA', 'PRO'].includes(selectedConversation.restaurant?.subscription?.plan?.code) && voiceCall && !(activeCallInfo && activeCallInfo.restaurantId === selectedConversation.restaurantId) && (
+                    {['ULTRA', 'PRO'].includes(selectedConversation.restaurant?.subscription?.plan?.code) && voiceCall && !activeCalls[selectedConversation.restaurantId] && (
                       <button
                         onClick={() => {
                           voiceCall.initiateCall(selectedConversation.restaurant.id, selectedConversation.restaurant.name);
