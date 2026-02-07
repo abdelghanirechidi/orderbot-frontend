@@ -61,35 +61,35 @@
   --radius-full: 9999px;
 }
 
-/* Light mode - Clean, elegant and minimal */
+/* Light mode - Warm crème brûlée / sunshine tint */
 .light {
   --color-primary: #ea580c;
   --color-primary-hover: #c2410c;
-  --color-primary-foreground: #ffffff;
-  --color-secondary: #f8fafc;
-  --color-secondary-foreground: #0f172a;
-  --color-muted: #f1f5f9;
-  --color-muted-foreground: #64748b;
+  --color-primary-foreground: #fffdf7;
+  --color-secondary: #faf4ea;
+  --color-secondary-foreground: #1a1408;
+  --color-muted: #f3eadb;
+  --color-muted-foreground: #887a68;
   --color-accent: #f59e0b;
-  --color-accent-foreground: #000000;
+  --color-accent-foreground: #1a1408;
   --color-destructive: #dc2626;
-  --color-destructive-foreground: #ffffff;
+  --color-destructive-foreground: #fffdf7;
   --color-success: #16a34a;
-  --color-success-foreground: #ffffff;
-  --color-border: #e2e8f0;
-  --color-border-subtle: #f1f5f9;
-  --color-input: #e2e8f0;
+  --color-success-foreground: #fffdf7;
+  --color-border: #e3d5bf;
+  --color-border-subtle: #f0e3cd;
+  --color-input: #e3d5bf;
   --color-ring: #ea580c;
-  --color-background: #ffffff;
-  --color-foreground: #0f172a;
-  --color-card: #ffffff;
-  --color-card-foreground: #0f172a;
-  --color-card-elevated: #f8fafc;
-  --color-popover: #ffffff;
-  --color-popover-foreground: #0f172a;
-  --color-sidebar: #f8fafc;
-  --color-sidebar-foreground: #0f172a;
-  --color-sidebar-border: #e2e8f0;
+  --color-background: #fefcf6;
+  --color-foreground: #1a1408;
+  --color-card: #fffdf8;
+  --color-card-foreground: #1a1408;
+  --color-card-elevated: #faf4ea;
+  --color-popover: #fffdf8;
+  --color-popover-foreground: #1a1408;
+  --color-sidebar: #faf3e7;
+  --color-sidebar-foreground: #1a1408;
+  --color-sidebar-border: #e3d5bf;
 
   /* Light mode status colors - slightly muted for elegance */
   --color-status-new: #2563eb;
@@ -214,9 +214,9 @@
   }
 
   .light .glass {
-    background: rgba(255, 255, 255, 0.85);
-    border: 1px solid rgba(0, 0, 0, 0.06);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    background: rgba(254, 252, 246, 0.88);
+    border: 1px solid rgba(180, 155, 110, 0.12);
+    box-shadow: 0 1px 3px rgba(120, 90, 40, 0.06);
   }
 
   /* Premium Card - Dark mode */
@@ -241,20 +241,20 @@
     transform: translateY(-1px);
   }
 
-  /* Premium Card - Light mode: clean, minimal shadows */
+  /* Premium Card - Light mode: warm cream with soft shadows */
   .light .card-premium {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
+    background: #fffdf8;
+    border: 1px solid #e3d5bf;
     box-shadow:
-      0 1px 3px rgba(0, 0, 0, 0.04),
-      0 1px 2px rgba(0, 0, 0, 0.03);
+      0 1px 3px rgba(120, 90, 40, 0.06),
+      0 1px 2px rgba(120, 90, 40, 0.04);
   }
 
   .light .card-premium:hover {
-    border-color: #cbd5e1;
+    border-color: #d4c3a8;
     box-shadow:
-      0 4px 6px -1px rgba(0, 0, 0, 0.06),
-      0 2px 4px -2px rgba(0, 0, 0, 0.04);
+      0 4px 6px -1px rgba(120, 90, 40, 0.08),
+      0 2px 4px -2px rgba(120, 90, 40, 0.05);
     transform: translateY(-1px);
   }
 
