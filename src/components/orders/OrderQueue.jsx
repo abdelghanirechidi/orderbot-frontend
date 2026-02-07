@@ -1,7 +1,19 @@
 import { useMemo, useState, useEffect } from 'react';
 import { Clock, ChefHat, Package, Truck, CheckCircle2, GripVertical, Store, ShoppingBag } from 'lucide-react';
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  useDroppable,
+  useDraggable,
+} from '@dnd-kit/core';
+import { CSS } from '@dnd-kit/utilities';
 import { cn } from '../../utils/cn';
 import { formatPrice } from '../../utils/formatters';
+import toast from 'react-hot-toast';
 
 // Ordre des statuts pour validation des transitions (bidirectionnel)
 const STATUS_ORDER = ['NEW', 'ACCEPTED', 'PREPARING', 'READY', 'DELIVERING'];
@@ -96,11 +108,22 @@ const LiveTimer = ({ createdAt }) => {
   );
 };
 
-// Item de commande dans la queue
-const OrderQueueItem = ({ order, onClick, onDragStart, onDragEnd, isDragging }) => {
+// Item de commande dans la queue - avec @dnd-kit
+const OrderQueueItem = ({ order, onClick, isActivelyDragged }) => {
   const elapsedMinutes = useMemo(() => {
     return (Date.now() - new Date(order.createdAt).getTime()) / 60000;
   }, [order.createdAt]);
+
+  const { attributes, listeners, setNodeRef, transform } = useDraggable({
+    id: order.id,
+    data: { orderId: order.id, status: order.status },
+  });
+
+  const style = {
+    transform: CSS.Translate.toString(transform),
+    opacity: isActivelyDragged ? 0.4 : 1,
+    transition: transform ? undefined : 'opacity 200ms',
+  };
 
   // Couleur de bordure basée sur le temps (sans mention "urgent")
   const getBorderColor = () => {
@@ -116,21 +139,22 @@ const OrderQueueItem = ({ order, onClick, onDragStart, onDragEnd, isDragging }) 
 
   return (
     <div
-      draggable
-      onDragStart={(e) => onDragStart?.(e, order)}
-      onDragEnd={onDragEnd}
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
       onClick={() => onClick?.(order)}
       className={cn(
-        'w-full text-left p-2 sm:p-3 rounded-lg border-l-4 transition-all cursor-grab active:cursor-grabbing',
+        'w-full text-left p-2 sm:p-3 rounded-lg border-l-4 transition-shadow',
         'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700',
-        'hover:shadow-md hover:scale-[1.01] active:scale-[0.99]',
+        'hover:shadow-md',
         getBorderColor(),
-        isDragging && 'opacity-50 shadow-lg scale-105'
       )}
     >
       {/* Ligne 1: Code client + Timer */}
       <div className="flex items-center gap-1 sm:gap-2 mb-1">
-        <GripVertical className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400 flex-shrink-0" />
+        <div {...listeners} className="cursor-grab active:cursor-grabbing touch-none">
+          <GripVertical className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400 flex-shrink-0" />
+        </div>
         {order.customerCode ? (
           <span className="px-2 py-0.5 rounded-full bg-orange-100 dark:bg-orange-900/40 text-orange-600 dark:text-orange-400 font-bold text-sm sm:text-base">
             #{order.customerCode}
@@ -171,6 +195,54 @@ const OrderQueueItem = ({ order, onClick, onDragStart, onDragEnd, isDragging }) 
   );
 };
 
+// Render-only version for DragOverlay (no hooks)
+const OrderQueueItemOverlay = ({ order }) => {
+  const elapsedMinutes = (Date.now() - new Date(order.createdAt).getTime()) / 60000;
+
+  const getBorderColor = () => {
+    if (elapsedMinutes < 5) return 'border-l-emerald-500';
+    if (elapsedMinutes < 10) return 'border-l-amber-500';
+    if (elapsedMinutes < 15) return 'border-l-orange-500';
+    return 'border-l-red-500';
+  };
+
+  const DeliveryIcon = order.deliveryType === 'DELIVERY' ? Truck :
+                       order.deliveryType === 'DINE_IN' ? Store : ShoppingBag;
+
+  return (
+    <div
+      className={cn(
+        'w-full text-left p-2 sm:p-3 rounded-lg border-l-4 shadow-2xl',
+        'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700',
+        'ring-2 ring-blue-400',
+        getBorderColor(),
+      )}
+    >
+      <div className="flex items-center gap-1 sm:gap-2 mb-1">
+        <GripVertical className="w-3 h-3 sm:w-4 sm:h-4 text-slate-400 flex-shrink-0" />
+        {order.customerCode ? (
+          <span className="px-2 py-0.5 rounded-full bg-orange-100 dark:bg-orange-900/40 text-orange-600 dark:text-orange-400 font-bold text-sm sm:text-base">
+            #{order.customerCode}
+          </span>
+        ) : (
+          <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate max-w-[80px]">
+            {order.orderNumber?.slice(-6) || '---'}
+          </span>
+        )}
+      </div>
+      <p className="text-[10px] sm:text-xs text-slate-600 dark:text-slate-400 truncate pl-4 sm:pl-6">
+        {order.customerName || 'Client'}
+      </p>
+      <div className="flex items-center gap-1 mt-1 pl-4 sm:pl-6">
+        <DeliveryIcon className="w-3 h-3 text-slate-400" />
+        <span className="text-[10px] sm:text-xs font-semibold text-primary">
+          {formatPrice(order.total || 0)}
+        </span>
+      </div>
+    </div>
+  );
+};
+
 // Validation de transition entre statuts (bidirectionnel autorisé)
 const isValidTransition = (fromStatus, toStatus) => {
   const fromIndex = STATUS_ORDER.indexOf(fromStatus);
@@ -180,37 +252,17 @@ const isValidTransition = (fromStatus, toStatus) => {
   return Math.abs(toIndex - fromIndex) === 1;
 };
 
-// Colonne de la queue
-const OrderQueueColumn = ({ stage, orders, onOrderClick, onStatusChange, draggedOrder, onDragStart, onDragEnd }) => {
-  const [isDragOver, setIsDragOver] = useState(false);
+// Colonne de la queue - avec @dnd-kit useDroppable
+const OrderQueueColumn = ({ stage, orders, onOrderClick, activeId, draggedOrderStatus }) => {
   const IconComponent = stage.icon;
   const colors = colorSchemes[stage.color];
 
-  // Vérifier si le drop est valide pour cette colonne
-  const canDrop = draggedOrder && isValidTransition(draggedOrder.status, stage.status);
+  const canDrop = draggedOrderStatus && isValidTransition(draggedOrderStatus, stage.status);
 
-  const handleDragOver = (e) => {
-    if (canDrop) {
-      e.preventDefault();
-      setIsDragOver(true);
-    }
-  };
-
-  const handleDragLeave = () => {
-    setIsDragOver(false);
-  };
-
-  const handleDrop = (e) => {
-    e.preventDefault();
-    setIsDragOver(false);
-
-    if (!canDrop) return;
-
-    const orderId = e.dataTransfer.getData('orderId');
-    if (orderId) {
-      onStatusChange?.(orderId, stage.status);
-    }
-  };
+  const { setNodeRef, isOver } = useDroppable({
+    id: `queue-column-${stage.status}`,
+    data: { status: stage.status },
+  });
 
   return (
     <div className="flex flex-col min-w-0">
@@ -229,16 +281,14 @@ const OrderQueueColumn = ({ stage, orders, onOrderClick, onStatusChange, dragged
 
       {/* Zone de drop */}
       <div
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
+        ref={setNodeRef}
         className={cn(
           'flex-1 rounded-b-xl border border-t-0 p-1.5 sm:p-2 space-y-1.5 sm:space-y-2',
           'min-h-[120px] sm:min-h-[200px] max-h-[300px] sm:max-h-[500px] overflow-y-auto scrollbar-thin',
           colors.body,
           colors.bodyDark,
-          isDragOver && canDrop && `ring-2 ring-inset ${colors.dropZone}`,
-          draggedOrder && !canDrop && 'opacity-50'
+          isOver && canDrop && `ring-2 ring-inset ${colors.dropZone}`,
+          activeId && !canDrop && 'opacity-50'
         )}
       >
         {orders.length === 0 ? (
@@ -251,12 +301,7 @@ const OrderQueueColumn = ({ stage, orders, onOrderClick, onStatusChange, dragged
               key={order.id}
               order={order}
               onClick={onOrderClick}
-              onDragStart={(e, ord) => {
-                e.dataTransfer.setData('orderId', ord.id);
-                e.dataTransfer.setData('fromStatus', ord.status);
-                onDragStart?.(ord);
-              }}
-              onDragEnd={onDragEnd}
+              isActivelyDragged={activeId === order.id}
             />
           ))
         )}
@@ -266,7 +311,16 @@ const OrderQueueColumn = ({ stage, orders, onOrderClick, onStatusChange, dragged
 };
 
 const OrderQueue = ({ orders = [], onOrderClick, onStatusChange }) => {
-  const [draggedOrder, setDraggedOrder] = useState(null);
+  const [activeId, setActiveId] = useState(null);
+
+  // Sensors: pointer for desktop, touch for mobile (long press 200ms)
+  const pointerSensor = useSensor(PointerSensor, {
+    activationConstraint: { distance: 8 },
+  });
+  const touchSensor = useSensor(TouchSensor, {
+    activationConstraint: { delay: 200, tolerance: 5 },
+  });
+  const sensors = useSensors(pointerSensor, touchSensor);
 
   // Grouper les commandes par statut
   const groupedOrders = useMemo(() => {
@@ -279,79 +333,105 @@ const OrderQueue = ({ orders = [], onOrderClick, onStatusChange }) => {
     return groups;
   }, [orders]);
 
-  // Compter les commandes actives (déjà filtrées par le parent)
+  // Compter les commandes actives
   const activeCount = useMemo(() => {
     return orders.length;
   }, [orders]);
 
-  // Gérer le drag start global
-  const handleDragStart = (order) => {
-    setDraggedOrder(order);
+  // Find active order and its status for column validation
+  const activeOrder = activeId ? orders.find(o => o.id === activeId) : null;
+  const draggedOrderStatus = activeOrder?.status || null;
+
+  const handleDragStart = (event) => {
+    setActiveId(event.active.id);
   };
 
-  // Gérer le drag end global
-  const handleDragEnd = () => {
-    setDraggedOrder(null);
-  };
+  const handleDragEnd = (event) => {
+    const { active, over } = event;
+    setActiveId(null);
 
-  // Wrapper pour le changement de statut avec validation
-  const handleStatusChange = (orderId, newStatus) => {
+    if (!over) return;
+
+    const orderId = active.id;
     const order = orders.find(o => o.id === orderId);
-    if (order && isValidTransition(order.status, newStatus)) {
-      onStatusChange?.(orderId, newStatus);
+    const targetStatus = over.data.current?.status;
+
+    if (!order || !targetStatus || order.status === targetStatus) return;
+
+    if (!isValidTransition(order.status, targetStatus)) {
+      toast.error('Transition non autorisée — un pas à la fois');
+      return;
     }
+
+    onStatusChange?.(orderId, targetStatus);
+  };
+
+  const handleDragCancel = () => {
+    setActiveId(null);
   };
 
   return (
-    <div className="w-full">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-3 sm:mb-4">
-        <div>
-          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-            File d'attente
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-            {activeCount} commande{activeCount > 1 ? 's' : ''} en cours
-          </p>
+    <DndContext
+      sensors={sensors}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+      onDragCancel={handleDragCancel}
+    >
+      <div className="w-full">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-3 sm:mb-4">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+              File d'attente
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+              {activeCount} commande{activeCount > 1 ? 's' : ''} en cours
+            </p>
+          </div>
+        </div>
+
+        {/* Colonnes - grille responsive */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3">
+          {QUEUE_STAGES.map((stage) => (
+            <OrderQueueColumn
+              key={stage.status}
+              stage={stage}
+              orders={groupedOrders[stage.status] || []}
+              onOrderClick={onOrderClick}
+              activeId={activeId}
+              draggedOrderStatus={draggedOrderStatus}
+            />
+          ))}
+        </div>
+
+        {/* Légende */}
+        <div className="mt-3 flex flex-wrap items-center gap-2 sm:gap-4 text-[10px] sm:text-xs text-slate-500 dark:text-slate-400">
+          <span className="flex items-center gap-1">
+            <span className="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-emerald-500" />
+            &lt; 5 min
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-amber-500" />
+            5-10 min
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-orange-500" />
+            10-15 min
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-red-500" />
+            &gt; 15 min
+          </span>
         </div>
       </div>
 
-      {/* Colonnes - grille responsive */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3">
-        {QUEUE_STAGES.map((stage) => (
-          <OrderQueueColumn
-            key={stage.status}
-            stage={stage}
-            orders={groupedOrders[stage.status] || []}
-            onOrderClick={onOrderClick}
-            onStatusChange={handleStatusChange}
-            draggedOrder={draggedOrder}
-            onDragStart={handleDragStart}
-            onDragEnd={handleDragEnd}
-          />
-        ))}
-      </div>
-
-      {/* Légende */}
-      <div className="mt-3 flex flex-wrap items-center gap-2 sm:gap-4 text-[10px] sm:text-xs text-slate-500 dark:text-slate-400">
-        <span className="flex items-center gap-1">
-          <span className="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-emerald-500" />
-          &lt; 5 min
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-amber-500" />
-          5-10 min
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-orange-500" />
-          10-15 min
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-red-500" />
-          &gt; 15 min
-        </span>
-      </div>
-    </div>
+      {/* DragOverlay - rendu fluide du ghost pendant le drag */}
+      <DragOverlay dropAnimation={null}>
+        {activeOrder ? (
+          <OrderQueueItemOverlay order={activeOrder} />
+        ) : null}
+      </DragOverlay>
+    </DndContext>
   );
 };
 

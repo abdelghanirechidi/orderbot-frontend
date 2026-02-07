@@ -99,7 +99,14 @@ export default function MenuWebview() {
       rootEl.style.maxWidth = '100%';
       rootEl.style.padding = '0';
       rootEl.style.textAlign = 'left';
+      rootEl.style.minHeight = 'auto';
+      rootEl.style.overflow = 'visible';
+      rootEl.style.height = 'auto';
     }
+
+    // Fallback for browsers without :has() support (older Android WebView)
+    document.documentElement.classList.add('menu-webview-active');
+    document.body.classList.add('menu-webview-active');
 
     loadMenu();
 
@@ -109,7 +116,12 @@ export default function MenuWebview() {
         rootEl.style.maxWidth = '';
         rootEl.style.padding = '';
         rootEl.style.textAlign = '';
+        rootEl.style.minHeight = '';
+        rootEl.style.overflow = '';
+        rootEl.style.height = '';
       }
+      document.documentElement.classList.remove('menu-webview-active');
+      document.body.classList.remove('menu-webview-active');
     };
   }, [restaurantId]);
 

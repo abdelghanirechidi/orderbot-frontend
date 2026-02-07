@@ -41,8 +41,13 @@ html {
   -webkit-text-size-adjust: 100%;
   -ms-text-size-adjust: 100%;
   text-size-adjust: 100%;
+}
 
-  /* Disable double-tap zoom */
+/* Apply manipulation only to interactive elements, not globally (global breaks scroll on some Android) */
+.menu-webview button,
+.menu-webview input,
+.menu-webview a,
+.menu-webview select {
   touch-action: manipulation;
 }
 
@@ -323,24 +328,35 @@ html, body {
 
 /* Override default Vite #root styles that break the webview layout */
 .menu-webview-root #root,
-#root:has(.menu-webview) {
+#root:has(.menu-webview),
+html.menu-webview-active #root {
   max-width: 100%;
   padding: 0;
   text-align: left;
+  min-height: auto;
+  overflow: visible;
+  height: auto;
 }
 
 /* Ensure html/body allow vertical scrolling for the webview */
+/* Duplicate selectors: :has() for modern browsers + .menu-webview-active class for older Android */
 html:has(.menu-webview),
-html:has(.menu-webview) body {
+html.menu-webview-active,
+html:has(.menu-webview) body,
+html.menu-webview-active body {
   overflow-y: auto !important;
+  overflow-x: hidden !important;
   height: auto !important;
   min-height: 100vh;
+  -webkit-overflow-scrolling: touch;
 }
 
 .menu-webview {
   min-height: 100vh;
   padding-bottom: 140px;
-  overflow-y: auto;
+  overflow-y: visible; /* Let the document handle scrolling, not this container */
+  position: relative;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Header */
