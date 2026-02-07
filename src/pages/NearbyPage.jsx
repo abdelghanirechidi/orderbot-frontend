@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap, Circle } from 'react-leaflet';
 import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { getNearbyRestaurants } from '../api/restaurants';
 import { getImageUrl } from '../utils/imageUrl';
 import './NearbyPage.css';
@@ -48,9 +49,14 @@ const userIcon = new L.DivIcon({
   popupAnchor: [0, -16],
 });
 
-// Recenter map on position change
+// Recenter map + fix tile rendering
 function RecenterMap({ lat, lng, zoom }) {
   const map = useMap();
+  useEffect(() => {
+    // Fix partial tiles bug: force Leaflet to recalculate container size
+    setTimeout(() => map.invalidateSize(), 100);
+    setTimeout(() => map.invalidateSize(), 400);
+  }, [map]);
   useEffect(() => {
     if (lat && lng) {
       map.setView([lat, lng], zoom || 13, { animate: true });
@@ -223,7 +229,7 @@ export default function NearbyPage() {
             {/* User marker */}
             <Marker position={[mapCenter.lat, mapCenter.lng]} icon={userIcon}>
               <Popup className="nearby-popup user-popup">
-                <span>Vous \u00eates ici</span>
+                <span>Vous êtes ici</span>
               </Popup>
             </Marker>
 
@@ -299,7 +305,7 @@ export default function NearbyPage() {
           <h2>
             {loading ? 'Chargement...' : error ? error :
               restaurants.length === 0 ? `Aucun restaurant dans un rayon de ${radius} km` :
-              `${restaurants.length} restaurant${restaurants.length > 1 ? 's' : ''} trouv\u00e9${restaurants.length > 1 ? 's' : ''}`}
+              `${restaurants.length} restaurant${restaurants.length > 1 ? 's' : ''} trouv${restaurants.length > 1 ? 'és' : 'é'}`}
           </h2>
         </div>
 
@@ -350,7 +356,7 @@ export default function NearbyPage() {
 
       {/* Attribution */}
       <footer className="nearby-footer">
-        <p>Propuls\u00e9 par <strong>SnackSapp</strong> &middot; Donn\u00e9es &copy; OpenStreetMap</p>
+        <p>Propulsé par <strong>SnackSapp</strong> &middot; Données &copy; OpenStreetMap</p>
       </footer>
     </div>
   );
