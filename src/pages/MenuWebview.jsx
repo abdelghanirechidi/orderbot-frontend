@@ -98,9 +98,8 @@ export default function MenuWebview() {
   useEffect(() => {
     if (!menuData?.categories?.length) return;
 
-    // On mobile, .menu-webview is the scroll container; on desktop it's the viewport
-    const isDesktop = window.innerWidth >= 1024;
-    const observerRoot = isDesktop ? null : scrollContainerRef.current;
+    // .menu-webview is ALWAYS the scroll container (all screen sizes)
+    const observerRoot = scrollContainerRef.current;
 
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {

@@ -118,29 +118,7 @@ html.menu-webview-active #root {
   overflow: hidden !important;
 }
 
-/* ── Desktop: release everything, normal document scroll ── */
-@media (min-width: 1024px) {
-  html.menu-webview-active {
-    overflow: auto !important;
-    height: auto !important;
-    position: static !important;
-  }
-
-  html.menu-webview-active body {
-    overflow: auto !important;
-    height: auto !important;
-    width: 100% !important;
-    margin: 0 !important;
-    position: static !important;
-    inset: auto !important;
-  }
-
-  html.menu-webview-active #root {
-    height: auto !important;
-    overflow: visible !important;
-    min-height: auto !important;
-  }
-}
+/* Desktop: html/body stay locked, .menu-webview remains the scroll container */
 
 /* ============================================
    MAIN CONTAINER
@@ -163,9 +141,6 @@ html.menu-webview-active #root {
 
 @media (min-width: 1024px) {
   .menu-webview {
-    height: auto;
-    min-height: 100vh;
-    overflow-y: visible;
     padding-bottom: 4rem;
   }
 }

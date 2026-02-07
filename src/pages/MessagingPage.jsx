@@ -920,7 +920,6 @@ const MessagingPage = () => {
                   {t('messaging.welcomeMessage')}
                 </p>
               </div>
-            )}
           </div>
         ) : (
           <>
