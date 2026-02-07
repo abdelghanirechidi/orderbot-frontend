@@ -3,9 +3,6 @@
    OrderBot Dashboard - Authentication Pages
    ============================================ */
 
-/* Fonts Import */
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap');
-
 /* ============================================
    CSS Variables - Login Theme
    ============================================ */
@@ -63,7 +60,6 @@
 .login-page {
   min-height: 100vh;
   display: flex;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   background: var(--login-bg-dark);
   overflow: hidden;
 }
@@ -599,7 +595,6 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: var(--login-radius-md);
   transition: all var(--login-transition-base);
-  font-family: 'Inter', sans-serif;
 }
 
 .login-input::placeholder {
