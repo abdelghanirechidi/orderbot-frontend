@@ -122,6 +122,28 @@ export const getPlans = async () => {
   return response.data;
 };
 
+// ==================== ADMIN MANAGEMENT ====================
+
+export const getAdmins = async () => {
+  const response = await adminApi.get('/admins');
+  return response.data;
+};
+
+export const createAdmin = async (data) => {
+  const response = await adminApi.post('/admins', data);
+  return response.data;
+};
+
+export const updateAdmin = async (id, data) => {
+  const response = await adminApi.patch(`/admins/${id}`, data);
+  return response.data;
+};
+
+export const deleteAdmin = async (id) => {
+  const response = await adminApi.delete(`/admins/${id}`);
+  return response.data;
+};
+
 // ==================== MESSAGING ====================
 
 export const getConversations = async () => {

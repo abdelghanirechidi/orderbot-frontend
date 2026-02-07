@@ -383,7 +383,7 @@ const MessageBubble = ({ message, isFromAdmin, restaurantName, restaurantLogo, f
   );
 };
 
-const AdminMessagingPage = () => {
+const AdminMessagingPage = ({ embedded = false }) => {
   const navigate = useNavigate();
   const { admin, logout } = useAdminStore();
   const [conversations, setConversations] = useState([]);
@@ -813,9 +813,9 @@ const AdminMessagingPage = () => {
     : false;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className={cn(!embedded && "min-h-screen", "bg-background")}>
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-card/90 backdrop-blur-xl border-b border-border/50">
+      {!embedded && <header className="sticky top-0 z-50 bg-card/90 backdrop-blur-xl border-b border-border/50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-4">
@@ -885,11 +885,12 @@ const AdminMessagingPage = () => {
             </div>
           </div>
         </div>
-      </header>
+      </header>}
 
       {/* Main content */}
-      <div className="max-w-7xl mx-auto">
-        <div className="flex h-[calc(100vh-64px)]">
+      <div className={cn(!embedded && "max-w-7xl mx-auto")}>
+        <div className={cn("flex", embedded ? "h-[calc(100vh-180px)]" : "h-[calc(100vh-64px)]")}>
+
           {/* Conversations list */}
           <div className={cn(
             'w-full md:w-[340px] lg:w-[380px] border-r border-border/50 flex flex-col bg-card/30',

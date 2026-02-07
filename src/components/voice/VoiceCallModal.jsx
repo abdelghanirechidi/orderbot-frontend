@@ -152,67 +152,68 @@ const VoiceCallModal = ({
   const isRinging = callState === 'ringing' || callState === 'initiating';
   const isConnecting = callState === 'connecting';
 
-  // Minimized floating widget
-  if (isMinimized) {
-    return (
-      <div className="fixed bottom-6 right-6 z-50 animate-in slide-in-from-bottom-4 fade-in duration-300">
-        <div className="bg-background border-2 border-border rounded-2xl shadow-2xl w-80 overflow-hidden">
-          <div className={cn(
-            "h-1 w-full",
-            isConnected && "bg-emerald-500",
-            isRinging && "bg-blue-500 animate-pulse",
-            isConnecting && "bg-amber-500"
-          )} />
+  // Audio element is always mounted outside conditional rendering to prevent
+  // stream interruption when toggling between minimized and full modal views
+  return (
+    <>
+      <audio ref={audioRef} autoPlay playsInline style={{ display: 'none' }} />
 
-          <div className="p-4 flex items-center gap-3">
-            <button
-              onClick={() => setIsMinimized(false)}
-              className="flex-shrink-0 w-10 h-10 rounded-full bg-muted flex items-center justify-center hover:bg-muted/80 transition-colors"
-            >
-              <Phone className="w-4 h-4 text-foreground" />
-            </button>
+      {/* Minimized floating widget */}
+      {isMinimized ? (
+        <div className="fixed bottom-6 right-6 z-50 animate-in slide-in-from-bottom-4 fade-in duration-300">
+          <div className="bg-background border-2 border-border rounded-2xl shadow-2xl w-80 overflow-hidden">
+            <div className={cn(
+              "h-1 w-full",
+              isConnected && "bg-emerald-500",
+              isRinging && "bg-blue-500 animate-pulse",
+              isConnecting && "bg-amber-500"
+            )} />
 
-            <button
-              onClick={() => setIsMinimized(false)}
-              className="flex-1 min-w-0 text-left"
-            >
-              <p className="text-sm font-semibold text-foreground truncate">
-                {remoteUser?.restaurantName || 'Support Admin'}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {isConnected ? <CallDuration duration={callDuration} /> : 'En cours...'}
-              </p>
-            </button>
-
-            <div className="flex items-center gap-1.5">
-              {isConnected && (
-                <button
-                  onClick={onToggleMute}
-                  className={cn(
-                    "w-8 h-8 rounded-lg flex items-center justify-center transition-colors",
-                    isMuted ? "bg-red-500/10 text-red-500" : "bg-muted text-foreground hover:bg-muted/80"
-                  )}
-                >
-                  {isMuted ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
-                </button>
-              )}
+            <div className="p-4 flex items-center gap-3">
               <button
-                onClick={handleEndCall}
-                className="w-8 h-8 rounded-lg bg-red-500 text-white flex items-center justify-center hover:bg-red-600 transition-colors"
+                onClick={() => setIsMinimized(false)}
+                className="flex-shrink-0 w-10 h-10 rounded-full bg-muted flex items-center justify-center hover:bg-muted/80 transition-colors"
               >
-                <PhoneOff className="w-3.5 h-3.5" />
+                <Phone className="w-4 h-4 text-foreground" />
               </button>
+
+              <button
+                onClick={() => setIsMinimized(false)}
+                className="flex-1 min-w-0 text-left"
+              >
+                <p className="text-sm font-semibold text-foreground truncate">
+                  {remoteUser?.restaurantName || 'Support Admin'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {isConnected ? <CallDuration duration={callDuration} /> : 'En cours...'}
+                </p>
+              </button>
+
+              <div className="flex items-center gap-1.5">
+                {isConnected && (
+                  <button
+                    onClick={onToggleMute}
+                    className={cn(
+                      "w-8 h-8 rounded-lg flex items-center justify-center transition-colors",
+                      isMuted ? "bg-red-500/10 text-red-500" : "bg-muted text-foreground hover:bg-muted/80"
+                    )}
+                  >
+                    {isMuted ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+                  </button>
+                )}
+                <button
+                  onClick={handleEndCall}
+                  className="w-8 h-8 rounded-lg bg-red-500 text-white flex items-center justify-center hover:bg-red-600 transition-colors"
+                >
+                  <PhoneOff className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
-        <audio ref={audioRef} autoPlay playsInline />
-      </div>
-    );
-  }
-
-  // Full modal
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4">
+      ) : (
+      /* Full modal */
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4">
       <div className="w-full max-w-2xl bg-background rounded-2xl shadow-2xl border border-border overflow-hidden animate-in zoom-in-95 fade-in duration-200">
 
         {/* Header */}
@@ -483,10 +484,10 @@ const VoiceCallModal = ({
           </div>
         </div>
 
-        {/* Hidden audio element */}
-        <audio ref={audioRef} autoPlay playsInline />
       </div>
     </div>
+      )}
+    </>
   );
 };
 

@@ -61,7 +61,7 @@ const LogRow = ({ log }) => {
   );
 };
 
-const AdminLogsPage = () => {
+const AdminLogsPage = ({ embedded = false }) => {
   const navigate = useNavigate();
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -129,36 +129,38 @@ const AdminLogsPage = () => {
   });
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className={cn(!embedded && "min-h-screen", "bg-background")}>
       {/* Header */}
-      <header className="sticky top-0 z-40 glass border-b border-border/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => navigate('/admin')}
-                className="p-2 rounded-xl hover:bg-muted/50 transition-colors"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
-              <div>
-                <h1 className="text-lg font-bold font-display">Logs système</h1>
-                <p className="text-[10px] text-muted-foreground">{pagination.total} entrées</p>
+      {!embedded && (
+        <header className="sticky top-0 z-40 glass border-b border-border/50">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-center justify-between h-16">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => navigate('/admin')}
+                  className="p-2 rounded-xl hover:bg-muted/50 transition-colors"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
+                <div>
+                  <h1 className="text-lg font-bold font-display">Logs système</h1>
+                  <p className="text-[10px] text-muted-foreground">{pagination.total} entrées</p>
+                </div>
               </div>
+
+              <button
+                onClick={handleRefresh}
+                disabled={refreshing}
+                className="p-2.5 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors"
+              >
+                <RefreshCw className={cn('w-5 h-5', refreshing && 'animate-spin')} />
+              </button>
             </div>
-
-            <button
-              onClick={handleRefresh}
-              disabled={refreshing}
-              className="p-2.5 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors"
-            >
-              <RefreshCw className={cn('w-5 h-5', refreshing && 'animate-spin')} />
-            </button>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main className={cn("max-w-7xl mx-auto px-4 sm:px-6 lg:px-8", embedded ? "py-4" : "py-6")}>
         {/* Stats */}
         {stats && (
           <div className="grid gap-3 grid-cols-2 sm:grid-cols-4 mb-6">

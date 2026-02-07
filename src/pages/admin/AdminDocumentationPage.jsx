@@ -70,39 +70,41 @@ const InfoBox = ({ type = 'info', children }) => {
   );
 };
 
-const AdminDocumentationPage = () => {
+const AdminDocumentationPage = ({ embedded = false }) => {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className={cn(!embedded && "min-h-screen", "bg-background")}>
       {/* Header */}
-      <header className="sticky top-0 z-40 glass border-b border-border/50">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14 sm:h-16">
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => navigate('/admin/dashboard')}
-                className="p-2 rounded-xl hover:bg-muted/50 transition-colors"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-red-500 to-red-600 rounded-lg sm:rounded-xl flex items-center justify-center shadow-lg shadow-red-500/25">
-                  <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
-                </div>
-                <div>
-                  <h1 className="text-base sm:text-lg font-bold font-display">Documentation</h1>
-                  <p className="text-[9px] sm:text-[10px] text-muted-foreground hidden sm:block">Guide Admin OrderBot</p>
+      {!embedded && (
+        <header className="sticky top-0 z-40 glass border-b border-border/50">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-center justify-between h-14 sm:h-16">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => navigate('/admin/dashboard')}
+                  className="p-2 rounded-xl hover:bg-muted/50 transition-colors"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-red-500 to-red-600 rounded-lg sm:rounded-xl flex items-center justify-center shadow-lg shadow-red-500/25">
+                    <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+                  </div>
+                  <div>
+                    <h1 className="text-base sm:text-lg font-bold font-display">Documentation</h1>
+                    <p className="text-[9px] sm:text-[10px] text-muted-foreground hidden sm:block">Guide Admin OrderBot</p>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       {/* Content */}
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <main className={cn("max-w-4xl mx-auto px-4 sm:px-6 lg:px-8", embedded ? "py-4" : "py-6 sm:py-8")}>
         {/* Search */}
         <div className="relative mb-6">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

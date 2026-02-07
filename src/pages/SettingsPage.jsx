@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -50,6 +50,7 @@ import * as antiSpamApi from '../api/antiSpam';
 import { languages, changeLanguage } from '../i18n';
 import { cn } from '../utils/cn';
 import { getImageUrl } from '../utils/imageUrl';
+import { geocodeAddress } from '../utils/geocoding';
 
 const SettingSection = ({ icon: Icon, title, description, children, className }) => (
   <Card className={cn('overflow-hidden', className)}>
@@ -183,6 +184,37 @@ const SettingsPage = () => {
     }
     return true;
   });
+
+  // Geocoding state
+  const [isGeocoding, setIsGeocoding] = useState(false);
+  const lastGeocodedAddress = useRef('');
+
+  // Auto-geocode address on blur
+  const handleAddressBlur = useCallback(async () => {
+    const address = formData.restaurant.address?.trim();
+    if (!address || address.length < 5) return;
+    if (address === lastGeocodedAddress.current) return;
+    // Only auto-fill if coordinates are empty
+    if (formData.restaurant.latitude && formData.restaurant.longitude) return;
+
+    lastGeocodedAddress.current = address;
+    setIsGeocoding(true);
+    try {
+      const result = await geocodeAddress(address);
+      if (result) {
+        setFormData(prev => ({
+          ...prev,
+          restaurant: {
+            ...prev.restaurant,
+            latitude: result.lat,
+            longitude: result.lng,
+          },
+        }));
+      }
+    } finally {
+      setIsGeocoding(false);
+    }
+  }, [formData.restaurant.address, formData.restaurant.latitude, formData.restaurant.longitude]);
 
   const currentPlanCode = getPlanCode();
 
@@ -701,6 +733,7 @@ const SettingsPage = () => {
                     name="restaurant.address"
                     value={formData.restaurant.address}
                     onChange={handleChange}
+                    onBlur={handleAddressBlur}
                     className="h-11"
                     placeholder={t('settings.addressPlaceholder', '15 rue de la Paix, 75001 Paris')}
                   />
@@ -709,6 +742,12 @@ const SettingsPage = () => {
                   <label className="flex items-center gap-2 text-sm font-medium mb-2">
                     <MapPin className="w-4 h-4 text-muted-foreground" />
                     {t('settings.gpsCoordinates', 'Coordonn\u00e9es GPS')}
+                    {isGeocoding && (
+                      <span className="flex items-center gap-1 text-xs text-primary">
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                        {t('settings.geocoding', 'G\u00e9ocodage...')}
+                      </span>
+                    )}
                   </label>
                   <div className="grid grid-cols-2 gap-3">
                     <Input
