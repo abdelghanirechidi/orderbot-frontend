@@ -1312,7 +1312,7 @@ const AdminDashboard = () => {
       </div>
 
       {/* Main content */}
-      <main className="admin-main">
+      <main className={cn("admin-main", (activeTab === 'messaging' || activeTab === 'documentation' || activeTab === 'logs') && "!p-0")}>
         {/* Overview Tab */}
         {activeTab === 'overview' && (
           <>

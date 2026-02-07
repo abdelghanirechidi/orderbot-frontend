@@ -45,6 +45,7 @@ export const useGroupVoiceCall = (socket, user) => {
   const speakingAnalysersRef = useRef(new Map()); // socketId -> { analyser, dataArray, intervalId }
   const speakingTimeoutsRef = useRef(new Map()); // socketId -> timeoutId
   const roomIdRef = useRef(null);
+  const selfSocketIdRef = useRef(null);
 
   // Get local audio stream
   const getLocalStream = useCallback(async () => {
@@ -112,6 +113,11 @@ export const useGroupVoiceCall = (socket, user) => {
 
   // Create peer connection to a specific participant
   const createPeerConnection = useCallback(async (targetSocketId, isInitiator) => {
+    // Don't create duplicate connections
+    if (peerConnectionsRef.current.has(targetSocketId)) {
+      console.log('[GroupCall] PC already exists for:', targetSocketId);
+      return peerConnectionsRef.current.get(targetSocketId);
+    }
     const localStream = await getLocalStream();
     const pc = new RTCPeerConnection(ICE_SERVERS);
 
@@ -283,12 +289,14 @@ export const useGroupVoiceCall = (socket, user) => {
     const handleCreated = (data) => {
       console.log('[GroupCall] Room created:', data.roomId);
       roomIdRef.current = data.roomId;
+      selfSocketIdRef.current = socket.id;
       setRoomId(data.roomId);
       setCallId(data.callId);
       setGroupCallState('active');
       setParticipants(data.participants.map(p => ({
         ...p,
         stream: p.socketId === socket.id ? localStreamRef.current : null,
+        isSelf: p.socketId === socket.id,
         isSpeaking: false,
         isMuted: false,
       })));
@@ -301,12 +309,14 @@ export const useGroupVoiceCall = (socket, user) => {
       setGroupCallState('active');
 
       // Set initial participants (self + existing)
+      selfSocketIdRef.current = socket.id;
       const selfInfo = {
         id: user?.id,
         name: user?.name || user?.username || 'Moi',
         type: 'admin',
         socketId: socket.id,
         stream: localStreamRef.current,
+        isSelf: true,
         isSpeaking: false,
         isMuted: false,
       };
@@ -314,6 +324,7 @@ export const useGroupVoiceCall = (socket, user) => {
       const existingWithStreams = data.participants.map(p => ({
         ...p,
         stream: null,
+        isSelf: false,
         isSpeaking: false,
         isMuted: false,
       }));
@@ -329,10 +340,16 @@ export const useGroupVoiceCall = (socket, user) => {
     // New participant joined
     const handleParticipantJoined = (data) => {
       console.log('[GroupCall] New participant:', data.participant.name);
-      setParticipants(prev => [
-        ...prev,
-        { ...data.participant, stream: null, isSpeaking: false, isMuted: false },
-      ]);
+      setParticipants(prev => {
+        // Prevent duplicate: check if participant already exists
+        if (prev.some(p => p.socketId === data.participant.socketId)) {
+          return prev;
+        }
+        return [
+          ...prev,
+          { ...data.participant, stream: null, isSelf: false, isSpeaking: false, isMuted: false },
+        ];
+      });
       // They will send us an offer, we wait for it
     };
 
@@ -415,19 +432,21 @@ export const useGroupVoiceCall = (socket, user) => {
         setGroupCallState('active');
 
         // Set participants (self + others)
+        selfSocketIdRef.current = socket.id;
         const selfInfo = {
           id: user?.id,
           name: user?.name || user?.username || 'Moi',
           type: 'admin',
           socketId: socket.id,
           stream: localStreamRef.current,
+          isSelf: true,
           isSpeaking: false,
           isMuted: false,
         };
 
         const others = data.participants
           .filter(p => p.socketId !== socket.id)
-          .map(p => ({ ...p, stream: null, isSpeaking: false, isMuted: false }));
+          .map(p => ({ ...p, stream: null, isSelf: false, isSpeaking: false, isMuted: false }));
 
         setParticipants([selfInfo, ...others]);
 

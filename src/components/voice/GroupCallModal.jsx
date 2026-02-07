@@ -85,9 +85,9 @@ const GroupCallModal = ({
     ca => !participants.some(p => p.id === ca.id)
   );
 
-  // Audio elements (always mounted)
+  // Audio elements (always mounted) - exclude self to prevent echo
   const audioElements = participants
-    .filter(p => p.socketId !== 'self' && p.stream)
+    .filter(p => !p.isSelf && p.stream)
     .map(p => (
       <audio
         key={`audio-${p.socketId}`}
@@ -206,7 +206,7 @@ const GroupCallModal = ({
                     )}
                   </div>
                   <span className="text-xs font-medium truncate max-w-full">
-                    {p.socketId === 'self' || p.id === participants[0]?.id ? `${p.name} (vous)` : p.name}
+                    {p.isSelf ? `${p.name} (vous)` : p.name}
                   </span>
                 </div>
               ))}

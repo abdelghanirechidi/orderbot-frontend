@@ -75,7 +75,7 @@ const AdminDocumentationPage = ({ embedded = false }) => {
   const [searchQuery, setSearchQuery] = useState('');
 
   return (
-    <div className={cn(!embedded && "min-h-screen", "bg-background")}>
+    <div className={cn(!embedded && "min-h-screen bg-background")}>
       {/* Header */}
       {!embedded && (
         <header className="sticky top-0 z-40 glass border-b border-border/50">

@@ -129,7 +129,7 @@ const AdminLogsPage = ({ embedded = false }) => {
   });
 
   return (
-    <div className={cn(!embedded && "min-h-screen", "bg-background")}>
+    <div className={cn(!embedded && "min-h-screen bg-background")}>
       {/* Header */}
       {!embedded && (
         <header className="sticky top-0 z-40 glass border-b border-border/50">

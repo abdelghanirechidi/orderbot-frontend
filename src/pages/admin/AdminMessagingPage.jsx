@@ -412,7 +412,8 @@ const AdminMessagingPage = ({ embedded = false }) => {
   const [restaurantSearchTerm, setRestaurantSearchTerm] = useState('');
   const [restaurants, setRestaurants] = useState([]);
   const [loadingRestaurants, setLoadingRestaurants] = useState(false);
-  const [currentTab, setCurrentTab] = useState('messages'); // 'messages', 'calls', or 'admins'
+  const [currentTab, setCurrentTab] = useState('messages'); // 'messages' or 'calls' (inside conversation detail)
+  const [sidebarMode, setSidebarMode] = useState('restaurants'); // 'restaurants' or 'admins' (left sidebar)
   const [adminVoiceCalls, setAdminVoiceCalls] = useState([]);
   const [loadingCalls, setLoadingCalls] = useState(false);
   // Admin DM state
@@ -430,6 +431,8 @@ const AdminMessagingPage = ({ embedded = false }) => {
   // Voice call from global provider
   const voiceCallCtx = useAdminVoiceCallContext();
   const voiceCall = voiceCallCtx?.voiceCall;
+  const activeCallInfo = voiceCallCtx?.activeCallInfo;
+  const handleJoinOngoingCall = voiceCallCtx?.handleJoinOngoingCall;
   const connectedAdminsList = voiceCallCtx?.connectedAdmins || [];
   const selectedAdminDMRef = useRef(null);
 
@@ -888,7 +891,7 @@ const AdminMessagingPage = ({ embedded = false }) => {
     : false;
 
   return (
-    <div className={cn(!embedded && "min-h-screen", "bg-background")}>
+    <div className={cn(!embedded && "min-h-screen bg-background")}>
       {/* Header */}
       {!embedded && <header className="sticky top-0 z-50 bg-card/90 backdrop-blur-xl border-b border-border/50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
@@ -964,19 +967,52 @@ const AdminMessagingPage = ({ embedded = false }) => {
 
       {/* Main content */}
       <div className={cn(!embedded && "max-w-7xl mx-auto")}>
-        <div className={cn("flex", embedded ? "h-[calc(100vh-140px)]" : "h-[calc(100vh-64px)]")}>
+        <div className={cn("flex", embedded ? "h-[calc(100vh-7rem)]" : "h-[calc(100vh-64px)]")}>
 
           {/* Conversations list */}
           <div className={cn(
             'w-full md:w-[340px] lg:w-[380px] border-r border-border/50 flex flex-col bg-card/30',
             (selectedConversation || selectedAdminDM) && 'hidden md:flex'
           )}>
-            {currentTab === 'admins' ? (
+            {/* Sidebar mode toggle */}
+            <div className="flex border-b border-border/50">
+              <button
+                onClick={() => { setSidebarMode('restaurants'); setSelectedAdminDM(null); }}
+                className={cn(
+                  'flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium transition-all',
+                  sidebarMode === 'restaurants'
+                    ? 'text-primary border-b-2 border-primary'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                <Store className="w-3.5 h-3.5" />
+                Restaurants
+              </button>
+              <button
+                onClick={() => { setSidebarMode('admins'); setSelectedConversation(null); setMessages([]); }}
+                className={cn(
+                  'flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium transition-all',
+                  sidebarMode === 'admins'
+                    ? 'text-violet-400 border-b-2 border-violet-400'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                <Users className="w-3.5 h-3.5" />
+                Admins
+                {connectedAdminsList.filter(ca => ca.id !== admin?.id).length > 0 && (
+                  <span className="ml-1 w-5 h-5 rounded-full bg-violet-500/20 text-violet-400 text-[10px] font-bold flex items-center justify-center">
+                    {connectedAdminsList.filter(ca => ca.id !== admin?.id).length}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            {sidebarMode === 'admins' ? (
               /* Admin DM list */
               <>
-                <div className="p-4 border-b border-border/50">
-                  <p className="text-xs text-muted-foreground font-medium">
-                    {connectedAdminsList.length} admin{connectedAdminsList.length > 1 ? 's' : ''} en ligne
+                <div className="p-3 border-b border-border/50">
+                  <p className="text-[11px] text-muted-foreground font-medium">
+                    {connectedAdminsList.filter(ca => ca.id !== admin?.id).length} admin{connectedAdminsList.filter(ca => ca.id !== admin?.id).length > 1 ? 's' : ''} en ligne
                   </p>
                 </div>
                 <div className="flex-1 overflow-y-auto scrollbar-thin">
@@ -1270,8 +1306,20 @@ const AdminMessagingPage = ({ embedded = false }) => {
 
                   {/* Actions */}
                   <div className="flex items-center gap-2">
+                    {/* "In call" indicator - show if this restaurant is in a call with another admin */}
+                    {activeCallInfo && activeCallInfo.restaurantId === selectedConversation.restaurantId && voiceCall?.callState === 'idle' && (
+                      <button
+                        onClick={handleJoinOngoingCall}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-lg text-xs font-medium hover:bg-emerald-500/20 transition-all animate-pulse"
+                        title={`En appel avec ${activeCallInfo.claimedBy?.name}`}
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">En appel — {activeCallInfo.claimedBy?.name}</span>
+                        <span className="sm:hidden">Rejoindre</span>
+                      </button>
+                    )}
                     {/* Voice call button - only if restaurant has PRO or ULTRA subscription */}
-                    {['ULTRA', 'PRO'].includes(selectedConversation.restaurant?.subscription?.plan?.code) && voiceCall && (
+                    {['ULTRA', 'PRO'].includes(selectedConversation.restaurant?.subscription?.plan?.code) && voiceCall && !(activeCallInfo && activeCallInfo.restaurantId === selectedConversation.restaurantId) && (
                       <button
                         onClick={() => {
                           voiceCall.initiateCall(selectedConversation.restaurant.id, selectedConversation.restaurant.name);
@@ -1340,18 +1388,6 @@ const AdminMessagingPage = ({ embedded = false }) => {
                   >
                     <Phone className="w-4 h-4 inline mr-1.5" />
                     Appels
-                  </button>
-                  <button
-                    onClick={() => { setCurrentTab('admins'); setSelectedConversation(null); setMessages([]); }}
-                    className={cn(
-                      'flex-1 px-3 py-2 text-sm font-medium rounded-lg transition-all',
-                      currentTab === 'admins'
-                        ? 'bg-primary text-primary-foreground shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-                    )}
-                  >
-                    <Users className="w-4 h-4 inline mr-1.5" />
-                    Admins
                   </button>
                 </div>
 

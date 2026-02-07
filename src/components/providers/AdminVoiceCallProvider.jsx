@@ -89,6 +89,8 @@ const AdminVoiceCallProvider = () => {
       setActiveCallInfo({
         callerId: data.callerId,
         claimedBy: data.claimedBy,
+        restaurantId: data.restaurantId,
+        restaurantName: data.restaurantName,
       });
     });
 
