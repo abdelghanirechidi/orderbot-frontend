@@ -3,9 +3,6 @@
 /* Use class-based dark mode (.dark class on html) instead of OS preference */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Premium Font Import - Outfit everywhere */
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap');
-
 @theme {
   --font-sans: "Outfit", system-ui, -apple-system, sans-serif;
   --font-display: "Outfit", system-ui, -apple-system, sans-serif;
