@@ -42,9 +42,8 @@ const AdminVoiceCallProvider = () => {
     });
 
     newSocket.on('connect', () => {
-      console.log('[AdminVoiceCallProvider] Socket connected');
+      console.log('[AdminVoiceCallProvider] Socket connected, joining admin_room...');
       newSocket.emit('join_admin_room');
-      newSocket.emit('admin_online');
     });
 
     newSocket.on('disconnect', () => {
