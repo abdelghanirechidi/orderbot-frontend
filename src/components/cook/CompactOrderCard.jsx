@@ -61,7 +61,7 @@ const CompactOrderCard = memo(({ order, onStatusChange, isUpdating, isActivelyDr
   const DeliveryIcon = deliveryConfig.icon;
   const action = STATUS_ACTIONS[order.status];
 
-  const { attributes, listeners, setNodeRef, transform } = useDraggable({
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: order.id,
     data: { orderId: order.id, status: order.status },
   });
@@ -72,11 +72,10 @@ const CompactOrderCard = memo(({ order, onStatusChange, isUpdating, isActivelyDr
     transition: transform ? undefined : 'opacity 150ms',
   };
 
-  const customerCode = order.customerCode ||
-    order.orderNumber?.slice(-3) ||
-    order.customerPhone?.slice(-3) ||
-    '---';
-
+  const orderNumber = order.customerCode
+    ? `#${order.customerCode}`
+    : `#${order.orderNumber?.slice(-3) || '???'}`;
+  const customerName = order.customerName || order.customerPhone || 'Client';
   const itemCount = order.items?.reduce((sum, item) => sum + (item.quantity || 1), 0) || 0;
 
   return (
@@ -96,66 +95,68 @@ const CompactOrderCard = memo(({ order, onStatusChange, isUpdating, isActivelyDr
         ${isActivelyDragged ? 'scale-95' : ''}
       `}
     >
-      {/* Compact Header — always visible, clickable to expand */}
+      {/* Compact Header — the ENTIRE bar is the drag handle + click to expand */}
       <div
-        className="flex items-center gap-2 px-2.5 py-2 cursor-pointer select-none active:bg-zinc-800/50"
+        {...listeners}
+        className={`
+          flex items-center gap-2 px-2.5 py-2 select-none
+          cursor-grab active:cursor-grabbing touch-none
+        `}
         onClick={() => setIsExpanded(!isExpanded)}
       >
-        {/* Drag handle */}
-        <div
-          {...listeners}
-          className="cursor-grab active:cursor-grabbing touch-none p-1 -m-1 rounded hover:bg-zinc-800"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <GripVertical size={16} className="text-zinc-500" />
-        </div>
+        {/* Drag grip icon */}
+        <GripVertical size={16} className="text-zinc-500 shrink-0" />
 
-        {/* Order number — monospace, bold */}
-        <span className="font-mono font-black text-sm text-white tracking-tight">
-          #{order.orderNumber?.slice(-4) || '??'}
-        </span>
-
-        {/* Delivery type icon */}
-        <div className={`w-5 h-5 rounded flex items-center justify-center shrink-0 ${statusConfig?.bgLight || 'bg-zinc-800'}`}>
-          <DeliveryIcon size={12} className={deliveryConfig.color} />
-        </div>
-
-        {/* Item count badge */}
-        <span className="text-[11px] font-bold text-zinc-400">
-          {itemCount}×
-        </span>
-
-        {/* Spacer */}
-        <div className="flex-1" />
-
-        {/* Time elapsed — color-coded */}
-        <div className="flex items-center gap-1 shrink-0">
-          <Clock size={11} className={
-            urgency === 'critical' ? 'text-red-400' :
-            urgency === 'warning' ? 'text-amber-400' : 'text-zinc-500'
-          } />
-          <span className={`text-xs font-bold tabular-nums ${
-            urgency === 'critical' ? 'text-red-400' :
-            urgency === 'warning' ? 'text-amber-400' : 'text-zinc-500'
-          }`}>
-            {formatTimeElapsed(order.createdAt)}
+        {/* Order number + Customer name */}
+        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+          <span className="font-mono font-black text-sm text-white tracking-tight shrink-0">
+            {orderNumber}
+          </span>
+          <span className="text-zinc-500 text-[10px] shrink-0">·</span>
+          <span className="text-zinc-400 text-xs font-medium truncate">
+            {customerName}
           </span>
         </div>
 
-        {/* Critical pulse indicator */}
-        {urgency === 'critical' && (
-          <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0" />
-        )}
+        {/* Right side: item count, delivery, time */}
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Item count */}
+          <span className="text-[11px] font-bold text-zinc-500">
+            {itemCount}×
+          </span>
 
-        {/* Expand chevron */}
-        <div className="text-zinc-500">
-          {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          {/* Delivery type icon */}
+          <DeliveryIcon size={12} className={deliveryConfig.color} />
+
+          {/* Time elapsed */}
+          <div className="flex items-center gap-0.5">
+            <Clock size={10} className={
+              urgency === 'critical' ? 'text-red-400' :
+              urgency === 'warning' ? 'text-amber-400' : 'text-zinc-600'
+            } />
+            <span className={`text-[11px] font-bold tabular-nums ${
+              urgency === 'critical' ? 'text-red-400' :
+              urgency === 'warning' ? 'text-amber-400' : 'text-zinc-600'
+            }`}>
+              {formatTimeElapsed(order.createdAt)}
+            </span>
+          </div>
+
+          {/* Critical pulse */}
+          {urgency === 'critical' && (
+            <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+          )}
+
+          {/* Expand chevron */}
+          <div className="text-zinc-600">
+            {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </div>
         </div>
       </div>
 
-      {/* Expanded Content — conditionally rendered */}
+      {/* Expanded Content */}
       {isExpanded && (
-        <div className="border-t border-zinc-800 px-3 pb-2.5 pt-2 space-y-2 animate-in slide-in-from-top-1 duration-150">
+        <div className="border-t border-zinc-800 px-3 pb-2.5 pt-2 space-y-2">
           {/* Items list */}
           <div className="space-y-1">
             {order.items?.map((item, idx) => (
@@ -198,7 +199,9 @@ const CompactOrderCard = memo(({ order, onStatusChange, isUpdating, isActivelyDr
             <span className="truncate font-medium">
               {order.customerName || order.customerPhone || 'Client'}
             </span>
-            <span className="ml-auto font-mono font-bold text-zinc-400">#{customerCode}</span>
+            {order.customerPhone && order.customerName && (
+              <span className="text-zinc-600">{order.customerPhone}</span>
+            )}
           </div>
 
           {/* Action button */}
@@ -235,31 +238,29 @@ const CompactOrderCard = memo(({ order, onStatusChange, isUpdating, isActivelyDr
 
 CompactOrderCard.displayName = 'CompactOrderCard';
 
-// Overlay version for DragOverlay (no hooks inside)
+// Overlay version for DragOverlay (no hooks)
 export const CompactOrderCardOverlay = ({ order, statusConfig }) => {
   const urgency = getUrgency(order.createdAt);
   const deliveryConfig = DELIVERY_CONFIG[order.deliveryType] || DELIVERY_CONFIG.PICKUP;
   const DeliveryIcon = deliveryConfig.icon;
   const itemCount = order.items?.reduce((sum, item) => sum + (item.quantity || 1), 0) || 0;
+  const orderNumber = order.customerCode
+    ? `#${order.customerCode}`
+    : `#${order.orderNumber?.slice(-3) || '???'}`;
+  const customerName = order.customerName || 'Client';
 
   return (
     <div className={`
-      rounded-lg bg-zinc-900 border-2 shadow-2xl ring-2 ring-white/20
+      rounded-lg bg-zinc-900 border-2 shadow-2xl ring-2 ring-white/20 min-w-[200px]
       ${urgency === 'critical' ? 'border-red-500/70' : urgency === 'warning' ? 'border-amber-500/50' : 'border-zinc-600'}
     `}>
       <div className="flex items-center gap-2 px-2.5 py-2.5">
         <GripVertical size={16} className="text-zinc-500" />
-        <span className="font-mono font-black text-sm text-white">
-          #{order.orderNumber?.slice(-4) || '??'}
-        </span>
-        <DeliveryIcon size={12} className={deliveryConfig.color} />
-        <span className="text-[11px] font-bold text-zinc-400">{itemCount}×</span>
+        <span className="font-mono font-black text-sm text-white">{orderNumber}</span>
+        <span className="text-zinc-500 text-[10px]">·</span>
+        <span className="text-zinc-400 text-xs truncate">{customerName}</span>
         <div className="flex-1" />
-        <span className={`text-xs font-bold tabular-nums ${
-          urgency === 'critical' ? 'text-red-400' : urgency === 'warning' ? 'text-amber-400' : 'text-zinc-500'
-        }`}>
-          {formatTimeElapsed(order.createdAt)}
-        </span>
+        <span className="text-[11px] font-bold text-zinc-500">{itemCount}×</span>
       </div>
     </div>
   );

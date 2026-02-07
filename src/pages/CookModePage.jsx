@@ -8,6 +8,7 @@ import {
   TouchSensor,
   useSensor,
   useSensors,
+  useDroppable,
 } from '@dnd-kit/core';
 import {
   ChefHat,
@@ -28,6 +29,31 @@ import PaginatedColumn from '../components/cook/PaginatedColumn';
 import { CompactOrderCardOverlay, getUrgency } from '../components/cook/CompactOrderCard';
 
 const WS_URL = import.meta.env.VITE_WS_URL || 'http://localhost:3000';
+
+// Mobile floating drop target — appears when dragging on mobile
+const MobileDropTarget = ({ columnId, label, config, count }) => {
+  const { setNodeRef, isOver } = useDroppable({
+    id: columnId,
+    data: { status: { 'column-new': 'NEW', 'column-preparing': 'PREPARING', 'column-ready': 'READY' }[columnId] },
+  });
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={`
+        flex-1 flex items-center justify-center gap-1.5 py-3 rounded-lg
+        border-2 border-dashed transition-all duration-150
+        ${isOver
+          ? `${config.color} border-transparent text-white scale-105 shadow-lg`
+          : `${config.borderColor} ${config.textColor} bg-zinc-900/50`
+        }
+      `}
+    >
+      <span className="font-bold text-xs">{label}</span>
+      <span className="text-[10px] opacity-70">({count})</span>
+    </div>
+  );
+};
 
 // Status configurations
 const STATUS_CONFIG = {
@@ -151,7 +177,7 @@ const CookModePage = () => {
     });
 
     socketRef.current.on('order_updated', (data) => {
-      updateOrderInStore(data.orderId, { status: data.status });
+      updateOrderInStore(data.orderId, data.status);
 
       // Cancel active drag if the dragged order was updated externally
       if (activeId === data.orderId) {
@@ -161,7 +187,7 @@ const CookModePage = () => {
     });
 
     socketRef.current.on('order_cancelled', (data) => {
-      updateOrderInStore(data.orderId, { status: 'CANCELLED' });
+      updateOrderInStore(data.orderId, 'CANCELLED');
     });
 
     return () => {
@@ -186,7 +212,7 @@ const CookModePage = () => {
     setUpdatingOrders((prev) => new Set(prev).add(orderId));
 
     // Optimistic update
-    updateOrderInStore(orderId, { status: newStatus });
+    updateOrderInStore(orderId, newStatus);
 
     try {
       await updateOrderStatus(orderId, newStatus);
@@ -203,7 +229,7 @@ const CookModePage = () => {
       console.error('Failed to update order status:', error);
       toast.error(error.response?.data?.error || t('cookMode.updateError'));
       // Revert optimistic update
-      updateOrderInStore(orderId, { status: previousStatus });
+      updateOrderInStore(orderId, previousStatus);
     } finally {
       setUpdatingOrders((prev) => {
         const next = new Set(prev);
@@ -222,7 +248,7 @@ const CookModePage = () => {
 
     try {
       await updateOrderStatus(orderId, previousStatus);
-      updateOrderInStore(orderId, { status: previousStatus });
+      updateOrderInStore(orderId, previousStatus);
       setLastAction(null);
       toast.success('Action annulée');
     } catch (error) {
@@ -250,7 +276,7 @@ const CookModePage = () => {
     setUpdatingOrders(prev => new Set([...prev, ...ids]));
 
     // Optimistic update all
-    newOrds.forEach(o => updateOrderInStore(o.id, { status: 'PREPARING' }));
+    newOrds.forEach(o => updateOrderInStore(o.id, 'PREPARING'));
 
     const results = await Promise.allSettled(
       newOrds.map(o => updateOrderStatus(o.id, 'PREPARING'))
@@ -259,7 +285,7 @@ const CookModePage = () => {
     // Revert failures
     results.forEach((result, idx) => {
       if (result.status === 'rejected') {
-        updateOrderInStore(newOrds[idx].id, { status: newOrds[idx].status });
+        updateOrderInStore(newOrds[idx].id, newOrds[idx].status);
       }
     });
 
@@ -444,37 +470,62 @@ const CookModePage = () => {
           criticalCount={criticalCount}
         />
 
-        {/* Mobile Tab Navigation */}
+        {/* Mobile Tab Navigation — shows drop targets when dragging */}
         <div className="md:hidden bg-zinc-900/60 border-b border-zinc-800 px-2 py-2 shrink-0">
-          <div className="flex gap-1.5">
-            {[
-              { id: 'new', label: t('cookMode.newOrders'), config: STATUS_CONFIG.NEW, count: newOrders.length },
-              { id: 'preparing', label: t('cookMode.inProgress'), config: STATUS_CONFIG.PREPARING, count: preparingOrders.length },
-              { id: 'ready', label: t('cookMode.ready'), config: STATUS_CONFIG.READY, count: readyOrders.length },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setMobileTab(tab.id)}
-                className={`
-                  flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg
-                  font-bold text-xs transition-all duration-150 active:scale-[0.97]
-                  ${mobileTab === tab.id
-                    ? `${tab.config.color} text-white shadow-lg`
-                    : 'bg-zinc-800/50 text-zinc-400'
-                  }
-                `}
-              >
-                <span className="truncate">{tab.label}</span>
-                <span className={`
-                  min-w-[20px] h-5 px-1.5 rounded text-[10px] font-black
-                  flex items-center justify-center
-                  ${mobileTab === tab.id ? 'bg-white/20' : 'bg-zinc-700'}
-                `}>
-                  {tab.count}
-                </span>
-              </button>
-            ))}
-          </div>
+          {activeId ? (
+            /* During drag: show drop targets for ALL columns */
+            <div className="flex gap-1.5">
+              <MobileDropTarget
+                columnId="column-new"
+                label={t('cookMode.newOrders')}
+                config={STATUS_CONFIG.NEW}
+                count={newOrders.length}
+              />
+              <MobileDropTarget
+                columnId="column-preparing"
+                label={t('cookMode.inProgress')}
+                config={STATUS_CONFIG.PREPARING}
+                count={preparingOrders.length}
+              />
+              <MobileDropTarget
+                columnId="column-ready"
+                label={t('cookMode.ready')}
+                config={STATUS_CONFIG.READY}
+                count={readyOrders.length}
+              />
+            </div>
+          ) : (
+            /* Normal state: tab navigation */
+            <div className="flex gap-1.5">
+              {[
+                { id: 'new', label: t('cookMode.newOrders'), config: STATUS_CONFIG.NEW, count: newOrders.length },
+                { id: 'preparing', label: t('cookMode.inProgress'), config: STATUS_CONFIG.PREPARING, count: preparingOrders.length },
+                { id: 'ready', label: t('cookMode.ready'), config: STATUS_CONFIG.READY, count: readyOrders.length },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setMobileTab(tab.id)}
+                  className={`
+                    flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg
+                    font-bold text-xs transition-all duration-150 active:scale-[0.97]
+                    ${mobileTab === tab.id
+                      ? `${tab.config.color} text-white shadow-lg`
+                      : 'bg-zinc-800/50 text-zinc-400'
+                    }
+                  `}
+                >
+                  <span className="truncate">{tab.label}</span>
+                  <span className={`
+                    min-w-[20px] h-5 px-1.5 rounded text-[10px] font-black
+                    flex items-center justify-center
+                    ${mobileTab === tab.id ? 'bg-white/20' : 'bg-zinc-700'}
+                  `}>
+                    {tab.count}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Main Content — Kanban */}
