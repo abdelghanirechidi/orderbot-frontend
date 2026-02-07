@@ -86,29 +86,11 @@ export default function MenuWebview() {
     document.documentElement.classList.add('menu-webview-active');
     document.body.classList.add('menu-webview-active');
 
-    const rootEl = document.getElementById('root');
-    if (rootEl) {
-      rootEl.style.maxWidth = '100%';
-      rootEl.style.padding = '0';
-      rootEl.style.textAlign = 'left';
-      rootEl.style.minHeight = '0';
-      rootEl.style.height = '100%';
-      rootEl.style.overflow = 'hidden';
-    }
-
     loadMenu();
 
     return () => {
       document.documentElement.classList.remove('menu-webview-active');
       document.body.classList.remove('menu-webview-active');
-      if (rootEl) {
-        rootEl.style.maxWidth = '';
-        rootEl.style.padding = '';
-        rootEl.style.textAlign = '';
-        rootEl.style.minHeight = '';
-        rootEl.style.height = '';
-        rootEl.style.overflow = '';
-      }
     };
   }, [restaurantId]);
 
