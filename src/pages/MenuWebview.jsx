@@ -70,7 +70,7 @@ export default function MenuWebview() {
       { name: 'viewport', content: 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no' },
       { name: 'mobile-web-app-capable', content: 'yes' },
       { name: 'apple-mobile-web-app-capable', content: 'yes' },
-      { name: 'theme-color', content: '#FAFAF7' },
+      { name: 'theme-color', content: '#0a0a0a' },
     ];
 
     metaTags.forEach(({ name, content }) => {
@@ -116,11 +116,9 @@ export default function MenuWebview() {
   useEffect(() => {
     if (!menuData?.categories?.length) return;
 
-    const observerOptions = {
-      root: scrollContainerRef.current,
-      rootMargin: '-30% 0px -60% 0px',
-      threshold: 0,
-    };
+    // On mobile, .menu-webview is the scroll container; on desktop it's the viewport
+    const isDesktop = window.innerWidth >= 1024;
+    const observerRoot = isDesktop ? null : scrollContainerRef.current;
 
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
@@ -128,7 +126,11 @@ export default function MenuWebview() {
           setActiveCategory(entry.target.dataset.categoryId);
         }
       });
-    }, observerOptions);
+    }, {
+      root: observerRoot,
+      rootMargin: '-30% 0px -60% 0px',
+      threshold: 0,
+    });
 
     Object.values(categoryRefs.current).forEach((el) => {
       if (el) observer.observe(el);
