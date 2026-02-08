@@ -32,7 +32,15 @@ const AdminVoiceCallProvider = () => {
   const [onlineRestaurants, setOnlineRestaurants] = useState([]); // { id, name }
   const socketRef = useRef(null);
 
-  const voiceCall = useVoiceCall(socket, admin);
+  // Coordinate 1-on-1 → group call transition: when useVoiceCall receives upgrade,
+  // it cleans up its WebRTC connection and notifies us via this callback.
+  // The useGroupVoiceCall hook handles the `voice_call_upgrade_to_group` event independently.
+  const handleUpgradedToGroup = useCallback((data) => {
+    console.log('[AdminVoiceCallProvider] 1-on-1 call upgraded to group, room:', data.roomId);
+    // Nothing extra to do - useVoiceCall cleaned up, useGroupVoiceCall picks up
+  }, []);
+
+  const voiceCall = useVoiceCall(socket, admin, { onUpgradedToGroup: handleUpgradedToGroup });
   const groupCall = useGroupVoiceCall(socket, admin);
 
   // Create dedicated socket for voice calls
@@ -247,26 +255,28 @@ const AdminVoiceCallProvider = () => {
       <IncomingGroupCallNotification
         incomingGroupCall={groupCall.incomingGroupCall}
         onAccept={() => groupCall.joinGroupCall(groupCall.incomingGroupCall?.roomId)}
-        onReject={() => groupCall.leaveGroupCall()}
+        onReject={() => groupCall.dismissIncomingGroupCall()}
       />
 
-      {/* Global 1-on-1 voice call modal */}
-      <VoiceCallModal
-        callState={voiceCall.callState}
-        isMuted={voiceCall.isMuted}
-        error={voiceCall.error}
-        remoteUser={voiceCall.remoteUser}
-        remoteStream={voiceCall.remoteStream}
-        onEndCall={voiceCall.endCall}
-        onToggleMute={voiceCall.toggleMute}
-        onQuickAction={(action) => {
-          if (action === 'conversation') {
-            navigate('/admin/messaging');
-          } else if (action === 'restaurant') {
-            navigate('/admin');
-          }
-        }}
-      />
+      {/* Global 1-on-1 voice call modal (hidden when group call is active) */}
+      {groupCall.groupCallState === 'idle' && (
+        <VoiceCallModal
+          callState={voiceCall.callState}
+          isMuted={voiceCall.isMuted}
+          error={voiceCall.error}
+          remoteUser={voiceCall.remoteUser}
+          remoteStream={voiceCall.remoteStream}
+          onEndCall={voiceCall.endCall}
+          onToggleMute={voiceCall.toggleMute}
+          onQuickAction={(action) => {
+            if (action === 'conversation') {
+              navigate('/admin/messaging');
+            } else if (action === 'restaurant') {
+              navigate('/admin');
+            }
+          }}
+        />
+      )}
 
       {/* Global group call modal */}
       <GroupCallModal

@@ -30,7 +30,7 @@ const AUDIO_CONSTRAINTS = {
   video: false,
 };
 
-export const useVoiceCall = (socket, user) => {
+export const useVoiceCall = (socket, user, { onUpgradedToGroup } = {}) => {
   const [callState, setCallState] = useState('idle'); // idle, initiating, ringing, connecting, connected, ended
   const [isMuted, setIsMuted] = useState(false);
   const [error, setError] = useState(null);
@@ -354,10 +354,10 @@ export const useVoiceCall = (socket, user) => {
       cleanup();
     };
 
-    // Call upgraded to group - clean up 1-on-1 connection
+    // Call upgraded to group - clean up 1-on-1 WebRTC connection, then let group hook take over
     const handleUpgradeToGroup = (data) => {
-      console.log('[Call] Upgrading to group call, room:', data.roomId);
-      // Close peer connection without sending end signal
+      console.log('[Call] Upgrading to group call, room:', data.roomId, '- cleaning up 1-on-1');
+      // Close peer connection WITHOUT sending voice_call_end (the backend already handled the transition)
       if (localStreamRef.current) {
         localStreamRef.current.getTracks().forEach(track => track.stop());
         localStreamRef.current = null;
@@ -374,6 +374,10 @@ export const useVoiceCall = (socket, user) => {
       setError(null);
       setRemoteUser(null);
       setCallId(null);
+      // Notify the provider so it can coordinate with the group call hook
+      if (onUpgradedToGroup) {
+        onUpgradedToGroup(data);
+      }
     };
 
     socket.on('voice_call_initiated', handleInitiated);

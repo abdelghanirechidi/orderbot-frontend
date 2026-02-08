@@ -145,6 +145,27 @@ const GroupCallModal = ({
 
   if (groupCallState === 'idle') return null;
 
+  // Creating state - show a connecting overlay
+  if (groupCallState === 'creating') {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div className="bg-card/95 backdrop-blur-xl border border-border/50 rounded-2xl shadow-2xl p-8 flex flex-col items-center gap-4">
+          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center animate-pulse">
+            <Users className="w-8 h-8 text-white" />
+          </div>
+          <h3 className="font-bold text-lg">Connexion en cours...</h3>
+          <p className="text-sm text-muted-foreground">Préparation de l'appel de groupe</p>
+          <button
+            onClick={onLeave}
+            className="mt-2 px-4 py-2 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 text-sm font-medium transition-colors"
+          >
+            Annuler
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const formatDuration = (seconds) => {
     const m = Math.floor(seconds / 60);
     const s = seconds % 60;
@@ -211,43 +232,54 @@ const GroupCallModal = ({
     </div>
   );
 
-  // Minimized view
+  // Minimized view - persistent floating bar (Discord-style)
   if (isMinimized) {
     return (
       <>
         {audioElements}
         {eventToasts}
         <div
-          className="fixed bottom-6 right-6 z-50 cursor-pointer"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 cursor-pointer"
           onClick={() => setIsMinimized(false)}
         >
-          <div className="bg-card/95 backdrop-blur-xl border border-border/50 rounded-2xl shadow-2xl p-3 flex items-center gap-3 hover:translate-y-[-2px] transition-transform">
-            <div className="flex -space-x-2">
-              {participants.slice(0, 4).map((p, i) => (
+          <div className="bg-emerald-600/95 backdrop-blur-xl border border-emerald-500/50 rounded-2xl shadow-2xl shadow-emerald-500/20 px-4 py-3 flex items-center gap-4 hover:bg-emerald-600 transition-all min-w-[320px]">
+            {/* Call indicator */}
+            <div className="flex items-center gap-2">
+              <Phone className="w-4 h-4 text-white" />
+              <span className="text-white text-xs font-bold uppercase tracking-wider">En appel</span>
+            </div>
+
+            {/* Separator */}
+            <div className="w-px h-5 bg-white/20" />
+
+            {/* Participant avatars */}
+            <div className="flex -space-x-2 flex-1">
+              {participants.slice(0, 5).map((p, i) => (
                 <div
                   key={p.socketId}
                   className={cn(
-                    'w-8 h-8 rounded-full bg-gradient-to-br flex items-center justify-center text-white text-xs font-bold border-2 border-card',
+                    'w-7 h-7 rounded-full bg-gradient-to-br flex items-center justify-center text-white text-[10px] font-bold border-2 border-emerald-600 transition-all',
                     colors[i % colors.length],
-                    p.isSpeaking && 'ring-2 ring-emerald-400 ring-offset-1 ring-offset-card'
+                    p.isSpeaking && 'ring-2 ring-white/60 scale-110'
                   )}
                 >
                   {getInitials(p.name)}
                 </div>
               ))}
-              {participants.length > 4 && (
-                <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-xs font-bold border-2 border-card">
-                  +{participants.length - 4}
+              {participants.length > 5 && (
+                <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-[10px] font-bold text-white border-2 border-emerald-600">
+                  +{participants.length - 5}
                 </div>
               )}
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-mono font-bold">{formatDuration(callDuration)}</span>
-              <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            </div>
+
+            {/* Timer */}
+            <span className="text-white/80 text-xs font-mono font-bold">{formatDuration(callDuration)}</span>
+
+            {/* Leave button */}
             <button
               onClick={(e) => { e.stopPropagation(); onLeave(); }}
-              className="p-1.5 rounded-lg bg-red-500 text-white hover:bg-red-600 transition-colors"
+              className="p-1.5 rounded-lg bg-red-500 text-white hover:bg-red-600 transition-colors shadow-sm"
             >
               <PhoneOff className="w-3.5 h-3.5" />
             </button>

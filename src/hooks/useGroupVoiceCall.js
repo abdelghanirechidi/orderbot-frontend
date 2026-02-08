@@ -41,6 +41,7 @@ export const useGroupVoiceCall = (socket, user) => {
 
   const localStreamRef = useRef(null);
   const peerConnectionsRef = useRef(new Map()); // socketId -> RTCPeerConnection
+  const pendingConnectionsRef = useRef(new Set()); // guard against concurrent createPeerConnection calls
   const remoteStreamsRef = useRef(new Map()); // socketId -> MediaStream
   const speakingAnalysersRef = useRef(new Map()); // socketId -> { analyser, dataArray, intervalId }
   const speakingTimeoutsRef = useRef(new Map()); // socketId -> timeoutId
@@ -111,68 +112,79 @@ export const useGroupVoiceCall = (socket, user) => {
     }
   }, []);
 
-  // Create peer connection to a specific participant
+  // Create peer connection to a specific participant (with race guard)
   const createPeerConnection = useCallback(async (targetSocketId, isInitiator) => {
     // Don't create duplicate connections
     if (peerConnectionsRef.current.has(targetSocketId)) {
       console.log('[GroupCall] PC already exists for:', targetSocketId);
       return peerConnectionsRef.current.get(targetSocketId);
     }
-    const localStream = await getLocalStream();
-    const pc = new RTCPeerConnection(ICE_SERVERS);
+    // Race guard: prevent concurrent creation for same target
+    if (pendingConnectionsRef.current.has(targetSocketId)) {
+      console.log('[GroupCall] PC creation already pending for:', targetSocketId);
+      return null;
+    }
+    pendingConnectionsRef.current.add(targetSocketId);
 
-    // Add local tracks
-    localStream.getTracks().forEach(track => {
-      pc.addTrack(track, localStream);
-    });
+    try {
+      const localStream = await getLocalStream();
+      const pc = new RTCPeerConnection(ICE_SERVERS);
 
-    // Handle remote stream
-    pc.ontrack = (event) => {
-      console.log('[GroupCall] Remote track from:', targetSocketId);
-      const remoteStream = event.streams[0];
-      remoteStreamsRef.current.set(targetSocketId, remoteStream);
+      // Add local tracks
+      localStream.getTracks().forEach(track => {
+        pc.addTrack(track, localStream);
+      });
 
-      // Set up speaking detection for this remote stream
-      setupSpeakingDetection(targetSocketId, remoteStream);
+      // Handle remote stream (with null safety)
+      pc.ontrack = (event) => {
+        console.log('[GroupCall] Remote track from:', targetSocketId);
+        const remoteStream = event.streams?.[0];
+        if (!remoteStream) {
+          console.warn('[GroupCall] No stream in ontrack event');
+          return;
+        }
+        remoteStreamsRef.current.set(targetSocketId, remoteStream);
+        setupSpeakingDetection(targetSocketId, remoteStream);
+        setParticipants(prev =>
+          prev.map(p => p.socketId === targetSocketId ? { ...p, stream: remoteStream } : p)
+        );
+      };
 
-      // Update participant with stream
-      setParticipants(prev =>
-        prev.map(p => p.socketId === targetSocketId ? { ...p, stream: remoteStream } : p)
-      );
-    };
+      // ICE candidates
+      pc.onicecandidate = (event) => {
+        if (event.candidate && socket) {
+          socket.emit('group_call_ice_candidate', {
+            targetId: targetSocketId,
+            candidate: event.candidate,
+            roomId: roomIdRef.current,
+          });
+        }
+      };
 
-    // ICE candidates
-    pc.onicecandidate = (event) => {
-      if (event.candidate && socket) {
-        socket.emit('group_call_ice_candidate', {
+      pc.onconnectionstatechange = () => {
+        console.log(`[GroupCall] Connection to ${targetSocketId}:`, pc.connectionState);
+        if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+          cleanupPeerConnection(targetSocketId);
+        }
+      };
+
+      peerConnectionsRef.current.set(targetSocketId, pc);
+
+      // If initiator, create and send offer
+      if (isInitiator) {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        socket.emit('group_call_offer', {
           targetId: targetSocketId,
-          candidate: event.candidate,
+          offer,
           roomId: roomIdRef.current,
         });
       }
-    };
 
-    pc.onconnectionstatechange = () => {
-      console.log(`[GroupCall] Connection to ${targetSocketId}:`, pc.connectionState);
-      if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
-        cleanupPeerConnection(targetSocketId);
-      }
-    };
-
-    peerConnectionsRef.current.set(targetSocketId, pc);
-
-    // If initiator, create and send offer
-    if (isInitiator) {
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      socket.emit('group_call_offer', {
-        targetId: targetSocketId,
-        offer,
-        roomId: roomIdRef.current,
-      });
+      return pc;
+    } finally {
+      pendingConnectionsRef.current.delete(targetSocketId);
     }
-
-    return pc;
   }, [socket, getLocalStream, setupSpeakingDetection]);
 
   // Clean up a single peer connection
@@ -308,12 +320,15 @@ export const useGroupVoiceCall = (socket, user) => {
       setCallId(data.callId);
       setGroupCallState('active');
 
+      // Determine participant type from user role
+      const selfType = user?.role === 'superadmin' ? 'admin' : 'restaurant';
+
       // Set initial participants (self + existing)
       selfSocketIdRef.current = socket.id;
       const selfInfo = {
         id: user?.id,
         name: user?.name || user?.username || 'Moi',
-        type: 'admin',
+        type: selfType,
         socketId: socket.id,
         stream: localStreamRef.current,
         isSelf: true,
@@ -417,6 +432,18 @@ export const useGroupVoiceCall = (socket, user) => {
       setTimeout(() => setError(null), 5000);
     };
 
+    // Group call ended by server (e.g., last participant left)
+    const handleGroupEnded = (data) => {
+      console.log('[GroupCall] Call ended by server:', data?.reason);
+      cleanup();
+    };
+
+    // Confirmation that we left the group call
+    const handleGroupLeft = (data) => {
+      console.log('[GroupCall] Confirmed left room:', data?.roomId);
+      // cleanup() is already called in leaveGroupCall, this is just a server confirmation
+    };
+
     // Handle upgrade from 1-on-1 call to group call
     const handleUpgradeToGroup = async (data) => {
       console.log('[GroupCall] Upgrading from 1-on-1 to group, room:', data.roomId);
@@ -431,12 +458,15 @@ export const useGroupVoiceCall = (socket, user) => {
         setCallId(data.callId);
         setGroupCallState('active');
 
+        // Determine type from user role
+        const selfType = user?.role === 'superadmin' ? 'admin' : 'restaurant';
+
         // Set participants (self + others)
         selfSocketIdRef.current = socket.id;
         const selfInfo = {
           id: user?.id,
           name: user?.name || user?.username || 'Moi',
-          type: 'admin',
+          type: selfType,
           socketId: socket.id,
           stream: localStreamRef.current,
           isSelf: true,
@@ -470,6 +500,8 @@ export const useGroupVoiceCall = (socket, user) => {
     socket.on('group_call_ice_candidate', handleGroupIce);
     socket.on('group_call_incoming', handleIncoming);
     socket.on('group_call_error', handleError);
+    socket.on('group_call_ended', handleGroupEnded);
+    socket.on('group_call_left', handleGroupLeft);
     socket.on('voice_call_upgrade_to_group', handleUpgradeToGroup);
 
     return () => {
@@ -482,6 +514,8 @@ export const useGroupVoiceCall = (socket, user) => {
       socket.off('group_call_ice_candidate', handleGroupIce);
       socket.off('group_call_incoming', handleIncoming);
       socket.off('group_call_error', handleError);
+      socket.off('group_call_ended', handleGroupEnded);
+      socket.off('group_call_left', handleGroupLeft);
       socket.off('voice_call_upgrade_to_group', handleUpgradeToGroup);
     };
   }, [socket, user, createPeerConnection, cleanupPeerConnection, getLocalStream, setupSpeakingDetection]);
@@ -490,6 +524,11 @@ export const useGroupVoiceCall = (socket, user) => {
   useEffect(() => {
     return () => cleanup();
   }, [cleanup]);
+
+  // Dismiss incoming group call notification without joining
+  const dismissIncomingGroupCall = useCallback(() => {
+    setIncomingGroupCall(null);
+  }, []);
 
   return {
     groupCallState,
@@ -503,6 +542,7 @@ export const useGroupVoiceCall = (socket, user) => {
     inviteToGroupCall,
     joinGroupCall,
     leaveGroupCall,
+    dismissIncomingGroupCall,
     toggleMute,
   };
 };

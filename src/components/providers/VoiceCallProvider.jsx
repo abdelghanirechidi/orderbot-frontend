@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { io } from 'socket.io-client';
 import useAuthStore from '../../stores/authStore';
 import useSubscriptionStore from '../../stores/subscriptionStore';
@@ -27,7 +27,12 @@ const VoiceCallProvider = ({ children }) => {
   const [incomingCall, setIncomingCall] = useState(null);
   const socketRef = useRef(null);
 
-  const voiceCall = useVoiceCall(socket, restaurant);
+  // Coordinate 1-on-1 → group transition
+  const handleUpgradedToGroup = useCallback((data) => {
+    console.log('[VoiceCallProvider] 1-on-1 call upgraded to group, room:', data.roomId);
+  }, []);
+
+  const voiceCall = useVoiceCall(socket, restaurant, { onUpgradedToGroup: handleUpgradedToGroup });
   const groupCall = useGroupVoiceCall(socket, { ...user, name: restaurant?.name || user?.firstName });
 
   // Create dedicated socket for voice calls
@@ -95,8 +100,8 @@ const VoiceCallProvider = ({ children }) => {
     <VoiceCallContext.Provider value={value}>
       {children}
 
-      {/* Global incoming 1-on-1 call notification */}
-      {incomingCall && (
+      {/* Global incoming 1-on-1 call notification (hide if already in group call) */}
+      {incomingCall && groupCall.groupCallState === 'idle' && (
         <IncomingCallNotification
           caller={incomingCall.caller}
           onAccept={handleAcceptCall}
@@ -108,19 +113,21 @@ const VoiceCallProvider = ({ children }) => {
       <IncomingGroupCallNotification
         incomingGroupCall={groupCall.incomingGroupCall}
         onAccept={() => groupCall.joinGroupCall(groupCall.incomingGroupCall?.roomId)}
-        onReject={() => groupCall.leaveGroupCall()}
+        onReject={() => groupCall.dismissIncomingGroupCall()}
       />
 
-      {/* Global 1-on-1 voice call modal */}
-      <VoiceCallModal
-        callState={voiceCall.callState}
-        isMuted={voiceCall.isMuted}
-        error={voiceCall.error}
-        remoteUser={voiceCall.remoteUser}
-        remoteStream={voiceCall.remoteStream}
-        onEndCall={voiceCall.endCall}
-        onToggleMute={voiceCall.toggleMute}
-      />
+      {/* Global 1-on-1 voice call modal (hidden when group call is active) */}
+      {groupCall.groupCallState === 'idle' && (
+        <VoiceCallModal
+          callState={voiceCall.callState}
+          isMuted={voiceCall.isMuted}
+          error={voiceCall.error}
+          remoteUser={voiceCall.remoteUser}
+          remoteStream={voiceCall.remoteStream}
+          onEndCall={voiceCall.endCall}
+          onToggleMute={voiceCall.toggleMute}
+        />
+      )}
 
       {/* Global group call modal */}
       <GroupCallModal
