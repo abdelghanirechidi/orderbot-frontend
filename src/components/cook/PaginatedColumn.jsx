@@ -121,9 +121,9 @@ const PaginatedColumn = memo(({
 
       {/* Search — only when there are enough orders */}
       {orders.length > 3 && (
-        <div className={`px-2 py-1.5 ${isMobileView ? '' : 'bg-zinc-950/30'}`}>
+        <div className={`px-2 py-1.5 ${isMobileView ? '' : 'bg-zinc-50/30 dark:bg-zinc-950/30'}`}>
           <div className="relative">
-            <Search size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-zinc-500" />
+            <Search size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
             <input
               type="text"
               value={searchQuery}
@@ -131,9 +131,9 @@ const PaginatedColumn = memo(({
               placeholder="#commande..."
               className="
                 w-full pl-7 pr-2 py-1.5 text-xs
-                bg-zinc-800/80 border border-zinc-700/50 rounded-lg
-                text-white placeholder-zinc-600
-                focus:outline-none focus:border-zinc-600 focus:ring-1 focus:ring-zinc-600
+                bg-zinc-100/80 dark:bg-zinc-800/80 border border-zinc-300/50 dark:border-zinc-700/50 rounded-lg
+                text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-600
+                focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600
               "
             />
           </div>
@@ -143,9 +143,9 @@ const PaginatedColumn = memo(({
       {/* Orders list — paginated */}
       <div className={`
         flex-1 overflow-y-auto p-2 space-y-2
-        ${isMobileView ? 'bg-transparent' : 'bg-zinc-950/30 rounded-b-xl'}
+        ${isMobileView ? 'bg-transparent' : 'bg-zinc-50/30 dark:bg-zinc-950/30 rounded-b-xl'}
         transition-all duration-200
-        ${isOver ? `ring-2 ring-inset ring-white/30 ${config.bgLight}` : ''}
+        ${isOver ? `ring-2 ring-inset ring-zinc-900/30 dark:ring-white/30 ${config.bgLight}` : ''}
       `}>
         {/* Drop zone indicator */}
         {isOver && (
@@ -158,7 +158,7 @@ const PaginatedColumn = memo(({
         )}
 
         {visibleOrders.length === 0 && !isOver ? (
-          <div className="flex flex-col items-center justify-center h-32 text-zinc-600 py-8">
+          <div className="flex flex-col items-center justify-center h-32 text-zinc-400 dark:text-zinc-600 py-8">
             <ChefHat size={28} className="mb-2 opacity-40" strokeWidth={1.5} />
             <p className="text-xs font-medium">
               {searchQuery ? 'Aucun résultat' : 'Aucune commande'}
@@ -183,15 +183,15 @@ const PaginatedColumn = memo(({
             onClick={() => setVisibleCount(prev => prev + BATCH_SIZE)}
             className={`
               w-full py-2.5 rounded-lg text-xs font-bold
-              bg-zinc-800/60 border border-zinc-700/40
-              ${config.textColor} hover:bg-zinc-800
+              bg-zinc-200/60 dark:bg-zinc-800/60 border border-zinc-300/40 dark:border-zinc-700/40
+              ${config.textColor} hover:bg-zinc-200 dark:hover:bg-zinc-800
               active:scale-[0.98] transition-all
               flex items-center justify-center gap-1.5
             `}
           >
             <ChevronDown size={14} />
             <span>+{Math.min(remainingCount, BATCH_SIZE)} de plus</span>
-            <span className="text-zinc-500 font-normal">({remainingCount} restantes)</span>
+            <span className="text-zinc-400 dark:text-zinc-500 font-normal">({remainingCount} restantes)</span>
           </button>
         )}
       </div>

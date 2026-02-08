@@ -19,10 +19,13 @@ import {
   BellOff,
   Clock,
   Undo2,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { getOrders, updateOrderStatus } from '../api/orders';
 import useOrdersStore from '../stores/ordersStore';
 import useAuthStore from '../stores/authStore';
+import useThemeStore from '../stores/themeStore';
 import useNotificationStore, { playNotificationSound as playSound } from '../stores/notificationStore';
 import { io } from 'socket.io-client';
 import toast, { Toaster } from 'react-hot-toast';
@@ -48,7 +51,7 @@ const MobileDropTarget = ({ columnId, label, config, count }) => {
         border-2 border-dashed transition-all duration-150
         ${isOver
           ? `${config.color} border-transparent text-white scale-105 shadow-lg`
-          : `${config.borderColor} ${config.textColor} bg-zinc-900/50`
+          : `${config.borderColor} ${config.textColor} bg-zinc-100/50 dark:bg-zinc-900/50`
         }
       `}
     >
@@ -100,6 +103,7 @@ const COLUMN_STATUSES = {
 const CookModePage = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useThemeStore();
   const { soundEnabled, setSoundEnabled, soundVolume, soundType } = useNotificationStore();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [updatingOrders, setUpdatingOrders] = useState(new Set());
@@ -355,7 +359,7 @@ const CookModePage = () => {
   const restaurantName = user.restaurant?.name || 'Restaurant';
 
   return (
-    <div className="fixed inset-0 bg-zinc-950 text-white overflow-hidden flex flex-col">
+    <div className="fixed inset-0 bg-zinc-100 dark:bg-zinc-950 text-zinc-900 dark:text-white overflow-hidden flex flex-col">
       {/* Toast Notifications */}
       <Toaster
         position="bottom-center"
@@ -363,9 +367,9 @@ const CookModePage = () => {
         toastOptions={{
           duration: 2500,
           style: {
-            background: '#18181b',
-            color: '#fff',
-            border: '1px solid #27272a',
+            background: theme === 'dark' ? '#18181b' : '#ffffff',
+            color: theme === 'dark' ? '#fff' : '#18181b',
+            border: theme === 'dark' ? '1px solid #27272a' : '1px solid #e4e4e7',
             fontSize: '13px',
             fontWeight: 600,
           },
@@ -393,7 +397,7 @@ const CookModePage = () => {
         onDragCancel={handleDragCancel}
       >
         {/* Header — Compact, functional */}
-        <header className="bg-zinc-900/95 backdrop-blur-md border-b border-zinc-800 px-2 sm:px-4 lg:px-6 py-2 sm:py-3 shrink-0">
+        <header className="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-zinc-200 dark:border-zinc-800 px-2 sm:px-4 lg:px-6 py-2 sm:py-3 shrink-0">
           <div className="flex items-center justify-between gap-2 sm:gap-4">
             {/* Left: Logo & Restaurant */}
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -401,33 +405,40 @@ const CookModePage = () => {
                 <ChefHat size={20} className="text-white sm:w-6 sm:h-6" />
               </div>
               <div className="min-w-0 hidden sm:block">
-                <h1 className="text-sm lg:text-base font-black text-white truncate tracking-tight">{restaurantName}</h1>
-                <p className="text-zinc-500 text-[10px] lg:text-xs">{t('cookMode.title')}</p>
+                <h1 className="text-sm lg:text-base font-black text-zinc-900 dark:text-white truncate tracking-tight">{restaurantName}</h1>
+                <p className="text-zinc-400 dark:text-zinc-500 text-[10px] lg:text-xs">{t('cookMode.title')}</p>
               </div>
             </div>
 
             {/* Center: Clock */}
             <div className="flex items-center gap-2 sm:gap-3">
               <div className="text-center">
-                <div className="text-lg sm:text-2xl lg:text-3xl font-black tracking-tight text-white tabular-nums">
+                <div className="text-lg sm:text-2xl lg:text-3xl font-black tracking-tight text-zinc-900 dark:text-white tabular-nums">
                   {currentTime.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
                 </div>
-                <div className="text-zinc-600 text-[9px] sm:text-[10px] hidden sm:block">
+                <div className="text-zinc-400 dark:text-zinc-600 text-[9px] sm:text-[10px] hidden sm:block">
                   {currentTime.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}
                 </div>
               </div>
             </div>
 
-            {/* Right: Sound + Exit */}
+            {/* Right: Theme + Sound + Exit */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <button
+                onClick={toggleTheme}
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center transition-all duration-150 active:scale-95 bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-700"
+              >
+                {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+              </button>
+
               <button
                 onClick={() => setSoundEnabled(!soundEnabled)}
                 className={`
                   w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center
                   transition-all duration-150 active:scale-95
                   ${soundEnabled
-                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25'
-                    : 'bg-zinc-800 text-zinc-500 border border-zinc-700'
+                    ? 'bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 border border-emerald-500/25'
+                    : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 border border-zinc-200 dark:border-zinc-700'
                   }
                 `}
                 title={soundEnabled ? t('cookMode.soundEnabled') : t('cookMode.soundDisabled')}
@@ -438,9 +449,9 @@ const CookModePage = () => {
               <button
                 onClick={() => navigate('/app/dashboard')}
                 className="
-                  h-9 sm:h-10 px-2.5 sm:px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700
-                  flex items-center gap-1.5 text-zinc-400 hover:text-white
-                  transition-all duration-150 active:scale-95 border border-zinc-700
+                  h-9 sm:h-10 px-2.5 sm:px-3 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700
+                  flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white
+                  transition-all duration-150 active:scale-95 border border-zinc-200 dark:border-zinc-700
                 "
               >
                 <X size={16} />
@@ -459,7 +470,7 @@ const CookModePage = () => {
         />
 
         {/* Mobile Tab Navigation — shows drop targets when dragging */}
-        <div className="md:hidden bg-zinc-900/60 border-b border-zinc-800 px-2 py-2 shrink-0">
+        <div className="md:hidden bg-white/60 dark:bg-zinc-900/60 border-b border-zinc-200 dark:border-zinc-800 px-2 py-2 shrink-0">
           {activeId ? (
             /* During drag: show drop targets for ALL columns */
             <div className="flex gap-1.5">
@@ -498,7 +509,7 @@ const CookModePage = () => {
                     font-bold text-xs transition-all duration-150 active:scale-[0.97]
                     ${mobileTab === tab.id
                       ? `${tab.config.color} text-white shadow-lg`
-                      : 'bg-zinc-800/50 text-zinc-400'
+                      : 'bg-zinc-200/50 dark:bg-zinc-800/50 text-zinc-500 dark:text-zinc-400'
                     }
                   `}
                 >
@@ -506,7 +517,7 @@ const CookModePage = () => {
                   <span className={`
                     min-w-[20px] h-5 px-1.5 rounded text-[10px] font-black
                     flex items-center justify-center
-                    ${mobileTab === tab.id ? 'bg-white/20' : 'bg-zinc-700'}
+                    ${mobileTab === tab.id ? 'bg-white/20' : 'bg-zinc-300 dark:bg-zinc-700'}
                   `}>
                     {tab.count}
                   </span>
@@ -630,25 +641,27 @@ const CookModePage = () => {
             disabled={updatingOrders.has(lastAction.orderId)}
             className="
               flex items-center gap-2 px-4 py-3 rounded-xl
-              bg-zinc-800/95 backdrop-blur-md text-white
-              border border-zinc-600/50 shadow-2xl shadow-black/60
-              hover:bg-zinc-700 active:scale-95 transition-all
+              bg-white/95 dark:bg-zinc-800/95 backdrop-blur-md text-zinc-900 dark:text-white
+              border border-zinc-300/50 dark:border-zinc-600/50 shadow-2xl shadow-black/20 dark:shadow-black/60
+              hover:bg-zinc-50 dark:hover:bg-zinc-700 active:scale-95 transition-all
               disabled:opacity-40
             "
           >
             <Undo2 size={16} className="text-red-400" />
             <span className="font-bold text-sm">{t('cookMode.undo')}</span>
-            <span className="text-xs text-zinc-400 font-mono">#{lastAction.orderNumber?.slice(-4)}</span>
+            <span className="text-xs text-zinc-500 dark:text-zinc-400 font-mono">#{lastAction.orderNumber?.slice(-4)}</span>
           </button>
         </div>
       )}
 
-      {/* Custom scrollbar for dark theme */}
+      {/* Custom scrollbar */}
       <style>{`
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.08); border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.15); }
+        .dark ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.08); border-radius: 3px; }
+        .dark ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.15); }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.1); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(0, 0, 0, 0.2); }
       `}</style>
     </div>
   );

@@ -100,12 +100,12 @@ const CompactOrderCard = memo(({ order, onStatusChange, isUpdating, isActivelyDr
       {...attributes}
       className={`
         relative rounded-lg overflow-hidden
-        bg-zinc-900 border-2 transition-all duration-150
+        bg-white dark:bg-zinc-900 border-2 transition-all duration-150
         ${urgency === 'critical'
           ? 'border-red-500/70 shadow-[0_0_15px_rgba(239,68,68,0.15)]'
           : urgency === 'warning'
             ? 'border-amber-500/50'
-            : 'border-zinc-700/60'
+            : 'border-zinc-300/60 dark:border-zinc-700/60'
         }
         ${isActivelyDragged ? 'scale-95' : ''}
       `}
@@ -120,15 +120,15 @@ const CompactOrderCard = memo(({ order, onStatusChange, isUpdating, isActivelyDr
         onClick={handleHeaderClick}
       >
         {/* Drag grip icon */}
-        <GripVertical size={16} className="text-zinc-500 shrink-0" />
+        <GripVertical size={16} className="text-zinc-400 dark:text-zinc-500 shrink-0" />
 
         {/* Order number + Customer name */}
         <div className="flex items-center gap-1.5 min-w-0 flex-1">
-          <span className="font-mono font-black text-sm text-white tracking-tight shrink-0">
+          <span className="font-mono font-black text-sm text-zinc-900 dark:text-white tracking-tight shrink-0">
             {orderNumber}
           </span>
-          <span className="text-zinc-500 text-[10px] shrink-0">·</span>
-          <span className="text-zinc-400 text-xs font-medium truncate">
+          <span className="text-zinc-400 dark:text-zinc-500 text-[10px] shrink-0">·</span>
+          <span className="text-zinc-500 dark:text-zinc-400 text-xs font-medium truncate">
             {customerName}
           </span>
         </div>
@@ -136,7 +136,7 @@ const CompactOrderCard = memo(({ order, onStatusChange, isUpdating, isActivelyDr
         {/* Right side: item count, delivery, time */}
         <div className="flex items-center gap-2 shrink-0">
           {/* Item count */}
-          <span className="text-[11px] font-bold text-zinc-500">
+          <span className="text-[11px] font-bold text-zinc-400 dark:text-zinc-500">
             {itemCount}×
           </span>
 
@@ -147,11 +147,11 @@ const CompactOrderCard = memo(({ order, onStatusChange, isUpdating, isActivelyDr
           <div className="flex items-center gap-0.5">
             <Clock size={10} className={
               urgency === 'critical' ? 'text-red-400' :
-              urgency === 'warning' ? 'text-amber-400' : 'text-zinc-600'
+              urgency === 'warning' ? 'text-amber-400' : 'text-zinc-400 dark:text-zinc-600'
             } />
             <span className={`text-[11px] font-bold tabular-nums ${
               urgency === 'critical' ? 'text-red-400' :
-              urgency === 'warning' ? 'text-amber-400' : 'text-zinc-600'
+              urgency === 'warning' ? 'text-amber-400' : 'text-zinc-400 dark:text-zinc-600'
             }`}>
               {formatTimeElapsed(order.createdAt)}
             </span>
@@ -163,7 +163,7 @@ const CompactOrderCard = memo(({ order, onStatusChange, isUpdating, isActivelyDr
           )}
 
           {/* Expand chevron */}
-          <div className="text-zinc-600">
+          <div className="text-zinc-400 dark:text-zinc-600">
             {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </div>
         </div>
@@ -171,19 +171,19 @@ const CompactOrderCard = memo(({ order, onStatusChange, isUpdating, isActivelyDr
 
       {/* Expanded Content */}
       {isExpanded && (
-        <div className="border-t border-zinc-800 px-3 pb-2.5 pt-2 space-y-2">
+        <div className="border-t border-zinc-200 dark:border-zinc-800 px-3 pb-2.5 pt-2 space-y-2">
           {/* Items list */}
           <div className="space-y-1">
             {order.items?.map((item, idx) => (
               <div key={idx} className="flex items-start gap-2">
                 <span className={`
                   w-6 h-6 rounded text-[11px] font-black flex items-center justify-center shrink-0
-                  ${statusConfig?.bgLight || 'bg-zinc-800'} ${statusConfig?.textColor || 'text-zinc-400'}
+                  ${statusConfig?.bgLight || 'bg-zinc-100 dark:bg-zinc-800'} ${statusConfig?.textColor || 'text-zinc-500 dark:text-zinc-400'}
                 `}>
                   {item.quantity}×
                 </span>
                 <div className="flex-1 min-w-0">
-                  <span className="text-white text-xs font-semibold leading-tight line-clamp-1">
+                  <span className="text-zinc-900 dark:text-white text-xs font-semibold leading-tight line-clamp-1">
                     {item.menuItem?.name || item.name || 'Article'}
                   </span>
                   {item.notes && (
@@ -204,18 +204,18 @@ const CompactOrderCard = memo(({ order, onStatusChange, isUpdating, isActivelyDr
                 <MessageSquare size={9} />
                 <span>NOTE</span>
               </div>
-              <p className="text-amber-200/80 text-[11px] leading-snug line-clamp-2">{order.notes}</p>
+              <p className="text-amber-600/80 dark:text-amber-200/80 text-[11px] leading-snug line-clamp-2">{order.notes}</p>
             </div>
           )}
 
           {/* Customer info */}
-          <div className="flex items-center gap-1.5 text-zinc-500 text-[10px]">
+          <div className="flex items-center gap-1.5 text-zinc-400 dark:text-zinc-500 text-[10px]">
             <User size={10} />
             <span className="truncate font-medium">
               {order.customerName || order.customerPhone || 'Client'}
             </span>
             {order.customerPhone && order.customerName && (
-              <span className="text-zinc-600">{order.customerPhone}</span>
+              <span className="text-zinc-400 dark:text-zinc-600">{order.customerPhone}</span>
             )}
           </div>
 
@@ -266,16 +266,16 @@ export const CompactOrderCardOverlay = ({ order, statusConfig }) => {
 
   return (
     <div className={`
-      rounded-lg bg-zinc-900 border-2 shadow-2xl ring-2 ring-white/20 min-w-[200px]
-      ${urgency === 'critical' ? 'border-red-500/70' : urgency === 'warning' ? 'border-amber-500/50' : 'border-zinc-600'}
+      rounded-lg bg-white dark:bg-zinc-900 border-2 shadow-2xl ring-2 ring-zinc-900/20 dark:ring-white/20 min-w-[200px]
+      ${urgency === 'critical' ? 'border-red-500/70' : urgency === 'warning' ? 'border-amber-500/50' : 'border-zinc-300 dark:border-zinc-600'}
     `}>
       <div className="flex items-center gap-2 px-2.5 py-2.5">
-        <GripVertical size={16} className="text-zinc-500" />
-        <span className="font-mono font-black text-sm text-white">{orderNumber}</span>
-        <span className="text-zinc-500 text-[10px]">·</span>
-        <span className="text-zinc-400 text-xs truncate">{customerName}</span>
+        <GripVertical size={16} className="text-zinc-400 dark:text-zinc-500" />
+        <span className="font-mono font-black text-sm text-zinc-900 dark:text-white">{orderNumber}</span>
+        <span className="text-zinc-400 dark:text-zinc-500 text-[10px]">·</span>
+        <span className="text-zinc-500 dark:text-zinc-400 text-xs truncate">{customerName}</span>
         <div className="flex-1" />
-        <span className="text-[11px] font-bold text-zinc-500">{itemCount}×</span>
+        <span className="text-[11px] font-bold text-zinc-400 dark:text-zinc-500">{itemCount}×</span>
       </div>
     </div>
   );
