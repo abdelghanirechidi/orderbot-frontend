@@ -499,9 +499,18 @@ export const useGroupVoiceCall = (socket, user) => {
 
         setParticipants([selfInfo, ...others]);
 
-        // Create peer connections to all other participants
+        // Create peer connections to other participants
+        // The joiner (Admin 2) will initiate to us, so we wait (non-initiator) for them.
+        // For connections between other upgrade participants, use socket ID polarity to avoid glare.
         for (const participant of others) {
-          await createPeerConnection(participant.socketId, true);
+          if (participant.socketId === data.joinerId) {
+            // Joiner will send us an offer - create non-initiator PC ready to receive
+            await createPeerConnection(participant.socketId, false);
+          } else {
+            // Other upgrade participant - use polarity: lower socketId initiates
+            const shouldInitiate = socket.id < participant.socketId;
+            await createPeerConnection(participant.socketId, shouldInitiate);
+          }
         }
       } catch (err) {
         console.error('[GroupCall] Error upgrading to group:', err);

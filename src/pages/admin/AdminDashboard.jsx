@@ -26,7 +26,6 @@ import {
   Check,
   AlertCircle,
   PieChart,
-  DollarSign,
   BookOpen,
   MessageCircle,
   Trash2,
@@ -430,234 +429,231 @@ const RestaurantDetailModal = ({ restaurant, onClose, onWhatsAppUpdate, onDelete
   const isPro = restaurant.subscription?.plan?.code === 'PRO' || restaurant.subscription?.plan?.code === 'ULTRA';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-sm" onClick={onClose}>
-      <div className="bg-card border border-border rounded-xl sm:rounded-2xl w-full max-w-[calc(100vw-1.5rem)] sm:max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <div className="sticky top-0 bg-card border-b border-border p-3 sm:p-4 flex items-center justify-between z-10">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-primary to-orange-400 rounded-lg sm:rounded-xl flex items-center justify-center text-white font-bold text-base sm:text-lg shrink-0">
+    <div className="fixed inset-0 z-50 rdm-overlay" onClick={onClose}>
+      {/* Backdrop */}
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+
+      {/* Slide-in panel from right */}
+      <div
+        className="absolute right-0 top-0 bottom-0 w-full sm:w-[420px] md:w-[460px] bg-card/95 backdrop-blur-2xl border-l border-white/[0.06] shadow-[-20px_0_60px_-15px_rgba(0,0,0,0.3)] overflow-hidden rdm-slide-in"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header - sticky */}
+        <div className="sticky top-0 z-10 border-b border-white/[0.06]">
+          <div className="absolute inset-0 bg-gradient-to-r from-primary/[0.06] via-orange-500/[0.04] to-primary/[0.06]" />
+          <div className="relative flex items-center gap-3 px-4 sm:px-5 py-3.5 sm:py-4">
+            {/* Close button - big and obvious */}
+            <button
+              onClick={onClose}
+              className="w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] flex items-center justify-center text-muted-foreground hover:text-foreground transition-all active:scale-90 shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="w-10 h-10 bg-gradient-to-br from-primary to-orange-400 rounded-xl flex items-center justify-center text-white font-bold text-base shadow-lg shadow-primary/20 shrink-0">
               {restaurant.name.charAt(0)}
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-base sm:text-lg font-semibold truncate">{restaurant.name}</h2>
-              <p className="text-xs sm:text-sm text-muted-foreground truncate">{restaurant.email || 'Pas d\'email'}</p>
+              <h2 className="text-sm sm:text-[15px] font-bold truncate">{restaurant.name}</h2>
+              <p className="text-[11px] text-muted-foreground truncate">{restaurant.email || 'Pas d\'email'}</p>
             </div>
+            <span className={cn(
+              'px-2 py-1 rounded-lg text-[10px] font-semibold shrink-0',
+              restaurant.isActive
+                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/15'
+                : 'bg-red-500/10 text-red-400 border border-red-500/15'
+            )}>
+              {restaurant.isActive ? 'Actif' : 'Inactif'}
+            </span>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-lg sm:rounded-xl hover:bg-muted/50 transition-colors shrink-0 ml-2"
-          >
-            <X className="w-4 h-4 sm:w-5 sm:h-5" />
-          </button>
         </div>
 
-        <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
-          {/* Stats */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
-            <div className="bg-muted/30 rounded-lg sm:rounded-xl p-3 sm:p-4 text-center">
-              <p className="text-xl sm:text-2xl font-bold">{restaurant._count?.orders || 0}</p>
-              <p className="text-[10px] sm:text-xs text-muted-foreground">Commandes</p>
-            </div>
-            <div className="bg-muted/30 rounded-lg sm:rounded-xl p-3 sm:p-4 text-center">
-              <p className="text-xl sm:text-2xl font-bold">{restaurant._count?.menuItems || 0}</p>
-              <p className="text-[10px] sm:text-xs text-muted-foreground">Articles</p>
-            </div>
-            <div className="bg-muted/30 rounded-lg sm:rounded-xl p-3 sm:p-4 text-center">
-              <p className="text-xl sm:text-2xl font-bold">{restaurant._count?.users || 0}</p>
-              <p className="text-[10px] sm:text-xs text-muted-foreground">Utilisateurs</p>
-            </div>
-            <div className="bg-muted/30 rounded-lg sm:rounded-xl p-3 sm:p-4 text-center flex items-center justify-center">
-              <span className={cn(
-                'inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] sm:text-xs font-medium',
-                restaurant.isActive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'
-              )}>
-                {restaurant.isActive ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
-                {restaurant.isActive ? 'Actif' : 'Inactif'}
-              </span>
-            </div>
-          </div>
-
-          {/* Plan info */}
-          {restaurant.subscription && (
-            <div className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg bg-purple-500/10 border border-purple-500/20">
-              {restaurant.subscription.plan?.code === 'BASIC' && <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400 shrink-0" />}
-              {restaurant.subscription.plan?.code === 'PRO' && <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-yellow-400 shrink-0" />}
-              {restaurant.subscription.plan?.code === 'ULTRA' && <Crown className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-purple-400 shrink-0" />}
-              <span className="text-xs sm:text-sm font-medium truncate">{restaurant.subscription.plan?.name || 'Plan'}</span>
-              <span className="text-[10px] sm:text-xs text-muted-foreground shrink-0">• {restaurant.subscription.status}</span>
-            </div>
-          )}
-
-          {/* Informations */}
-          <div className="space-y-2 sm:space-y-3">
-            <h3 className="font-medium text-sm sm:text-base">Informations</h3>
-            <div className="bg-muted/20 rounded-lg sm:rounded-xl p-3 sm:p-4 space-y-2">
-              <div className="flex justify-between gap-2">
-                <span className="text-muted-foreground text-xs sm:text-sm shrink-0">Téléphone</span>
-                <span className="text-xs sm:text-sm truncate">{restaurant.phone || '-'}</span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-muted-foreground text-xs sm:text-sm shrink-0">WhatsApp</span>
-                <span className="text-xs sm:text-sm truncate">{restaurant.whatsappNumber || '-'}</span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-muted-foreground text-xs sm:text-sm shrink-0">Adresse</span>
-                <span className="text-xs sm:text-sm text-right break-words">{restaurant.address || '-'}</span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-muted-foreground text-xs sm:text-sm shrink-0">Créé le</span>
-                <span className="text-xs sm:text-sm shrink-0">{new Date(restaurant.createdAt).toLocaleDateString('fr-FR')}</span>
-              </div>
-              {restaurant.totalRevenue !== undefined && (
-                <div className="flex justify-between gap-2">
-                  <span className="text-muted-foreground text-xs sm:text-sm shrink-0">Chiffre d'affaires</span>
-                  <span className="font-medium text-xs sm:text-sm shrink-0">{formatPrice(restaurant.totalRevenue)}</span>
+        {/* Scrollable content */}
+        <div className="overflow-y-auto h-[calc(100%-68px)] scrollbar-thin">
+          <div className="p-4 sm:p-5 space-y-4">
+            {/* Stats row */}
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { value: restaurant._count?.orders || 0, label: 'Commandes' },
+                { value: restaurant._count?.menuItems || 0, label: 'Articles' },
+                { value: restaurant._count?.users || 0, label: 'Utilisateurs' },
+              ].map((stat) => (
+                <div key={stat.label} className="bg-white/[0.03] border border-white/[0.04] rounded-xl p-3 text-center">
+                  <p className="text-lg sm:text-xl font-bold">{stat.value}</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">{stat.label}</p>
                 </div>
-              )}
+              ))}
             </div>
-          </div>
 
-          {/* WhatsApp Business API Configuration - Admin Only */}
-          {isPro && (
-            <div className="space-y-2 sm:space-y-3">
-              <div className="flex items-center gap-2">
-                <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-green-500 shrink-0" />
-                <h3 className="font-medium text-sm sm:text-base">WhatsApp Business API</h3>
+            {/* Plan badge */}
+            {restaurant.subscription && (
+              <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.04]">
+                {restaurant.subscription.plan?.code === 'BASIC' && <Zap className="w-3.5 h-3.5 text-gray-400 shrink-0" />}
+                {restaurant.subscription.plan?.code === 'PRO' && <Sparkles className="w-3.5 h-3.5 text-yellow-400 shrink-0" />}
+                {restaurant.subscription.plan?.code === 'ULTRA' && <Crown className="w-3.5 h-3.5 text-purple-400 shrink-0" />}
+                <span className="text-xs font-semibold truncate">{restaurant.subscription.plan?.name || 'Plan'}</span>
+                <span className="text-[10px] text-muted-foreground ml-auto shrink-0">{restaurant.subscription.status}</span>
               </div>
-              <div className="bg-green-500/5 border border-green-500/20 rounded-lg sm:rounded-xl p-3 sm:p-4 space-y-3 sm:space-y-4">
-                <div>
-                  <label className="block text-[10px] sm:text-xs font-medium text-muted-foreground mb-1.5">
-                    Phone Number ID
-                  </label>
-                  <input
-                    type="text"
-                    value={whatsappConfig.phoneNumberId}
-                    onChange={(e) => setWhatsappConfig(prev => ({ ...prev, phoneNumberId: e.target.value }))}
-                    placeholder="123456789012345"
-                    className="w-full px-2.5 sm:px-3 py-2 bg-background border border-border rounded-lg text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-green-500/50"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] sm:text-xs font-medium text-muted-foreground mb-1.5">
-                    Business Account ID
-                  </label>
-                  <input
-                    type="text"
-                    value={whatsappConfig.businessAccountId}
-                    onChange={(e) => setWhatsappConfig(prev => ({ ...prev, businessAccountId: e.target.value }))}
-                    placeholder="123456789012345"
-                    className="w-full px-2.5 sm:px-3 py-2 bg-background border border-border rounded-lg text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-green-500/50"
-                  />
-                </div>
-                <button
-                  onClick={handleWhatsAppSave}
-                  disabled={isSaving}
-                  className={cn(
-                    'w-full py-2 rounded-lg text-xs sm:text-sm font-medium transition-all',
-                    saveSuccess
-                      ? 'bg-emerald-500 text-white'
-                      : 'bg-green-500 hover:bg-green-600 text-white',
-                    isSaving && 'opacity-50 cursor-not-allowed'
-                  )}
-                >
-                  {isSaving ? 'Enregistrement...' : saveSuccess ? '✓ Enregistré' : 'Enregistrer la configuration'}
-                </button>
-              </div>
-            </div>
-          )}
+            )}
 
-          {!isPro && (
-            <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg sm:rounded-xl p-3 sm:p-4">
-              <div className="flex items-center gap-2 text-amber-500">
-                <AlertTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span className="text-xs sm:text-sm font-medium">Plan PRO ou ULTRA requis</span>
-              </div>
-              <p className="text-[10px] sm:text-xs text-muted-foreground mt-1">
-                La configuration WhatsApp Business API nécessite un abonnement PRO ou ULTRA.
-              </p>
-            </div>
-          )}
-
-          {/* Users */}
-          {restaurant.users && restaurant.users.length > 0 && (
-            <div className="space-y-2 sm:space-y-3">
-              <h3 className="font-medium text-sm sm:text-base">Utilisateurs ({restaurant.users.length})</h3>
-              <div className="space-y-2">
-                {restaurant.users.map((user) => (
-                  <div key={user.id} className="bg-muted/20 rounded-lg sm:rounded-xl p-2.5 sm:p-3 flex items-center gap-2 sm:gap-3">
-                    <div className="w-7 h-7 sm:w-8 sm:h-8 bg-primary/10 rounded-full flex items-center justify-center shrink-0">
-                      <span className="text-[10px] sm:text-xs font-medium text-primary">
-                        {(user.firstName?.[0] || '') + (user.lastName?.[0] || '')}
-                      </span>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs sm:text-sm font-medium truncate">{user.firstName} {user.lastName}</p>
-                      <p className="text-[10px] sm:text-xs text-muted-foreground truncate">{user.email}</p>
-                    </div>
-                    <span className={cn(
-                      'px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-medium rounded-full shrink-0',
-                      user.isActive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'
-                    )}>
-                      {user.isActive ? 'Actif' : 'Inactif'}
-                    </span>
-                    <button
-                      onClick={() => handleDeleteUser(user)}
-                      disabled={deletingUserId === user.id}
-                      className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 hover:text-red-500 transition-colors disabled:opacity-50 shrink-0"
-                      title="Supprimer l'utilisateur"
-                    >
-                      {deletingUserId === user.id ? (
-                        <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin" />
-                      ) : (
-                        <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                      )}
-                    </button>
+            {/* Info section */}
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2.5 px-0.5">Informations</p>
+              <div className="rounded-xl border border-white/[0.04] overflow-hidden">
+                {[
+                  { label: 'Telephone', value: restaurant.phone || '-' },
+                  { label: 'WhatsApp', value: restaurant.whatsappNumber || '-' },
+                  { label: 'Adresse', value: restaurant.address || '-' },
+                  { label: 'Cree le', value: new Date(restaurant.createdAt).toLocaleDateString('fr-FR') },
+                  ...(restaurant.totalRevenue !== undefined ? [{ label: 'CA total', value: formatPrice(restaurant.totalRevenue), bold: true }] : []),
+                ].map((item, idx) => (
+                  <div key={item.label} className={cn(
+                    'flex items-center justify-between gap-3 px-3.5 py-2.5',
+                    idx > 0 && 'border-t border-white/[0.03]'
+                  )}>
+                    <span className="text-[11px] text-muted-foreground shrink-0">{item.label}</span>
+                    <span className={cn('text-[11px] sm:text-xs truncate text-right', item.bold && 'font-semibold text-foreground')}>{item.value}</span>
                   </div>
                 ))}
               </div>
-              {restaurant.users.length === 1 && (
-                <p className="text-[10px] sm:text-xs text-amber-500 flex items-center gap-1.5 px-2">
-                  <AlertTriangle className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-                  <span>Supprimer le dernier utilisateur supprimera tout le restaurant</span>
-                </p>
-              )}
             </div>
-          )}
 
-          {/* No users - option to delete restaurant */}
-          {(!restaurant.users || restaurant.users.length === 0) && (
-            <div className="space-y-2 sm:space-y-3">
-              <h3 className="font-medium flex items-center gap-2 text-sm sm:text-base">
-                <AlertTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-500 shrink-0" />
-                <span>Aucun utilisateur</span>
-              </h3>
-              <div className="bg-red-500/5 border border-red-500/20 rounded-lg sm:rounded-xl p-3 sm:p-4">
-                <p className="text-xs sm:text-sm text-muted-foreground mb-3 sm:mb-4">
-                  Ce restaurant n'a aucun utilisateur associé. Vous pouvez le supprimer définitivement.
+            {/* WhatsApp Business API */}
+            {isPro && (
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-2.5 px-0.5 flex items-center gap-1.5">
+                  <MessageCircle className="w-3 h-3" />
+                  WhatsApp Business API
                 </p>
-                <button
-                  onClick={() => setUserToDelete({ isRestaurantDeletion: true })}
-                  disabled={deletingUserId !== null}
-                  className="w-full px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg sm:rounded-xl bg-red-500 hover:bg-red-600 text-white font-medium transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
-                >
-                  {deletingUserId ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin" />
-                      <span className="hidden sm:inline">Suppression...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                      <span>Supprimer le restaurant</span>
-                    </>
-                  )}
-                </button>
+                <div className="rounded-xl border border-emerald-500/15 bg-emerald-500/[0.03] p-3.5 space-y-3">
+                  <div>
+                    <label className="block text-[10px] font-medium text-muted-foreground mb-1.5">Phone Number ID</label>
+                    <input
+                      type="text"
+                      value={whatsappConfig.phoneNumberId}
+                      onChange={(e) => setWhatsappConfig(prev => ({ ...prev, phoneNumberId: e.target.value }))}
+                      placeholder="123456789012345"
+                      className="w-full px-3 py-2 bg-background/50 border border-white/[0.06] rounded-lg text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500/30"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-medium text-muted-foreground mb-1.5">Business Account ID</label>
+                    <input
+                      type="text"
+                      value={whatsappConfig.businessAccountId}
+                      onChange={(e) => setWhatsappConfig(prev => ({ ...prev, businessAccountId: e.target.value }))}
+                      placeholder="123456789012345"
+                      className="w-full px-3 py-2 bg-background/50 border border-white/[0.06] rounded-lg text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500/30"
+                    />
+                  </div>
+                  <button
+                    onClick={handleWhatsAppSave}
+                    disabled={isSaving}
+                    className={cn(
+                      'w-full py-2 rounded-lg text-xs font-semibold transition-all active:scale-[0.98]',
+                      saveSuccess
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/25',
+                      isSaving && 'opacity-50 cursor-not-allowed'
+                    )}
+                  >
+                    {isSaving ? 'Enregistrement...' : saveSuccess ? 'Enregistre !' : 'Enregistrer'}
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+
+            {!isPro && (
+              <div className="rounded-xl border border-amber-500/15 bg-amber-500/[0.03] p-3.5">
+                <div className="flex items-center gap-2 text-amber-400 mb-1">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span className="text-xs font-semibold">Plan PRO ou ULTRA requis</span>
+                </div>
+                <p className="text-[10px] text-muted-foreground">
+                  La configuration WhatsApp Business API necessite un abonnement PRO ou ULTRA.
+                </p>
+              </div>
+            )}
+
+            {/* Users */}
+            {restaurant.users && restaurant.users.length > 0 && (
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2.5 px-0.5">
+                  Utilisateurs ({restaurant.users.length})
+                </p>
+                <div className="space-y-1.5">
+                  {restaurant.users.map((user) => (
+                    <div key={user.id} className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.04] hover:bg-white/[0.05] transition-colors">
+                      <div className="w-8 h-8 bg-gradient-to-br from-primary/20 to-orange-400/20 rounded-lg flex items-center justify-center shrink-0">
+                        <span className="text-[10px] font-bold text-primary">
+                          {(user.firstName?.[0] || '') + (user.lastName?.[0] || '')}
+                        </span>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium truncate">{user.firstName} {user.lastName}</p>
+                        <p className="text-[10px] text-muted-foreground truncate">{user.email}</p>
+                      </div>
+                      <span className={cn(
+                        'w-2 h-2 rounded-full shrink-0',
+                        user.isActive ? 'bg-emerald-500' : 'bg-red-500'
+                      )} title={user.isActive ? 'Actif' : 'Inactif'} />
+                      <button
+                        onClick={() => handleDeleteUser(user)}
+                        disabled={deletingUserId === user.id}
+                        className="p-1.5 rounded-lg text-muted-foreground hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50 shrink-0"
+                        title="Supprimer"
+                      >
+                        {deletingUserId === user.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                {restaurant.users.length === 1 && (
+                  <p className="text-[10px] text-amber-400 flex items-center gap-1.5 px-1 mt-2">
+                    <AlertTriangle className="w-3 h-3 shrink-0" />
+                    Supprimer le dernier utilisateur supprimera le restaurant
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* No users */}
+            {(!restaurant.users || restaurant.users.length === 0) && (
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-red-400 mb-2.5 px-0.5 flex items-center gap-1.5">
+                  <AlertTriangle className="w-3 h-3" />
+                  Aucun utilisateur
+                </p>
+                <div className="rounded-xl border border-red-500/15 bg-red-500/[0.03] p-3.5">
+                  <p className="text-[11px] text-muted-foreground mb-3">
+                    Ce restaurant n'a aucun utilisateur. Vous pouvez le supprimer.
+                  </p>
+                  <button
+                    onClick={() => setUserToDelete({ isRestaurantDeletion: true })}
+                    disabled={deletingUserId !== null}
+                    className="w-full py-2 rounded-lg bg-red-500/15 text-red-400 border border-red-500/20 hover:bg-red-500/25 font-semibold text-xs transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {deletingUserId ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <>
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Supprimer le restaurant
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Delete User/Restaurant Modal */}
+      {/* Delete confirmation modal */}
       {userToDelete && (
         <DeleteUserModal
           user={userToDelete.isRestaurantDeletion ? { firstName: restaurant.name, lastName: '', email: restaurant.email || 'N/A' } : userToDelete}
@@ -667,6 +663,13 @@ const RestaurantDetailModal = ({ restaurant, onClose, onWhatsAppUpdate, onDelete
           isDeleting={deletingUserId !== null}
         />
       )}
+
+      <style>{`
+        .rdm-overlay { animation: rdmFadeIn 0.2s ease-out; }
+        .rdm-slide-in { animation: rdmSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes rdmFadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes rdmSlideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+      `}</style>
     </div>
   );
 };
@@ -1315,7 +1318,7 @@ const AdminDashboard = () => {
         </div>
       </header>
 
-      {/* Tabs */}
+      {/* Tabs - reorganized: 5 primary + 2 secondary */}
       <div className="admin-tabs-wrapper">
         <div className="admin-tabs-content">
           <div className="admin-tabs">
@@ -1336,35 +1339,12 @@ const AdminDashboard = () => {
               <span className="show-mobile">Abo</span>
             </button>
             <button
-              onClick={() => setActiveTab('revenue')}
-              className={cn('admin-tab', activeTab === 'revenue' && 'admin-tab-active')}
-            >
-              <DollarSign />
-              <span>Revenus</span>
-            </button>
-            <button
               onClick={() => setActiveTab('messaging')}
               className={cn('admin-tab', activeTab === 'messaging' && 'admin-tab-active')}
             >
               <MessageCircle />
               <span className="hide-mobile">Messages</span>
               <span className="show-mobile">Msg</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('documentation')}
-              className={cn('admin-tab', activeTab === 'documentation' && 'admin-tab-active')}
-            >
-              <BookOpen />
-              <span className="hide-mobile">Documentation</span>
-              <span className="show-mobile">Docs</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('logs')}
-              className={cn('admin-tab', activeTab === 'logs' && 'admin-tab-active')}
-            >
-              <Activity />
-              <span className="hide-mobile">Logs</span>
-              <span className="show-mobile">Logs</span>
             </button>
             <button
               onClick={() => setActiveTab('admins')}
@@ -1374,12 +1354,28 @@ const AdminDashboard = () => {
               <span className="hide-mobile">Admins</span>
               <span className="show-mobile">Admins</span>
             </button>
+            {/* Secondary tabs - less used */}
+            <button
+              onClick={() => setActiveTab('logs')}
+              className={cn('admin-tab', activeTab === 'logs' && 'admin-tab-active')}
+            >
+              <Activity />
+              <span>Logs</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('documentation')}
+              className={cn('admin-tab', activeTab === 'documentation' && 'admin-tab-active')}
+            >
+              <BookOpen />
+              <span className="hide-mobile">Docs</span>
+              <span className="show-mobile">Docs</span>
+            </button>
           </div>
         </div>
       </div>
 
       {/* Main content */}
-      <main className={cn("admin-main", (activeTab === 'messaging' || activeTab === 'documentation' || activeTab === 'logs') && "!p-0")}>
+      <main className={cn("admin-main", ['messaging', 'documentation', 'logs'].includes(activeTab) && "!p-0")}>
         {/* Overview Tab */}
         {activeTab === 'overview' && (
           <>
@@ -1411,7 +1407,7 @@ const AdminDashboard = () => {
               />
             </div>
 
-            {/* Content Grid */}
+            {/* Content Grid - Restaurants + Revenue Share */}
             <div className="grid gap-4 sm:gap-6 lg:grid-cols-5">
               {/* Restaurants List */}
               <div className="lg:col-span-3 card-premium rounded-xl sm:rounded-2xl p-4 sm:p-6">
@@ -1424,6 +1420,7 @@ const AdminDashboard = () => {
                       <h2 className="font-semibold text-sm sm:text-base truncate">Restaurants</h2>
                       <p className="text-[10px] sm:text-xs text-muted-foreground truncate">
                         {overview?.stats.activeRestaurants || 0} actifs sur {overview?.stats.totalRestaurants || 0}
+                        {' '} • <span className="text-emerald-400">{onlineCount} en ligne</span>
                       </p>
                     </div>
                   </div>
@@ -1449,77 +1446,29 @@ const AdminDashboard = () => {
                 </div>
               </div>
 
-              {/* Activity Logs */}
-              <div className="lg:col-span-2 card-premium rounded-xl sm:rounded-2xl p-4 sm:p-6">
-                <div className="flex items-center justify-between mb-4 sm:mb-6">
-                  <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-                    <div className="p-1.5 sm:p-2 bg-blue-500/10 rounded-lg sm:rounded-xl shrink-0">
-                      <Activity className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h2 className="font-semibold text-sm sm:text-base truncate">Activité récente</h2>
-                      <p className="text-[10px] sm:text-xs text-muted-foreground truncate">Logs système</p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setActiveTab('logs')}
-                    className="text-[10px] sm:text-xs text-primary hover:text-primary/80 font-medium transition-colors shrink-0 ml-2"
-                  >
-                    Voir tout
-                  </button>
-                </div>
+              {/* Revenue Share + Quick Stats */}
+              <div className="lg:col-span-2 space-y-4">
+                <RevenueShareCard totalRevenue={subscriptionStats?.estimatedMonthlyRevenue || 0} />
 
-                <div className="space-y-1 max-h-[400px] overflow-y-auto scrollbar-thin">
-                  {overview?.recentLogs?.length === 0 ? (
-                    <div className="text-center py-10 text-muted-foreground">
-                      <Activity className="w-12 h-12 mx-auto mb-3 text-muted-foreground/30" />
-                      <p className="text-sm">Aucune activité</p>
+                {/* Today highlights */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="card-premium rounded-xl p-3.5 sm:p-4">
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span className="text-[10px] text-muted-foreground">Aujourd'hui</span>
                     </div>
-                  ) : (
-                    overview?.recentLogs?.map((log) => (
-                      <LogItem key={log.id} log={log} />
-                    ))
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Quick Stats */}
-            <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-3 mt-4 sm:mt-6">
-              <div className="card-premium rounded-xl sm:rounded-2xl p-4 sm:p-5">
-                <div className="flex items-center gap-2 sm:gap-3">
-                  <div className="p-1.5 sm:p-2 bg-emerald-500/10 rounded-lg sm:rounded-xl shrink-0">
-                    <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
-                  </div>
-                  <div className="min-w-0 flex-1">
                     <p className="stat-number text-xl sm:text-2xl">{overview?.stats.ordersToday || 0}</p>
-                    <p className="text-[10px] sm:text-xs text-muted-foreground truncate">Commandes aujourd'hui</p>
+                    <p className="text-[10px] text-muted-foreground">commandes</p>
                   </div>
-                </div>
-              </div>
-
-              <div className="card-premium rounded-xl sm:rounded-2xl p-4 sm:p-5">
-                <div className="flex items-center gap-2 sm:gap-3">
-                  <div className="p-1.5 sm:p-2 bg-blue-500/10 rounded-lg sm:rounded-xl shrink-0">
-                    <Wifi className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="stat-number text-xl sm:text-2xl">{onlineCount}</p>
-                    <p className="text-[10px] sm:text-xs text-muted-foreground truncate">Restaurants connectés</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="card-premium rounded-xl sm:rounded-2xl p-4 sm:p-5">
-                <div className="flex items-center gap-2 sm:gap-3">
-                  <div className="p-1.5 sm:p-2 bg-yellow-500/10 rounded-lg sm:rounded-xl shrink-0">
-                    <Euro className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-400" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="stat-number text-lg sm:text-2xl">
+                  <div className="card-premium rounded-xl p-3.5 sm:p-4">
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <Euro className="w-3.5 h-3.5 text-yellow-400 shrink-0" />
+                      <span className="text-[10px] text-muted-foreground">Panier moyen</span>
+                    </div>
+                    <p className="stat-number text-lg sm:text-xl">
                       {formatPrice((overview?.stats.totalRevenue || 0) / Math.max(overview?.stats.totalOrders || 1, 1))}
                     </p>
-                    <p className="text-[10px] sm:text-xs text-muted-foreground truncate">Panier moyen global</p>
+                    <p className="text-[10px] text-muted-foreground">global</p>
                   </div>
                 </div>
               </div>
@@ -1720,67 +1669,25 @@ const AdminDashboard = () => {
                 )}
               </div>
             </div>
-          </>
-        )}
 
-        {/* Revenue Tab */}
-        {activeTab === 'revenue' && (
-          <>
-            {/* Revenue Stats */}
-            <div className="admin-grid-stats mb-6 sm:mb-8">
-              <StatCard
-                title="Revenu mensuel"
-                value={formatPrice(subscriptionStats?.estimatedMonthlyRevenue || 0)}
-                icon={TrendingUp}
-                color="emerald"
-              />
-              <StatCard
-                title="Abonnés actifs"
-                value={subscriptionStats?.active || 0}
-                icon={Users}
-                color="blue"
-              />
-              <StatCard
-                title="Revenu annuel"
-                value={formatPrice((subscriptionStats?.estimatedMonthlyRevenue || 0) * 12)}
-                icon={Euro}
-                color="yellow"
-              />
-              <StatCard
-                title="ARPU"
-                value={formatPrice(
-                  subscriptionStats?.active > 0
-                    ? (subscriptionStats?.estimatedMonthlyRevenue || 0) / subscriptionStats.active
-                    : 0
-                )}
-                icon={DollarSign}
-                color="purple"
-                subtitle="Par utilisateur"
-              />
-            </div>
-
-            {/* Revenue Share */}
-            <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
-              <RevenueShareCard totalRevenue={subscriptionStats?.estimatedMonthlyRevenue || 0} />
-
-              {/* Revenue breakdown by plan */}
+            {/* Revenue breakdown + Projections (merged from Revenue tab) */}
+            <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 mt-4 sm:mt-6">
+              {/* Revenue by plan */}
               <div className="card-premium rounded-xl sm:rounded-2xl p-4 sm:p-6">
                 <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
                   <div className="p-1.5 sm:p-2 bg-blue-500/10 rounded-lg sm:rounded-xl shrink-0">
                     <PieChart className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h2 className="font-semibold text-sm sm:text-base truncate">Répartition par plan</h2>
+                    <h2 className="font-semibold text-sm sm:text-base truncate">Repartition par plan</h2>
                     <p className="text-[10px] sm:text-xs text-muted-foreground truncate">Revenus mensuels par type</p>
                   </div>
                 </div>
-
                 <div className="space-y-3 sm:space-y-4">
                   {subscriptionStats?.byPlan?.map((item) => {
                     const planRevenue = (item.plan?.price || 0) * item.count;
                     const totalRevenue = subscriptionStats?.estimatedMonthlyRevenue || 1;
                     const percentage = totalRevenue > 0 ? (planRevenue / totalRevenue) * 100 : 0;
-
                     return (
                       <div key={item.plan?.id} className="space-y-2">
                         <div className="flex justify-between gap-2 text-xs sm:text-sm">
@@ -1799,48 +1706,57 @@ const AdminDashboard = () => {
                           />
                         </div>
                         <p className="text-[10px] sm:text-xs text-muted-foreground">
-                          {item.count} abonnés • {percentage.toFixed(1)}%
+                          {item.count} abonnes • {percentage.toFixed(1)}%
                         </p>
                       </div>
                     );
                   })}
                 </div>
               </div>
-            </div>
 
-            {/* Monthly projection */}
-            <div className="mt-4 sm:mt-6 card-premium rounded-xl sm:rounded-2xl p-4 sm:p-6">
-              <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
-                <div className="p-1.5 sm:p-2 bg-emerald-500/10 rounded-lg sm:rounded-xl shrink-0">
-                  <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
+              {/* Projections */}
+              <div className="card-premium rounded-xl sm:rounded-2xl p-4 sm:p-6">
+                <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
+                  <div className="p-1.5 sm:p-2 bg-emerald-500/10 rounded-lg sm:rounded-xl shrink-0">
+                    <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-semibold text-sm sm:text-base truncate">Projections</h2>
+                    <p className="text-[10px] sm:text-xs text-muted-foreground truncate">Basees sur les abonnes actuels</p>
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <h2 className="font-semibold text-sm sm:text-base truncate">Projections</h2>
-                  <p className="text-[10px] sm:text-xs text-muted-foreground truncate">Basées sur les abonnés actuels</p>
+                <div className="grid gap-3 grid-cols-2">
+                  {[
+                    { label: 'Ce mois', mult: 1 },
+                    { label: 'Ce trimestre', mult: 3 },
+                    { label: 'Ce semestre', mult: 6 },
+                    { label: 'Cette annee', mult: 12 },
+                  ].map(({ label, mult }) => (
+                    <div key={label} className="bg-muted/30 rounded-lg sm:rounded-xl p-3 sm:p-4 text-center">
+                      <p className="text-[10px] sm:text-xs text-muted-foreground mb-1">{label}</p>
+                      <p className="text-base sm:text-xl font-bold">{formatPrice((subscriptionStats?.estimatedMonthlyRevenue || 0) * mult)}</p>
+                    </div>
+                  ))}
                 </div>
-              </div>
-
-              <div className="grid gap-3 sm:gap-4 grid-cols-2 sm:grid-cols-4">
-                <div className="bg-muted/30 rounded-lg sm:rounded-xl p-3 sm:p-4 text-center">
-                  <p className="text-[10px] sm:text-xs text-muted-foreground mb-1">Ce mois</p>
-                  <p className="text-lg sm:text-2xl font-bold">{formatPrice(subscriptionStats?.estimatedMonthlyRevenue || 0)}</p>
-                </div>
-                <div className="bg-muted/30 rounded-lg sm:rounded-xl p-3 sm:p-4 text-center">
-                  <p className="text-[10px] sm:text-xs text-muted-foreground mb-1">Ce trimestre</p>
-                  <p className="text-lg sm:text-2xl font-bold">{formatPrice((subscriptionStats?.estimatedMonthlyRevenue || 0) * 3)}</p>
-                </div>
-                <div className="bg-muted/30 rounded-lg sm:rounded-xl p-3 sm:p-4 text-center">
-                  <p className="text-[10px] sm:text-xs text-muted-foreground mb-1">Ce semestre</p>
-                  <p className="text-lg sm:text-2xl font-bold">{formatPrice((subscriptionStats?.estimatedMonthlyRevenue || 0) * 6)}</p>
-                </div>
-                <div className="bg-muted/30 rounded-lg sm:rounded-xl p-3 sm:p-4 text-center">
-                  <p className="text-[10px] sm:text-xs text-muted-foreground mb-1">Cette année</p>
-                  <p className="text-lg sm:text-2xl font-bold">{formatPrice((subscriptionStats?.estimatedMonthlyRevenue || 0) * 12)}</p>
+                {/* ARPU */}
+                <div className="mt-4 pt-3 border-t border-border/30">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-muted-foreground">ARPU (revenu par utilisateur)</span>
+                    <span className="text-sm font-bold">
+                      {formatPrice(
+                        subscriptionStats?.active > 0
+                          ? (subscriptionStats?.estimatedMonthlyRevenue || 0) / subscriptionStats.active
+                          : 0
+                      )}/mois
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
           </>
         )}
+
+        {/* Revenue tab removed - content merged into Subscriptions and Overview */}
 
         {/* Messaging Tab (inline) */}
         {activeTab === 'messaging' && (
