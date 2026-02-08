@@ -1,21 +1,11 @@
 import { useState, useEffect } from 'react';
 import { Search, Package, Clock, CreditCard, Truck, ShoppingBag, Store, AlertCircle, Calendar, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
 import useOrdersStore from '../../stores/ordersStore';
 import useSettingsStore from '../../stores/settingsStore';
 import { cn } from '../../utils/cn';
-
-const statusOptions = [
-  { value: 'all', label: 'Toutes' },
-  { value: 'new', label: 'Nouvelles' },
-  { value: 'accepted', label: 'Acceptées' },
-  { value: 'preparing', label: 'En préparation' },
-  { value: 'ready', label: 'Prêtes' },
-  { value: 'delivering', label: 'En livraison' },
-  { value: 'delivered', label: 'Livrées' },
-  { value: 'cancelled', label: 'Annulées' },
-];
 
 const QuickFilter = ({ active, onClick, icon: Icon, label, variant = 'default' }) => {
   const variants = {
@@ -57,10 +47,22 @@ const QuickFilter = ({ active, onClick, icon: Icon, label, variant = 'default' }
 };
 
 const OrderFilters = () => {
+  const { t } = useTranslation();
   const { filters, setFilters } = useOrdersStore();
   const { settings } = useSettingsStore();
   const [searchInput, setSearchInput] = useState(filters.search || '');
   const [productSearchInput, setProductSearchInput] = useState(filters.productSearch || '');
+
+  const statusOptions = [
+    { value: 'all', label: t('orders.allStatuses') },
+    { value: 'new', label: t('orders.status.new') },
+    { value: 'accepted', label: t('orders.status.accepted') },
+    { value: 'preparing', label: t('orders.status.preparing') },
+    { value: 'ready', label: t('orders.status.ready') },
+    { value: 'delivering', label: t('orders.status.delivering') },
+    { value: 'delivered', label: t('orders.status.delivered') },
+    { value: 'cancelled', label: t('orders.status.cancelled') },
+  ];
 
   // Get delivery settings
   const deliveryEnabled = settings?.settings?.deliveryEnabled !== false;
@@ -139,7 +141,7 @@ const OrderFilters = () => {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             type="text"
-            placeholder="Rechercher par numero, nom, telephone..."
+            placeholder={t('orders.searchOrder')}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             className="pl-9"
@@ -151,7 +153,7 @@ const OrderFilters = () => {
           <Package className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             type="text"
-            placeholder="Rechercher un produit..."
+            placeholder={t('orders.searchProduct')}
             value={productSearchInput}
             onChange={(e) => setProductSearchInput(e.target.value)}
             className="pl-9"
@@ -174,21 +176,21 @@ const OrderFilters = () => {
 
       {/* Quick filters row */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-muted-foreground font-medium mr-1">Filtres rapides:</span>
+        <span className="text-xs text-muted-foreground font-medium mr-1">{t('orders.quickFilters')}</span>
 
         {/* Time filters */}
         <QuickFilter
           active={filters.timeFilter === 'today'}
           onClick={() => toggleTimeFilter('today')}
           icon={Calendar}
-          label="Aujourd'hui"
+          label={t('orders.today')}
           variant="default"
         />
         <QuickFilter
           active={filters.timeFilter === 'late'}
           onClick={() => toggleTimeFilter('late')}
           icon={AlertCircle}
-          label="En retard"
+          label={t('orders.late')}
           variant="warning"
         />
 
@@ -202,7 +204,7 @@ const OrderFilters = () => {
                 active={filters.deliveryType === 'DELIVERY'}
                 onClick={() => toggleDeliveryType('DELIVERY')}
                 icon={Truck}
-                label="Livraison"
+                label={t('orders.delivery')}
                 variant="delivery"
               />
             )}
@@ -211,7 +213,7 @@ const OrderFilters = () => {
                 active={filters.deliveryType === 'PICKUP'}
                 onClick={() => toggleDeliveryType('PICKUP')}
                 icon={ShoppingBag}
-                label="À emporter"
+                label={t('orders.pickup')}
                 variant="pickup"
               />
             )}
@@ -220,7 +222,7 @@ const OrderFilters = () => {
                 active={filters.deliveryType === 'DINE_IN'}
                 onClick={() => toggleDeliveryType('DINE_IN')}
                 icon={Store}
-                label="Sur place"
+                label={t('orders.dineIn')}
                 variant="dineIn"
               />
             )}
@@ -234,14 +236,14 @@ const OrderFilters = () => {
           active={filters.paymentStatus === 'paid'}
           onClick={() => togglePaymentStatus('paid')}
           icon={CreditCard}
-          label="Payée"
+          label={t('orders.paid')}
           variant="paid"
         />
         <QuickFilter
           active={filters.paymentStatus === 'unpaid'}
           onClick={() => togglePaymentStatus('unpaid')}
           icon={CreditCard}
-          label="Non payée"
+          label={t('orders.unpaid')}
           variant="unpaid"
         />
 
@@ -254,7 +256,7 @@ const OrderFilters = () => {
               className="flex items-center gap-1 px-2 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
             >
               <X className="w-3.5 h-3.5" />
-              Effacer
+              {t('orders.clearFilters')}
             </button>
           </>
         )}
