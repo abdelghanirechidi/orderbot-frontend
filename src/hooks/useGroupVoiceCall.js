@@ -379,6 +379,25 @@ export const useGroupVoiceCall = (socket, user) => {
     const handleGroupOffer = async (data) => {
       try {
         const pc = await createPeerConnection(data.fromId, false);
+        if (!pc) {
+          console.warn('[GroupCall] Could not create PC for offer from:', data.fromId, '- retrying in 500ms');
+          // Race guard blocked it, retry after a short delay
+          await new Promise(resolve => setTimeout(resolve, 500));
+          const retryPc = await createPeerConnection(data.fromId, false);
+          if (!retryPc) {
+            console.error('[GroupCall] Retry failed for offer from:', data.fromId);
+            return;
+          }
+          await retryPc.setRemoteDescription(new RTCSessionDescription(data.offer));
+          const answer = await retryPc.createAnswer();
+          await retryPc.setLocalDescription(answer);
+          socket.emit('group_call_answer', {
+            targetId: data.fromId,
+            answer,
+            roomId: data.roomId,
+          });
+          return;
+        }
         await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);

@@ -131,17 +131,50 @@ const GroupCallModal = ({
     prevParticipantsRef.current = [...participants];
   }, [participants, groupCallState]);
 
-  // Attach remote streams to audio elements
+  // Attach remote streams to audio elements (programmatic for reliability)
   useEffect(() => {
+    const currentIds = new Set();
     participants.forEach(p => {
-      if (p.stream && p.socketId !== 'self') {
-        const audioEl = audioRefs.current.get(p.socketId);
-        if (audioEl && audioEl.srcObject !== p.stream) {
+      if (!p.isSelf && p.stream) {
+        currentIds.add(p.socketId);
+        let audioEl = audioRefs.current.get(p.socketId);
+        if (!audioEl) {
+          // Create audio element programmatically - more reliable than JSX for WebRTC
+          audioEl = document.createElement('audio');
+          audioEl.id = `group-audio-${p.socketId}`;
+          audioEl.autoplay = true;
+          audioEl.playsInline = true;
+          audioEl.style.display = 'none';
+          document.body.appendChild(audioEl);
+          audioRefs.current.set(p.socketId, audioEl);
+        }
+        if (audioEl.srcObject !== p.stream) {
           audioEl.srcObject = p.stream;
+          // Explicit play() to handle autoplay policy
+          audioEl.play().catch(err => console.warn('[GroupCall] Audio play failed:', err));
         }
       }
     });
+    // Cleanup removed participants' audio elements
+    audioRefs.current.forEach((el, socketId) => {
+      if (!currentIds.has(socketId)) {
+        el.srcObject = null;
+        el.remove();
+        audioRefs.current.delete(socketId);
+      }
+    });
   }, [participants]);
+
+  // Cleanup all audio elements on unmount
+  useEffect(() => {
+    return () => {
+      audioRefs.current.forEach((el) => {
+        el.srcObject = null;
+        el.remove();
+      });
+      audioRefs.current.clear();
+    };
+  }, []);
 
   if (groupCallState === 'idle') return null;
 
@@ -194,17 +227,7 @@ const GroupCallModal = ({
     r => !participants.some(p => p.id === r.id && p.type === 'restaurant')
   );
 
-  const audioElements = participants
-    .filter(p => !p.isSelf && p.stream)
-    .map(p => (
-      <audio
-        key={`audio-${p.socketId}`}
-        ref={el => { if (el) audioRefs.current.set(p.socketId, el); }}
-        autoPlay
-        playsInline
-        style={{ display: 'none' }}
-      />
-    ));
+  // Audio elements are created programmatically in useEffect above (more reliable for WebRTC)
 
   // Event toasts (join/leave notifications)
   const eventToasts = events.length > 0 && (
@@ -236,7 +259,7 @@ const GroupCallModal = ({
   if (isMinimized) {
     return (
       <>
-        {audioElements}
+        {/* Audio elements managed programmatically via useEffect */}
         {eventToasts}
         <div
           className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 cursor-pointer"
