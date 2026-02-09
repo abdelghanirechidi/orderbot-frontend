@@ -1,4 +1,11 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import {
+  ICE_SERVERS,
+  AUDIO_CONSTRAINTS,
+  SPEAKING_THRESHOLD,
+  SPEAKING_POLL_INTERVAL,
+  SPEAKING_DEBOUNCE,
+} from '../utils/webrtcConfig';
 
 /**
  * Discord-style group voice call hook (WebRTC mesh topology)
@@ -6,29 +13,6 @@ import { useState, useRef, useCallback, useEffect } from 'react';
  * - Speaking detection via AudioContext AnalyserNode
  * - Supports admin-to-admin and admin-to-restaurant calls
  */
-
-const ICE_SERVERS = {
-  iceServers: [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: 'stun:stun.services.mozilla.com:3478' },
-  ],
-};
-
-const AUDIO_CONSTRAINTS = {
-  audio: {
-    echoCancellation: true,
-    noiseSuppression: true,
-    autoGainControl: true,
-    sampleRate: 48000,
-    channelCount: 1,
-  },
-  video: false,
-};
-
-const SPEAKING_THRESHOLD = 15; // Volume threshold (0-255)
-const SPEAKING_POLL_INTERVAL = 100; // ms
-const SPEAKING_DEBOUNCE = 300; // ms
 
 export const useGroupVoiceCall = (socket, user) => {
   const [groupCallState, setGroupCallState] = useState('idle'); // idle, creating, active
@@ -45,6 +29,7 @@ export const useGroupVoiceCall = (socket, user) => {
   const remoteStreamsRef = useRef(new Map()); // socketId -> MediaStream
   const speakingAnalysersRef = useRef(new Map()); // socketId -> { analyser, dataArray, intervalId }
   const speakingTimeoutsRef = useRef(new Map()); // socketId -> timeoutId
+  const speakingHitsRef = useRef(new Map()); // socketId -> consecutive hit count
   const roomIdRef = useRef(null);
   const selfSocketIdRef = useRef(null);
 
@@ -73,21 +58,29 @@ export const useGroupVoiceCall = (socket, user) => {
         const volume = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
 
         if (volume > SPEAKING_THRESHOLD) {
-          // Clear debounce timeout
-          const existingTimeout = speakingTimeoutsRef.current.get(socketId);
-          if (existingTimeout) clearTimeout(existingTimeout);
+          // Consecutive-hit requirement: must exceed threshold for 2 consecutive polls
+          const hits = (speakingHitsRef.current.get(socketId) || 0) + 1;
+          speakingHitsRef.current.set(socketId, hits);
 
-          setParticipants(prev =>
-            prev.map(p => p.socketId === socketId ? { ...p, isSpeaking: true } : p)
-          );
+          if (hits >= 2) {
+            // Clear debounce timeout
+            const existingTimeout = speakingTimeoutsRef.current.get(socketId);
+            if (existingTimeout) clearTimeout(existingTimeout);
 
-          // Set debounce to stop speaking
-          const timeout = setTimeout(() => {
             setParticipants(prev =>
-              prev.map(p => p.socketId === socketId ? { ...p, isSpeaking: false } : p)
+              prev.map(p => p.socketId === socketId ? { ...p, isSpeaking: true } : p)
             );
-          }, SPEAKING_DEBOUNCE);
-          speakingTimeoutsRef.current.set(socketId, timeout);
+
+            // Set debounce to stop speaking
+            const timeout = setTimeout(() => {
+              setParticipants(prev =>
+                prev.map(p => p.socketId === socketId ? { ...p, isSpeaking: false } : p)
+              );
+            }, SPEAKING_DEBOUNCE);
+            speakingTimeoutsRef.current.set(socketId, timeout);
+          }
+        } else {
+          speakingHitsRef.current.set(socketId, 0);
         }
       }, SPEAKING_POLL_INTERVAL);
 
@@ -375,28 +368,23 @@ export const useGroupVoiceCall = (socket, user) => {
       setParticipants(prev => prev.filter(p => p.socketId !== data.socketId));
     };
 
-    // WebRTC offer from a peer in the group
+    // WebRTC offer from a peer in the group (with exponential backoff retry)
     const handleGroupOffer = async (data) => {
       try {
-        const pc = await createPeerConnection(data.fromId, false);
+        let pc = await createPeerConnection(data.fromId, false);
         if (!pc) {
-          console.warn('[GroupCall] Could not create PC for offer from:', data.fromId, '- retrying in 500ms');
-          // Race guard blocked it, retry after a short delay
-          await new Promise(resolve => setTimeout(resolve, 500));
-          const retryPc = await createPeerConnection(data.fromId, false);
-          if (!retryPc) {
-            console.error('[GroupCall] Retry failed for offer from:', data.fromId);
+          // Race guard blocked it - retry with exponential backoff (300ms, 600ms, 1200ms)
+          for (let attempt = 0; attempt < 3; attempt++) {
+            const delay = 300 * Math.pow(2, attempt);
+            console.warn(`[GroupCall] PC creation pending for ${data.fromId}, retry ${attempt + 1}/3 in ${delay}ms`);
+            await new Promise(resolve => setTimeout(resolve, delay));
+            pc = await createPeerConnection(data.fromId, false);
+            if (pc) break;
+          }
+          if (!pc) {
+            console.error('[GroupCall] All retries failed for offer from:', data.fromId);
             return;
           }
-          await retryPc.setRemoteDescription(new RTCSessionDescription(data.offer));
-          const answer = await retryPc.createAnswer();
-          await retryPc.setLocalDescription(answer);
-          socket.emit('group_call_answer', {
-            targetId: data.fromId,
-            answer,
-            roomId: data.roomId,
-          });
-          return;
         }
         await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
         const answer = await pc.createAnswer();

@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { ICE_SERVERS, AUDIO_CONSTRAINTS } from '../utils/webrtcConfig';
 
 /**
  * Ultra-optimized WebRTC voice call hook (P2P, zero infrastructure cost)
@@ -6,29 +7,8 @@ import { useState, useRef, useCallback, useEffect } from 'react';
  * - Audio-only for minimal bandwidth
  * - Opus codec for best compression
  * - Echo cancellation & noise suppression enabled
- * Version: 1.2.0 - Fixed audio, notes/tags, callId tracking
+ * Version: 1.3.0 - Shared config, race condition guards
  */
-
-// Free STUN servers
-const ICE_SERVERS = {
-  iceServers: [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: 'stun:stun.services.mozilla.com:3478' },
-  ],
-};
-
-// Optimized audio constraints
-const AUDIO_CONSTRAINTS = {
-  audio: {
-    echoCancellation: true,
-    noiseSuppression: true,
-    autoGainControl: true,
-    sampleRate: 48000, // Opus optimal rate
-    channelCount: 1, // Mono to save bandwidth
-  },
-  video: false,
-};
 
 export const useVoiceCall = (socket, user, { onUpgradedToGroup } = {}) => {
   const [callState, setCallState] = useState('idle'); // idle, initiating, ringing, connecting, connected, ended
@@ -354,6 +334,12 @@ export const useVoiceCall = (socket, user, { onUpgradedToGroup } = {}) => {
       cleanup();
     };
 
+    // Call already claimed by another admin (race condition guard)
+    const handleAlreadyClaimed = (data) => {
+      console.log('[Call] Call already claimed by:', data.claimedBy);
+      cleanup();
+    };
+
     // Call upgraded to group - clean up 1-on-1 WebRTC connection, then let group hook take over
     const handleUpgradeToGroup = (data) => {
       console.log('[Call] Upgrading to group call, room:', data.roomId, '- cleaning up 1-on-1');
@@ -389,6 +375,7 @@ export const useVoiceCall = (socket, user, { onUpgradedToGroup } = {}) => {
     socket.on('voice_call_ended', handleEnded);
     socket.on('voice_call_error', handleError);
     socket.on('voice_call_cancelled', handleCancelled);
+    socket.on('voice_call_already_claimed', handleAlreadyClaimed);
     socket.on('voice_call_upgrade_to_group', handleUpgradeToGroup);
 
     return () => {
@@ -401,6 +388,7 @@ export const useVoiceCall = (socket, user, { onUpgradedToGroup } = {}) => {
       socket.off('voice_call_ended', handleEnded);
       socket.off('voice_call_error', handleError);
       socket.off('voice_call_cancelled', handleCancelled);
+      socket.off('voice_call_already_claimed', handleAlreadyClaimed);
       socket.off('voice_call_upgrade_to_group', handleUpgradeToGroup);
     };
   }, [socket, cleanup]);

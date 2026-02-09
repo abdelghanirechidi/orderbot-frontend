@@ -208,10 +208,23 @@ const AdminVoiceCallProvider = () => {
     };
   }, [socket]);
 
+  // Track which call is being joined (for loading state in UI)
+  const [joiningCallRestaurantId, setJoiningCallRestaurantId] = useState(null);
+  const joiningTimeoutRef = useRef(null);
+
+  // Clear joining state when group call becomes active
+  useEffect(() => {
+    if (groupCall.groupCallState === 'active') {
+      setJoiningCallRestaurantId(null);
+      if (joiningTimeoutRef.current) clearTimeout(joiningTimeoutRef.current);
+    }
+  }, [groupCall.groupCallState]);
+
   // Join an ongoing 1-on-1 call for a specific restaurant (converts to group)
   const handleJoinOngoingCall = useCallback((restaurantId) => {
     const callInfo = restaurantId ? activeCalls[restaurantId] : Object.values(activeCalls)[0];
     if (callInfo && socket) {
+      setJoiningCallRestaurantId(callInfo.restaurantId);
       socket.emit('voice_call_join_ongoing', { callerId: callInfo.callerId });
       // Remove from active calls since we're now in the call
       if (callInfo.restaurantId) {
@@ -221,6 +234,11 @@ const AdminVoiceCallProvider = () => {
           return next;
         });
       }
+      // Timeout: clear joining state after 5s if group call doesn't start
+      if (joiningTimeoutRef.current) clearTimeout(joiningTimeoutRef.current);
+      joiningTimeoutRef.current = setTimeout(() => {
+        setJoiningCallRestaurantId(null);
+      }, 5000);
     }
   }, [activeCalls, socket]);
 
@@ -236,6 +254,7 @@ const AdminVoiceCallProvider = () => {
     connectedAdmins,
     onlineRestaurants,
     handleJoinOngoingCall,
+    joiningCallRestaurantId, // Loading state when joining an ongoing call
   };
 
   return (

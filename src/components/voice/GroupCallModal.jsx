@@ -15,6 +15,7 @@ import {
   Store,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
+import { MAX_GROUP_PARTICIPANTS } from '../../utils/webrtcConfig';
 
 // Web Audio API sound helpers
 const playJoinSound = () => {
@@ -92,6 +93,14 @@ const GroupCallModal = ({
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
+  }, [groupCallState]);
+
+  // Auto-open invite panel when group call starts with few participants
+  useEffect(() => {
+    if (groupCallState === 'active' && participants.length <= 2 && !isMinimized) {
+      const timer = setTimeout(() => setShowInvite(true), 1500);
+      return () => clearTimeout(timer);
+    }
   }, [groupCallState]);
 
   // Detect joins and leaves
@@ -363,6 +372,19 @@ const GroupCallModal = ({
                 {formatDuration(callDuration)}
               </span>
 
+              {/* Mute toggle */}
+              <button
+                onClick={(e) => { e.stopPropagation(); onToggleMute(); }}
+                className={cn(
+                  'p-1.5 sm:p-2 rounded-lg sm:rounded-xl transition-all flex-shrink-0',
+                  isMuted
+                    ? 'bg-red-500 text-white shadow-lg shadow-red-500/30'
+                    : 'bg-white/10 text-white hover:bg-white/20'
+                )}
+              >
+                {isMuted ? <MicOff className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> : <Mic className="w-3 h-3 sm:w-3.5 sm:h-3.5" />}
+              </button>
+
               {/* Expand - hidden on mobile, tap on bar instead */}
               <button
                 onClick={(e) => { e.stopPropagation(); setIsMinimized(false); }}
@@ -601,17 +623,29 @@ const GroupCallModal = ({
                 </button>
 
                 {/* Invite */}
-                <button
-                  onClick={() => setShowInvite(!showInvite)}
-                  className={cn(
-                    'w-11 h-11 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center transition-all duration-200 active:scale-90',
-                    showInvite
-                      ? 'bg-violet-500/15 text-violet-400 border border-violet-500/20 hover:bg-violet-500/25 shadow-lg shadow-violet-500/5'
-                      : 'bg-white/[0.06] text-foreground border border-white/[0.08] hover:bg-white/[0.1]'
+                <div className="relative">
+                  <button
+                    onClick={() => setShowInvite(!showInvite)}
+                    disabled={participants.length >= MAX_GROUP_PARTICIPANTS}
+                    className={cn(
+                      'w-11 h-11 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center transition-all duration-200 active:scale-90',
+                      participants.length >= MAX_GROUP_PARTICIPANTS && 'opacity-40 cursor-not-allowed',
+                      showInvite
+                        ? 'bg-violet-500/15 text-violet-400 border border-violet-500/20 hover:bg-violet-500/25 shadow-lg shadow-violet-500/5'
+                        : 'bg-white/[0.06] text-foreground border border-white/[0.08] hover:bg-white/[0.1]'
+                    )}
+                  >
+                    <UserPlus className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
+                  </button>
+                  {/* Participant count badge */}
+                  <span className="absolute -top-1.5 -right-1.5 text-[9px] font-bold bg-violet-500/80 text-white px-1.5 py-0.5 rounded-full min-w-[20px] text-center">
+                    {participants.length}/{MAX_GROUP_PARTICIPANTS}
+                  </span>
+                  {/* Pulsing dot when invitables available and panel is closed */}
+                  {!showInvite && hasInvitables && participants.length < MAX_GROUP_PARTICIPANTS && participants.length <= 2 && (
+                    <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-violet-400 animate-pulse border border-card" />
                   )}
-                >
-                  <UserPlus className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
-                </button>
+                </div>
 
                 {/* End call */}
                 <button
