@@ -1,14 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   MessageCircle,
   Send,
   ArrowLeft,
-  RefreshCw,
   CheckCircle,
   XCircle,
   Archive,
-  LogOut,
   Search,
   X,
   Loader2,
@@ -23,13 +20,11 @@ import {
   Phone,
   PhoneIncoming,
   PhoneOutgoing,
-  PhoneMissed,
-  PhoneOff,
   Clock,
-  Calendar,
 } from 'lucide-react';
 import useAdminStore from '../../stores/adminStore';
 import * as adminApi from '../../api/admin';
+import { useAdminLayout } from '../../components/layout/AdminLayout';
 import * as voiceCallsApi from '../../api/voiceCalls';
 import { formatRelativeTime } from '../../utils/formatters';
 import { cn } from '../../utils/cn';
@@ -398,9 +393,9 @@ const MessageBubble = ({ message, isFromAdmin, restaurantName, restaurantLogo, f
   );
 };
 
-const AdminMessagingPage = ({ embedded = false }) => {
-  const navigate = useNavigate();
-  const { admin, logout } = useAdminStore();
+const AdminMessagingPage = () => {
+  const { setPageTitle } = useAdminLayout();
+  const { admin } = useAdminStore();
   const [conversations, setConversations] = useState([]);
   const [selectedConversation, setSelectedConversation] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -459,6 +454,8 @@ const AdminMessagingPage = ({ embedded = false }) => {
   useEffect(() => {
     fetchConversations();
   }, []);
+
+  useEffect(() => { setPageTitle('Messages'); }, [setPageTitle]);
 
   // Socket connection - separate effect
   useEffect(() => {
@@ -823,11 +820,6 @@ const AdminMessagingPage = ({ embedded = false }) => {
     }
   };
 
-  const handleLogout = () => {
-    logout();
-    navigate('/admin/login');
-  };
-
   const formatTime = (dateStr) => {
     return new Date(dateStr).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   };
@@ -902,83 +894,10 @@ const AdminMessagingPage = ({ embedded = false }) => {
     : false;
 
   return (
-    <div className={cn(!embedded && "min-h-screen bg-background")}>
-      {/* Header */}
-      {!embedded && <header className="sticky top-0 z-50 bg-card/90 backdrop-blur-xl border-b border-border/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() => navigate('/admin')}
-                className="p-2 -ml-2 rounded-xl hover:bg-muted/50 transition-colors"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
-              <div className="flex items-center gap-3">
-                <div className="relative">
-                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary via-orange-500 to-amber-400 flex items-center justify-center shadow-lg shadow-primary/20">
-                    <MessageCircle className="w-5 h-5 text-white" />
-                  </div>
-                  {totalUnreadBadge && (
-                    <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] font-bold min-w-[20px] h-[20px] px-1.5 rounded-full flex items-center justify-center shadow-lg">
-                      {totalUnreadBadge}
-                    </span>
-                  )}
-                </div>
-                <div>
-                  <h1 className="font-display font-bold text-lg">Messages</h1>
-                  <div className="flex items-center gap-3 text-xs">
-                    <span className="text-muted-foreground flex items-center gap-1">
-                      <Users className="w-3 h-3" />
-                      {conversations.length}
-                    </span>
-                    <span className="text-emerald-500 flex items-center gap-1.5">
-                      <Circle className="w-2 h-2 fill-current" />
-                      {onlineCount} en ligne
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {!isConnected && (
-                <span className="text-[11px] text-amber-500 flex items-center gap-1.5 px-2 py-1 bg-amber-500/10 rounded-lg">
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                  Connexion...
-                </span>
-              )}
-              <button
-                onClick={() => {
-                  setShowRestaurantSearch(true);
-                  searchRestaurants('');
-                }}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 transition-colors"
-                title="Nouveau message"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Nouveau</span>
-              </button>
-              <button
-                onClick={fetchConversations}
-                className="p-2.5 rounded-xl hover:bg-muted/50 transition-colors"
-              >
-                <RefreshCw className={cn("w-4.5 h-4.5 text-muted-foreground", loading && "animate-spin")} />
-              </button>
-              <button
-                onClick={handleLogout}
-                className="p-2.5 rounded-xl hover:bg-red-500/10 text-red-400 transition-colors"
-              >
-                <LogOut className="w-4.5 h-4.5" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>}
-
+    <div className="admin-fullbleed">
       {/* Main content */}
-      <div className={cn(!embedded && "max-w-7xl mx-auto")}>
-        <div className={cn("flex", embedded ? "h-[calc(100vh-7rem)]" : "h-[calc(100vh-64px)]")}>
+      <div>
+        <div className="flex h-[calc(100vh-4rem)]">
 
           {/* Conversations list */}
           <div className={cn(

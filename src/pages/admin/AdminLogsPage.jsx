@@ -1,20 +1,15 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   Activity,
   CheckCircle,
   XCircle,
   AlertTriangle,
-  ArrowLeft,
-  RefreshCw,
-  Filter,
-  Calendar,
   Search,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
 import * as adminApi from '../../api/admin';
-import { formatRelativeTime } from '../../utils/formatters';
+import { useAdminLayout } from '../../components/layout/AdminLayout';
 import { cn } from '../../utils/cn';
 
 const levelConfig = {
@@ -61,11 +56,10 @@ const LogRow = ({ log }) => {
   );
 };
 
-const AdminLogsPage = ({ embedded = false }) => {
-  const navigate = useNavigate();
+const AdminLogsPage = () => {
+  const { setPageTitle, setRefreshHandler } = useAdminLayout();
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [pagination, setPagination] = useState({ page: 1, total: 0, totalPages: 1 });
   const [filters, setFilters] = useState({
     level: '',
@@ -78,6 +72,12 @@ const AdminLogsPage = ({ embedded = false }) => {
     fetchLogs();
     fetchStats();
   }, [pagination.page, filters.level, filters.action]);
+
+  useEffect(() => { setPageTitle('Logs système'); }, [setPageTitle]);
+  useEffect(() => {
+    setRefreshHandler(() => async () => { await fetchLogs(); await fetchStats(); });
+    return () => setRefreshHandler(null);
+  }, [setRefreshHandler]);
 
   const fetchLogs = async () => {
     try {
@@ -110,13 +110,6 @@ const AdminLogsPage = ({ embedded = false }) => {
     }
   };
 
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await fetchLogs();
-    await fetchStats();
-    setRefreshing(false);
-  };
-
   const filteredLogs = logs.filter(log => {
     if (filters.search) {
       const searchLower = filters.search.toLowerCase();
@@ -129,38 +122,7 @@ const AdminLogsPage = ({ embedded = false }) => {
   });
 
   return (
-    <div className={cn(!embedded && "min-h-screen bg-background")}>
-      {/* Header */}
-      {!embedded && (
-        <header className="sticky top-0 z-40 glass border-b border-border/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between h-16">
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => navigate('/admin')}
-                  className="p-2 rounded-xl hover:bg-muted/50 transition-colors"
-                >
-                  <ArrowLeft className="w-5 h-5" />
-                </button>
-                <div>
-                  <h1 className="text-lg font-bold font-display">Logs système</h1>
-                  <p className="text-[10px] text-muted-foreground">{pagination.total} entrées</p>
-                </div>
-              </div>
-
-              <button
-                onClick={handleRefresh}
-                disabled={refreshing}
-                className="p-2.5 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors"
-              >
-                <RefreshCw className={cn('w-5 h-5', refreshing && 'animate-spin')} />
-              </button>
-            </div>
-          </div>
-        </header>
-      )}
-
-      <main className={cn("max-w-7xl mx-auto px-4 sm:px-6 lg:px-8", embedded ? "py-4" : "py-6")}>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Stats */}
         {stats && (
           <div className="grid gap-3 grid-cols-2 sm:grid-cols-4 mb-6">
@@ -278,7 +240,6 @@ const AdminLogsPage = ({ embedded = false }) => {
             </div>
           )}
         </div>
-      </main>
     </div>
   );
 };

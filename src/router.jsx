@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
 import MainLayout from './components/layout/MainLayout';
+import AdminLayout from './components/layout/AdminLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminProtectedRoute from './components/AdminProtectedRoute';
 import VoiceCallProvider from './components/providers/VoiceCallProvider';
@@ -24,9 +25,13 @@ const NearbyPage = lazy(() => import('./pages/NearbyPage'));
 
 // Admin pages
 const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'));
-const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
-const AdminLogsPage = lazy(() => import('./pages/admin/AdminLogsPage'));
+const AdminOverviewPage = lazy(() => import('./pages/admin/AdminOverviewPage'));
+const AdminRestaurantsPage = lazy(() => import('./pages/admin/AdminRestaurantsPage'));
+const AdminSubscriptionsPage = lazy(() => import('./pages/admin/AdminSubscriptionsPage'));
 const AdminMessagingPage = lazy(() => import('./pages/admin/AdminMessagingPage'));
+const AdminAdminsPage = lazy(() => import('./pages/admin/AdminAdminsPage'));
+const AdminSystemPage = lazy(() => import('./pages/admin/AdminSystemPage'));
+const AdminLogsPage = lazy(() => import('./pages/admin/AdminLogsPage'));
 const AdminDocumentationPage = lazy(() => import('./pages/admin/AdminDocumentationPage'));
 
 const PageLoader = () => (
@@ -126,44 +131,45 @@ const router = createBrowserRouter([
     ),
     children: [
       {
-        index: true,
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <AdminDashboard />
-          </Suspense>
-        ),
-      },
-      {
-        path: 'dashboard',
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <AdminDashboard />
-          </Suspense>
-        ),
-      },
-      {
-        path: 'documentation',
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <AdminDocumentationPage />
-          </Suspense>
-        ),
-      },
-      {
-        path: 'logs',
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <AdminLogsPage />
-          </Suspense>
-        ),
-      },
-      {
-        path: 'messaging',
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <AdminMessagingPage />
-          </Suspense>
-        ),
+        element: <AdminLayout />,
+        children: [
+          {
+            index: true,
+            element: <Navigate to="/admin/dashboard" replace />,
+          },
+          {
+            path: 'dashboard',
+            element: <Suspense fallback={<PageLoader />}><AdminOverviewPage /></Suspense>,
+          },
+          {
+            path: 'restaurants',
+            element: <Suspense fallback={<PageLoader />}><AdminRestaurantsPage /></Suspense>,
+          },
+          {
+            path: 'subscriptions',
+            element: <Suspense fallback={<PageLoader />}><AdminSubscriptionsPage /></Suspense>,
+          },
+          {
+            path: 'messaging',
+            element: <Suspense fallback={<PageLoader />}><AdminMessagingPage /></Suspense>,
+          },
+          {
+            path: 'admins',
+            element: <Suspense fallback={<PageLoader />}><AdminAdminsPage /></Suspense>,
+          },
+          {
+            path: 'system',
+            element: <Suspense fallback={<PageLoader />}><AdminSystemPage /></Suspense>,
+          },
+          {
+            path: 'logs',
+            element: <Suspense fallback={<PageLoader />}><AdminLogsPage /></Suspense>,
+          },
+          {
+            path: 'docs',
+            element: <Suspense fallback={<PageLoader />}><AdminDocumentationPage /></Suspense>,
+          },
+        ],
       },
     ],
   },

@@ -223,3 +223,10 @@ export const adminUnblockPhone = async (phone, restaurantId) => {
   const response = await adminApi.post('/unblock-phone', { phone, restaurantId });
   return response.data;
 };
+
+// ==================== SYSTEM HEALTH ====================
+
+export const getSystemHealth = async () => {
+  const response = await adminApi.get('/system/health');
+  return response.data;
+};
