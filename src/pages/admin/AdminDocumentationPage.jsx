@@ -27,25 +27,25 @@ const DocSection = ({ title, icon: Icon, children, defaultOpen = false }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   return (
-    <div className="border border-border/50 rounded-xl overflow-hidden">
+    <div className="card-premium rounded-xl overflow-hidden">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between p-4 bg-muted/30 hover:bg-muted/50 transition-colors"
+        className="w-full flex items-center justify-between p-4 bg-[#1f1f23] hover:bg-[#27272a] transition-colors"
       >
         <div className="flex items-center gap-3">
-          <div className="p-2 bg-primary/10 rounded-lg">
+          <div className="p-2 bg-primary/10 rounded-xl">
             <Icon className="w-4 h-4 text-primary" />
           </div>
-          <span className="font-semibold text-sm sm:text-base">{title}</span>
+          <span className="font-semibold text-sm sm:text-base text-[#fafafa]">{title}</span>
         </div>
         {isOpen ? (
-          <ChevronDown className="w-5 h-5 text-muted-foreground" />
+          <ChevronDown className="w-5 h-5 text-[#a1a1aa]" />
         ) : (
-          <ChevronRight className="w-5 h-5 text-muted-foreground" />
+          <ChevronRight className="w-5 h-5 text-[#a1a1aa]" />
         )}
       </button>
       {isOpen && (
-        <div className="p-4 sm:p-6 space-y-4 animate-in slide-in-from-top-2">
+        <div className="p-4 sm:p-6 space-y-4 bg-[#18181b] animate-in slide-in-from-top-2">
           {children}
         </div>
       )}
@@ -62,9 +62,9 @@ const InfoBox = ({ type = 'info', children }) => {
   const { bg, icon: Icon, color } = config[type];
 
   return (
-    <div className={cn('flex items-start gap-3 p-3 rounded-lg border', bg)}>
+    <div className={cn('flex items-start gap-3 p-3 rounded-xl border border-[rgba(255,255,255,0.06)]', bg)}>
       <Icon className={cn('w-4 h-4 mt-0.5 shrink-0', color)} />
-      <p className="text-sm text-muted-foreground">{children}</p>
+      <p className="text-sm text-[#a1a1aa]">{children}</p>
     </div>
   );
 };
@@ -79,40 +79,48 @@ const AdminDocumentationPage = () => {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         {/* Search */}
         <div className="relative mb-6">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#a1a1aa]" />
           <input
             type="text"
             placeholder="Rechercher dans la documentation..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-3 bg-muted/30 border border-border/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50"
+            className="w-full pl-10 pr-4 py-3 bg-[#1f1f23] border border-[rgba(255,255,255,0.06)] rounded-xl text-sm text-[#fafafa] focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 placeholder:text-[#a1a1aa]/60"
           />
         </div>
 
         {/* Quick Links */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
-          <a href="#restaurants" className="p-4 bg-muted/30 rounded-xl hover:bg-muted/50 transition-colors text-center">
-            <Store className="w-6 h-6 mx-auto mb-2 text-orange-400" />
-            <span className="text-xs font-medium">Restaurants</span>
+          <a href="#restaurants" className="card-premium p-4 rounded-xl text-center hover:-translate-y-0.5 transition-all duration-200">
+            <div className="p-2 bg-orange-500/10 rounded-xl w-fit mx-auto mb-2">
+              <Store className="w-5 h-5 text-orange-400" />
+            </div>
+            <span className="text-xs font-medium text-[#fafafa]">Restaurants</span>
           </a>
-          <a href="#subscriptions" className="p-4 bg-muted/30 rounded-xl hover:bg-muted/50 transition-colors text-center">
-            <CreditCard className="w-6 h-6 mx-auto mb-2 text-purple-400" />
-            <span className="text-xs font-medium">Abonnements</span>
+          <a href="#subscriptions" className="card-premium p-4 rounded-xl text-center hover:-translate-y-0.5 transition-all duration-200">
+            <div className="p-2 bg-purple-500/10 rounded-xl w-fit mx-auto mb-2">
+              <CreditCard className="w-5 h-5 text-purple-400" />
+            </div>
+            <span className="text-xs font-medium text-[#fafafa]">Abonnements</span>
           </a>
-          <a href="#messaging" className="p-4 bg-muted/30 rounded-xl hover:bg-muted/50 transition-colors text-center">
-            <MessageCircle className="w-6 h-6 mx-auto mb-2 text-blue-400" />
-            <span className="text-xs font-medium">Messages</span>
+          <a href="#messaging" className="card-premium p-4 rounded-xl text-center hover:-translate-y-0.5 transition-all duration-200">
+            <div className="p-2 bg-blue-500/10 rounded-xl w-fit mx-auto mb-2">
+              <MessageCircle className="w-5 h-5 text-blue-400" />
+            </div>
+            <span className="text-xs font-medium text-[#fafafa]">Messages</span>
           </a>
-          <a href="#whatsapp" className="p-4 bg-muted/30 rounded-xl hover:bg-muted/50 transition-colors text-center">
-            <Phone className="w-6 h-6 mx-auto mb-2 text-green-400" />
-            <span className="text-xs font-medium">WhatsApp</span>
+          <a href="#whatsapp" className="card-premium p-4 rounded-xl text-center hover:-translate-y-0.5 transition-all duration-200">
+            <div className="p-2 bg-green-500/10 rounded-xl w-fit mx-auto mb-2">
+              <Phone className="w-5 h-5 text-green-400" />
+            </div>
+            <span className="text-xs font-medium text-[#fafafa]">WhatsApp</span>
           </a>
         </div>
 
         {/* Documentation Sections */}
         <div className="space-y-4">
           <DocSection title="Vue d'ensemble" icon={Shield} defaultOpen={true}>
-            <p className="text-sm text-muted-foreground leading-relaxed">
+            <p className="text-sm text-[#a1a1aa] leading-relaxed">
               Le panneau d'administration OrderBot vous permet de gérer l'ensemble de la plateforme :
               restaurants, abonnements, utilisateurs et communications.
             </p>
@@ -120,18 +128,18 @@ const AdminDocumentationPage = () => {
               Connectez-vous avec votre compte super-admin pour accéder à toutes les fonctionnalités.
             </InfoBox>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-              <div className="p-4 bg-muted/20 rounded-xl">
+              <div className="p-4 bg-[#1f1f23] rounded-xl border border-[rgba(255,255,255,0.06)]">
                 <h4 className="font-medium text-sm mb-2">Accès rapide</h4>
-                <ul className="text-sm text-muted-foreground space-y-1">
+                <ul className="text-sm text-[#a1a1aa] space-y-1">
                   <li>• Dashboard : Vue globale</li>
                   <li>• Abonnements : Gestion Stripe</li>
                   <li>• Revenus : Statistiques financières</li>
                   <li>• Messages : Support client</li>
                 </ul>
               </div>
-              <div className="p-4 bg-muted/20 rounded-xl">
+              <div className="p-4 bg-[#1f1f23] rounded-xl border border-[rgba(255,255,255,0.06)]">
                 <h4 className="font-medium text-sm mb-2">Statistiques clés</h4>
-                <ul className="text-sm text-muted-foreground space-y-1">
+                <ul className="text-sm text-[#a1a1aa] space-y-1">
                   <li>• Nombre de restaurants</li>
                   <li>• Commandes totales</li>
                   <li>• Revenus mensuels</li>
@@ -142,12 +150,12 @@ const AdminDocumentationPage = () => {
           </DocSection>
 
           <DocSection title="Gestion des restaurants" icon={Store} id="restaurants">
-            <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+            <p className="text-sm text-[#a1a1aa] leading-relaxed mb-4">
               Gérez tous les restaurants inscrits sur la plateforme. Vous pouvez activer/désactiver
               un restaurant, voir ses détails et configurer son intégration WhatsApp.
             </p>
             <h4 className="font-medium text-sm mb-2">Actions disponibles :</h4>
-            <ul className="text-sm text-muted-foreground space-y-2">
+            <ul className="text-sm text-[#a1a1aa] space-y-2">
               <li className="flex items-start gap-2">
                 <CheckCircle className="w-4 h-4 text-emerald-400 mt-0.5" />
                 <span><strong>Activer/Désactiver</strong> - Suspendre temporairement un restaurant</span>
@@ -167,7 +175,7 @@ const AdminDocumentationPage = () => {
           </DocSection>
 
           <DocSection title="Gestion des abonnements" icon={CreditCard} id="subscriptions">
-            <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+            <p className="text-sm text-[#a1a1aa] leading-relaxed mb-4">
               Gérez les abonnements Stripe des restaurants. Changez les statuts et les plans manuellement si nécessaire.
             </p>
 
@@ -178,26 +186,26 @@ const AdminDocumentationPage = () => {
                   <Zap className="w-4 h-4 text-gray-400" />
                   <span className="font-medium text-sm">Basic</span>
                 </div>
-                <p className="text-xs text-muted-foreground">0€/mois - Fonctionnalités de base</p>
+                <p className="text-xs text-[#a1a1aa]">0€/mois - Fonctionnalités de base</p>
               </div>
               <div className="p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-xl">
                 <div className="flex items-center gap-2 mb-2">
                   <Sparkles className="w-4 h-4 text-yellow-400" />
                   <span className="font-medium text-sm">Pro</span>
                 </div>
-                <p className="text-xs text-muted-foreground">89€/mois - WhatsApp Business API</p>
+                <p className="text-xs text-[#a1a1aa]">89€/mois - WhatsApp Business API</p>
               </div>
               <div className="p-3 bg-purple-500/10 border border-purple-500/20 rounded-xl">
                 <div className="flex items-center gap-2 mb-2">
                   <Crown className="w-4 h-4 text-purple-400" />
                   <span className="font-medium text-sm">Ultra</span>
                 </div>
-                <p className="text-xs text-muted-foreground">149€/mois - Toutes les fonctionnalités</p>
+                <p className="text-xs text-[#a1a1aa]">149€/mois - Toutes les fonctionnalités</p>
               </div>
             </div>
 
             <h4 className="font-medium text-sm mb-2">Statuts d'abonnement :</h4>
-            <ul className="text-sm text-muted-foreground space-y-1">
+            <ul className="text-sm text-[#a1a1aa] space-y-1">
               <li><span className="text-emerald-400 font-medium">ACTIVE</span> - Abonnement payé et actif</li>
               <li><span className="text-blue-400 font-medium">TRIAL</span> - Période d'essai (7 jours)</li>
               <li><span className="text-yellow-400 font-medium">PENDING</span> - En attente de paiement</li>
@@ -212,12 +220,12 @@ const AdminDocumentationPage = () => {
           </DocSection>
 
           <DocSection title="Messagerie" icon={MessageCircle} id="messaging">
-            <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+            <p className="text-sm text-[#a1a1aa] leading-relaxed mb-4">
               Communiquez avec les restaurants via le système de messagerie intégré. Répondez aux questions
               et fournissez du support technique.
             </p>
             <h4 className="font-medium text-sm mb-2">Fonctionnalités :</h4>
-            <ul className="text-sm text-muted-foreground space-y-2">
+            <ul className="text-sm text-[#a1a1aa] space-y-2">
               <li className="flex items-start gap-2">
                 <CheckCircle className="w-4 h-4 text-emerald-400 mt-0.5" />
                 <span>Messages texte et images</span>
@@ -237,12 +245,12 @@ const AdminDocumentationPage = () => {
           </DocSection>
 
           <DocSection title="Configuration WhatsApp Business API" icon={Phone} id="whatsapp">
-            <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+            <p className="text-sm text-[#a1a1aa] leading-relaxed mb-4">
               Configurez l'intégration WhatsApp Business API pour les restaurants PRO et ULTRA.
               Cette configuration permet aux restaurants de recevoir des commandes via WhatsApp.
             </p>
             <h4 className="font-medium text-sm mb-2">Prérequis :</h4>
-            <ul className="text-sm text-muted-foreground space-y-2 mb-4">
+            <ul className="text-sm text-[#a1a1aa] space-y-2 mb-4">
               <li className="flex items-start gap-2">
                 <ChevronRight className="w-4 h-4 text-primary mt-0.5" />
                 <span>Compte WhatsApp Business approuvé</span>
@@ -257,7 +265,7 @@ const AdminDocumentationPage = () => {
               </li>
             </ul>
             <h4 className="font-medium text-sm mb-2">Comment configurer :</h4>
-            <ol className="text-sm text-muted-foreground space-y-2 list-decimal list-inside">
+            <ol className="text-sm text-[#a1a1aa] space-y-2 list-decimal list-inside">
               <li>Accédez aux détails du restaurant</li>
               <li>Vérifiez que le restaurant a un plan PRO ou ULTRA</li>
               <li>Entrez le Phone Number ID et Business Account ID</li>
@@ -269,23 +277,23 @@ const AdminDocumentationPage = () => {
           </DocSection>
 
           <DocSection title="Revenus et statistiques" icon={Activity}>
-            <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+            <p className="text-sm text-[#a1a1aa] leading-relaxed mb-4">
               L'onglet Revenus affiche les statistiques financières de la plateforme, incluant
               le partage 50/50 entre associés.
             </p>
             <div className="grid grid-cols-2 gap-4">
-              <div className="p-4 bg-muted/20 rounded-xl">
+              <div className="p-4 bg-[#1f1f23] rounded-xl border border-[rgba(255,255,255,0.06)]">
                 <h4 className="font-medium text-sm mb-2">Métriques clés</h4>
-                <ul className="text-sm text-muted-foreground space-y-1">
+                <ul className="text-sm text-[#a1a1aa] space-y-1">
                   <li>• Revenu mensuel</li>
                   <li>• Revenu annuel estimé</li>
                   <li>• ARPU (par utilisateur)</li>
                   <li>• Répartition par plan</li>
                 </ul>
               </div>
-              <div className="p-4 bg-muted/20 rounded-xl">
+              <div className="p-4 bg-[#1f1f23] rounded-xl border border-[rgba(255,255,255,0.06)]">
                 <h4 className="font-medium text-sm mb-2">Projections</h4>
-                <ul className="text-sm text-muted-foreground space-y-1">
+                <ul className="text-sm text-[#a1a1aa] space-y-1">
                   <li>• Mensuelle</li>
                   <li>• Trimestrielle</li>
                   <li>• Semestrielle</li>
@@ -296,22 +304,22 @@ const AdminDocumentationPage = () => {
           </DocSection>
 
           <DocSection title="Contact support" icon={Mail}>
-            <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+            <p className="text-sm text-[#a1a1aa] leading-relaxed mb-4">
               Pour toute question technique ou assistance, utilisez les canaux suivants :
             </p>
             <div className="space-y-3">
-              <a href="mailto:support@orderbot.fr" className="flex items-center gap-3 p-3 bg-muted/20 rounded-xl hover:bg-muted/30 transition-colors">
+              <a href="mailto:support@orderbot.fr" className="flex items-center gap-3 p-3 bg-[#1f1f23] rounded-xl border border-[rgba(255,255,255,0.06)] hover:bg-[#27272a] transition-colors">
                 <Mail className="w-5 h-5 text-primary" />
                 <div>
                   <p className="text-sm font-medium">Email</p>
-                  <p className="text-xs text-muted-foreground">support@orderbot.fr</p>
+                  <p className="text-xs text-[#a1a1aa]">support@orderbot.fr</p>
                 </div>
               </a>
-              <a href="https://orderbot.fr" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-3 bg-muted/20 rounded-xl hover:bg-muted/30 transition-colors">
+              <a href="https://orderbot.fr" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-3 bg-[#1f1f23] rounded-xl border border-[rgba(255,255,255,0.06)] hover:bg-[#27272a] transition-colors">
                 <Globe className="w-5 h-5 text-primary" />
                 <div>
                   <p className="text-sm font-medium">Site web</p>
-                  <p className="text-xs text-muted-foreground">orderbot.fr</p>
+                  <p className="text-xs text-[#a1a1aa]">orderbot.fr</p>
                 </div>
               </a>
             </div>
@@ -319,8 +327,8 @@ const AdminDocumentationPage = () => {
         </div>
 
         {/* Footer */}
-        <div className="mt-8 pt-6 border-t border-border/50 text-center">
-          <p className="text-xs text-muted-foreground">
+        <div className="mt-8 pt-6 border-t border-[rgba(255,255,255,0.06)] text-center">
+          <p className="text-xs text-[#a1a1aa]">
             OrderBot Admin Documentation v1.0 • Dernière mise à jour : Janvier 2026
           </p>
         </div>

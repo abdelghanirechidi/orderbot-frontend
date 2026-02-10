@@ -106,11 +106,11 @@ const VoiceCallItem = ({ call, formatTime }) => {
     <div className="group mb-2 animate-in fade-in duration-200">
       <div className={cn(
         "relative flex items-center gap-3.5 p-3.5 sm:p-4 rounded-xl",
-        "bg-card/60 dark:bg-card/40 backdrop-blur-sm",
-        "border border-border/40 dark:border-border/30",
+        "bg-[#1f1f23]/80 backdrop-blur-sm",
+        "border border-[rgba(255,255,255,0.06)]",
         "border-l-[3px]", status.accent,
         "shadow-sm hover:shadow-md",
-        "hover:bg-card/80 dark:hover:bg-card/60",
+        "hover:bg-[#27272a]",
         "transition-all duration-200"
       )}>
         {/* Icon */}
@@ -190,12 +190,12 @@ const ConversationItem = ({ conversation, isSelected, onClick, isOnline, activeC
   const logoUrl = conversation.restaurant?.logoUrl;
 
   return (
-    <div className="border-b border-border/30">
+    <div className="border-b border-[rgba(255,255,255,0.06)]">
       <div
         onClick={onClick}
         className={cn(
           'group flex items-center gap-3 p-3 cursor-pointer transition-all duration-200',
-          'hover:bg-muted/50',
+          'hover:bg-[#1f1f23]',
           isSelected && 'bg-primary/10 border-l-2 border-l-primary',
           hasUnread && !isSelected && 'bg-primary/5'
         )}
@@ -221,7 +221,7 @@ const ConversationItem = ({ conversation, isSelected, onClick, isOnline, activeC
             </div>
           )}
           <span className={cn(
-            'absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-[2.5px] border-background transition-all',
+            'absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-[2.5px] border-[#18181b] transition-all',
             isOnline ? 'bg-emerald-500 shadow-lg shadow-emerald-500/50' : 'bg-zinc-400'
           )} />
         </div>
@@ -327,7 +327,7 @@ const MessageBubble = ({ message, isFromAdmin, restaurantName, restaurantLogo, f
           'relative max-w-[80%] sm:max-w-[70%] rounded-2xl px-4 py-2.5 shadow-sm',
           isFromAdmin
             ? 'bg-gradient-to-br from-primary to-primary/90 text-primary-foreground rounded-tr-sm'
-            : 'bg-card border border-border/50 rounded-tl-sm'
+            : 'bg-[#1f1f23] border border-[rgba(255,255,255,0.06)] rounded-tl-sm'
         )}
       >
         {!isFromAdmin && (
@@ -901,18 +901,18 @@ const AdminMessagingPage = () => {
 
           {/* Conversations list */}
           <div className={cn(
-            'w-full md:w-[340px] lg:w-[380px] border-r border-border/50 flex flex-col bg-card/30',
+            'w-full md:w-[340px] lg:w-[380px] border-r border-[rgba(255,255,255,0.06)] flex flex-col bg-[#18181b]/80',
             (selectedConversation || selectedAdminDM) && 'hidden md:flex'
           )}>
             {/* Sidebar mode toggle */}
-            <div className="flex border-b border-border/50">
+            <div className="flex border-b border-[rgba(255,255,255,0.06)]">
               <button
                 onClick={() => { setSidebarMode('restaurants'); setSelectedAdminDM(null); }}
                 className={cn(
                   'flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium transition-all',
                   sidebarMode === 'restaurants'
-                    ? 'text-primary border-b-2 border-primary'
-                    : 'text-muted-foreground hover:text-foreground'
+                    ? 'text-primary bg-[#1f1f23] border-b-2 border-primary'
+                    : 'text-[#a1a1aa] hover:text-[#fafafa] hover:bg-[#1f1f23]/50'
                 )}
               >
                 <Store className="w-3.5 h-3.5" />
@@ -923,8 +923,8 @@ const AdminMessagingPage = () => {
                 className={cn(
                   'flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium transition-all',
                   sidebarMode === 'admins'
-                    ? 'text-violet-400 border-b-2 border-violet-400'
-                    : 'text-muted-foreground hover:text-foreground'
+                    ? 'text-violet-400 bg-[#1f1f23] border-b-2 border-violet-400'
+                    : 'text-[#a1a1aa] hover:text-[#fafafa] hover:bg-[#1f1f23]/50'
                 )}
               >
                 <Users className="w-3.5 h-3.5" />
@@ -940,8 +940,8 @@ const AdminMessagingPage = () => {
             {sidebarMode === 'admins' ? (
               /* Admin DM list */
               <>
-                <div className="p-3 border-b border-border/50">
-                  <p className="text-[11px] text-muted-foreground font-medium">
+                <div className="p-3 border-b border-[rgba(255,255,255,0.06)]">
+                  <p className="text-[11px] text-[#a1a1aa] font-medium">
                     {connectedAdminsList.filter(ca => ca.id !== admin?.id).length} admin{connectedAdminsList.filter(ca => ca.id !== admin?.id).length > 1 ? 's' : ''} en ligne
                   </p>
                 </div>
@@ -961,7 +961,7 @@ const AdminMessagingPage = () => {
                             key={ca.id}
                             onClick={() => handleSelectAdminDM(ca)}
                             className={cn(
-                              'w-full flex items-center gap-3 px-4 py-3 hover:bg-muted/30 transition-colors text-left border-b border-border/30',
+                              'w-full flex items-center gap-3 px-4 py-3 hover:bg-[#1f1f23] transition-colors text-left border-b border-[rgba(255,255,255,0.06)]',
                               selectedAdminDM?.id === ca.id && 'bg-primary/5 border-l-2 border-l-primary'
                             )}
                           >
@@ -969,7 +969,7 @@ const AdminMessagingPage = () => {
                               <div className="w-10 h-10 rounded-full bg-gradient-to-br from-violet-500 to-purple-500 flex items-center justify-center text-white text-sm font-bold">
                                 {(ca.name || '?').charAt(0).toUpperCase()}
                               </div>
-                              <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 border-2 border-card" />
+                              <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 border-2 border-[#18181b]" />
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium truncate">{ca.name || ca.username}</p>
@@ -987,16 +987,16 @@ const AdminMessagingPage = () => {
               /* Restaurant conversations list */
               <>
                 {/* Search & filters */}
-                <div className="p-4 border-b border-border/50 space-y-3">
+                <div className="p-4 border-b border-[rgba(255,255,255,0.06)] space-y-3">
                   <div className="flex gap-2">
                     <div className="relative flex-1">
-                      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#a1a1aa]" />
                       <input
                         type="text"
                         placeholder="Rechercher..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2.5 bg-muted/50 border border-border/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all placeholder:text-muted-foreground/60"
+                        className="w-full pl-10 pr-4 py-2.5 bg-[#1f1f23] border border-[rgba(255,255,255,0.06)] rounded-xl text-sm text-[#fafafa] focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all placeholder:text-[#a1a1aa]/60"
                       />
                     </div>
                     <button
@@ -1004,7 +1004,7 @@ const AdminMessagingPage = () => {
                         setShowRestaurantSearch(true);
                         searchRestaurants('');
                       }}
-                      className="shrink-0 flex items-center gap-1.5 px-3 py-2.5 bg-primary text-primary-foreground rounded-xl text-xs font-medium hover:bg-primary/90 transition-colors shadow-sm"
+                      className="shrink-0 flex items-center gap-1.5 px-3 py-2.5 bg-primary text-primary-foreground rounded-xl text-xs font-medium hover:bg-primary/90 transition-colors shadow-[2px_2px_0px_0px_rgba(249,115,22,0.3)]"
                       title="Nouveau message"
                     >
                       <Plus className="w-4 h-4" />
@@ -1029,7 +1029,7 @@ const AdminMessagingPage = () => {
                           'px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
                           activeFilter === filter.id
                             ? 'bg-primary text-primary-foreground'
-                            : 'bg-muted/50 text-muted-foreground hover:bg-muted'
+                            : 'bg-[#1f1f23] text-[#a1a1aa] hover:bg-[#27272a] hover:text-[#fafafa]'
                         )}
                       >
                         {filter.label}
@@ -1052,13 +1052,13 @@ const AdminMessagingPage = () => {
                     </div>
                   ) : filteredConversations.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-64 text-center p-6">
-                      <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center mb-4">
-                        <Inbox className="w-8 h-8 text-muted-foreground/50" />
+                      <div className="w-16 h-16 rounded-2xl bg-[#1f1f23] border border-[rgba(255,255,255,0.06)] flex items-center justify-center mb-4">
+                        <Inbox className="w-8 h-8 text-[#a1a1aa]/50" />
                       </div>
-                      <p className="text-muted-foreground font-medium">
+                      <p className="text-[#a1a1aa] font-medium">
                         {searchTerm ? 'Aucun résultat' : 'Aucune conversation'}
                       </p>
-                      <p className="text-muted-foreground/70 text-sm mt-1">
+                      <p className="text-[#a1a1aa]/70 text-sm mt-1">
                         {searchTerm ? 'Essayez un autre terme' : 'Les messages apparaîtront ici'}
                       </p>
                     </div>
@@ -1090,10 +1090,10 @@ const AdminMessagingPage = () => {
             {selectedAdminDM ? (
               <>
                 {/* DM Header */}
-                <div className="px-4 py-3 bg-card/80 backdrop-blur-xl border-b border-border/50 flex items-center gap-3">
+                <div className="px-4 py-3 bg-[#18181b]/90 backdrop-blur-xl border-b border-[rgba(255,255,255,0.06)] flex items-center gap-3">
                   <button
                     onClick={() => setSelectedAdminDM(null)}
-                    className="md:hidden p-2 rounded-xl hover:bg-muted/50"
+                    className="md:hidden p-2 rounded-xl hover:bg-[#27272a]"
                   >
                     <ArrowLeft className="w-5 h-5" />
                   </button>
@@ -1101,7 +1101,7 @@ const AdminMessagingPage = () => {
                     <div className="w-9 h-9 rounded-full bg-gradient-to-br from-violet-500 to-purple-500 flex items-center justify-center text-white text-sm font-bold">
                       {(selectedAdminDM.name || '?').charAt(0).toUpperCase()}
                     </div>
-                    <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-card" />
+                    <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-[#18181b]" />
                   </div>
                   <div>
                     <h3 className="text-sm font-semibold">{selectedAdminDM.name}</h3>
@@ -1132,7 +1132,7 @@ const AdminMessagingPage = () => {
                               'relative max-w-[80%] sm:max-w-[70%] rounded-2xl px-4 py-2.5 shadow-sm',
                               isMe
                                 ? 'bg-gradient-to-br from-violet-500 to-purple-500 text-white rounded-tr-sm'
-                                : 'bg-card border border-border/50 rounded-tl-sm'
+                                : 'bg-[#1f1f23] border border-[rgba(255,255,255,0.06)] rounded-tl-sm'
                             )}>
                               {!isMe && (
                                 <div className="mb-1">
@@ -1165,7 +1165,7 @@ const AdminMessagingPage = () => {
                 </div>
 
                 {/* DM Input */}
-                <form onSubmit={handleSendAdminDM} className="p-3 border-t border-border/50 bg-card/50">
+                <form onSubmit={handleSendAdminDM} className="p-3 border-t border-[rgba(255,255,255,0.06)] bg-[#18181b]/90">
                   <div className="flex items-end gap-2">
                     <textarea
                       ref={textareaRef}
@@ -1183,7 +1183,7 @@ const AdminMessagingPage = () => {
                         }
                       }}
                       placeholder={`Message à ${selectedAdminDM.name}...`}
-                      className="flex-1 resize-none bg-muted/50 border border-border/50 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-500/50 transition-all placeholder:text-muted-foreground/60"
+                      className="flex-1 resize-none bg-[#1f1f23] border border-[rgba(255,255,255,0.06)] rounded-xl px-4 py-2.5 text-sm text-[#fafafa] focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-500/50 transition-all placeholder:text-[#a1a1aa]/60"
                       rows={1}
                     />
                     <button
@@ -1199,11 +1199,11 @@ const AdminMessagingPage = () => {
             ) : selectedConversation ? (
               <>
                 {/* Chat header */}
-                <div className="px-4 py-3 bg-card/80 backdrop-blur-xl border-b border-border/50 flex items-center justify-between">
+                <div className="px-4 py-3 bg-[#18181b]/90 backdrop-blur-xl border-b border-[rgba(255,255,255,0.06)] flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <button
                       onClick={() => setSelectedConversation(null)}
-                      className="p-2 -ml-2 rounded-xl hover:bg-muted/50 transition-colors md:hidden"
+                      className="p-2 -ml-2 rounded-xl hover:bg-[#27272a] transition-colors md:hidden"
                     >
                       <ArrowLeft className="w-5 h-5" />
                     </button>
@@ -1300,7 +1300,7 @@ const AdminMessagingPage = () => {
                     )}
                     <button
                       onClick={() => handleStatusChange('ARCHIVED')}
-                      className="p-2 hover:bg-muted/50 rounded-lg transition-colors"
+                      className="p-2 hover:bg-[#27272a] rounded-lg transition-colors"
                       title="Archiver"
                     >
                       <Archive className="w-4 h-4 text-muted-foreground" />
@@ -1309,14 +1309,14 @@ const AdminMessagingPage = () => {
                 </div>
 
                 {/* Tabs */}
-                <div className="flex gap-1 px-4 py-2 bg-card/50 border-b border-border/50">
+                <div className="flex gap-1 px-4 py-2 bg-[#18181b]/60 border-b border-[rgba(255,255,255,0.06)]">
                   <button
                     onClick={() => setCurrentTab('messages')}
                     className={cn(
                       'flex-1 px-3 py-2 text-sm font-medium rounded-lg transition-all',
                       currentTab === 'messages'
                         ? 'bg-primary text-primary-foreground shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                        : 'text-[#a1a1aa] hover:text-[#fafafa] hover:bg-[#1f1f23]'
                     )}
                   >
                     <MessageCircle className="w-4 h-4 inline mr-1.5" />
@@ -1328,7 +1328,7 @@ const AdminMessagingPage = () => {
                       'flex-1 px-3 py-2 text-sm font-medium rounded-lg transition-all',
                       currentTab === 'calls'
                         ? 'bg-primary text-primary-foreground shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                        : 'text-[#a1a1aa] hover:text-[#fafafa] hover:bg-[#1f1f23]'
                     )}
                   >
                     <Phone className="w-4 h-4 inline mr-1.5" />
@@ -1354,13 +1354,13 @@ const AdminMessagingPage = () => {
                     ) : adminVoiceCalls.length === 0 ? (
                       <div className="flex flex-col items-center justify-center h-full text-center px-6">
                         <div className="animate-in fade-in duration-500">
-                          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-500/10 to-purple-500/10 dark:from-violet-500/20 dark:to-purple-500/20 border border-border/30 flex items-center justify-center mb-5 mx-auto">
-                            <Phone className="w-7 h-7 text-violet-500/70 dark:text-violet-400/70" />
+                          <div className="w-16 h-16 rounded-2xl bg-[#1f1f23] border border-[rgba(255,255,255,0.06)] flex items-center justify-center mb-5 mx-auto">
+                            <Phone className="w-7 h-7 text-violet-400/70" />
                           </div>
-                          <h3 className="font-semibold text-lg text-foreground/90 mb-1.5">
+                          <h3 className="font-semibold text-lg text-[#fafafa]/90 mb-1.5">
                             Aucun appel
                           </h3>
-                          <p className="text-muted-foreground/60 text-sm max-w-[260px] mx-auto leading-relaxed">
+                          <p className="text-[#a1a1aa]/60 text-sm max-w-[260px] mx-auto leading-relaxed">
                             {`Historique d'appels avec ${selectedConversation.restaurant?.name}`}
                           </p>
                         </div>
@@ -1392,7 +1392,7 @@ const AdminMessagingPage = () => {
                         if (item.type === 'date') {
                           return (
                             <div key={`date-${index}`} className="flex justify-center my-5">
-                              <span className="px-4 py-1.5 bg-card/80 backdrop-blur-sm border border-border/50 rounded-full text-[11px] font-medium text-muted-foreground shadow-sm">
+                              <span className="px-4 py-1.5 bg-[#1f1f23]/90 backdrop-blur-sm border border-[rgba(255,255,255,0.06)] rounded-full text-[11px] font-medium text-[#a1a1aa] shadow-sm">
                                 {formatDateSeparator(item.date)}
                               </span>
                             </div>
@@ -1417,7 +1417,7 @@ const AdminMessagingPage = () => {
                       {/* Typing indicator */}
                       {isTyping && (
                         <div className="flex justify-start mb-3">
-                          <div className="bg-card border border-border/50 rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm">
+                          <div className="bg-[#1f1f23] border border-[rgba(255,255,255,0.06)] rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm">
                             <div className="flex items-center gap-1.5 mb-1">
                               {selectedConversation.restaurant?.logoUrl ? (
                                 <img
@@ -1463,7 +1463,7 @@ const AdminMessagingPage = () => {
                 )}
 
                 {/* Input */}
-                <div className="px-4 py-3 bg-card/80 backdrop-blur-xl border-t border-border/50">
+                <div className="px-4 py-3 bg-[#18181b]/90 backdrop-blur-xl border-t border-[rgba(255,255,255,0.06)]">
                   <form onSubmit={handleSendMessage} className="flex items-end gap-2">
                     <input
                       type="file"
@@ -1476,7 +1476,7 @@ const AdminMessagingPage = () => {
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
                       disabled={sending}
-                      className="shrink-0 p-2.5 rounded-xl hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+                      className="shrink-0 p-2.5 rounded-xl hover:bg-[#27272a] text-[#a1a1aa] hover:text-[#fafafa] transition-colors disabled:opacity-50"
                     >
                       <ImageIcon className="w-5 h-5" />
                     </button>
@@ -1501,10 +1501,10 @@ const AdminMessagingPage = () => {
                         disabled={sending}
                         rows={1}
                         className={cn(
-                          "w-full px-4 py-3 bg-muted/50 border border-border/50 rounded-2xl text-sm resize-none",
+                          "w-full px-4 py-3 bg-[#1f1f23] border border-[rgba(255,255,255,0.06)] rounded-2xl text-sm text-[#fafafa] resize-none",
                           "focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50",
                           "disabled:opacity-50 max-h-[120px] overflow-y-auto",
-                          "placeholder:text-muted-foreground/60 transition-all"
+                          "placeholder:text-[#a1a1aa]/60 transition-all"
                         )}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' && !e.shiftKey) {
@@ -1536,19 +1536,21 @@ const AdminMessagingPage = () => {
             ) : (
               <div className="flex flex-col items-center justify-center h-full text-center p-6">
                 <div className="relative mb-6">
-                  <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-primary/20 via-orange-400/20 to-amber-400/20 flex items-center justify-center">
-                    <MessageCircle className="w-12 h-12 text-primary" />
+                  <div className="w-24 h-24 rounded-3xl bg-[#1f1f23] border border-[rgba(255,255,255,0.06)] flex items-center justify-center shadow-lg">
+                    <div className="p-3 bg-primary/10 rounded-2xl">
+                      <MessageCircle className="w-10 h-10 text-primary" />
+                    </div>
                   </div>
-                  <div className="absolute -bottom-2 -right-2 w-10 h-10 rounded-xl bg-card border border-border flex items-center justify-center">
-                    <Users className="w-5 h-5 text-muted-foreground" />
+                  <div className="absolute -bottom-2 -right-2 w-10 h-10 rounded-xl bg-[#18181b] border border-[rgba(255,255,255,0.1)] flex items-center justify-center shadow-md">
+                    <Users className="w-5 h-5 text-[#a1a1aa]" />
                   </div>
                 </div>
-                <h3 className="font-display font-semibold text-xl mb-2">Centre de messagerie</h3>
-                <p className="text-muted-foreground text-sm max-w-sm mb-6">
+                <h3 className="font-semibold text-xl mb-2 text-[#fafafa]">Centre de messagerie</h3>
+                <p className="text-[#a1a1aa] text-sm max-w-sm mb-6">
                   Sélectionnez une conversation pour répondre aux messages des restaurants.
                 </p>
                 <div className="flex items-center gap-4 text-sm">
-                  <div className="flex items-center gap-2 text-muted-foreground">
+                  <div className="flex items-center gap-2 text-[#a1a1aa]">
                     <Users className="w-4 h-4" />
                     <span>{conversations.length} conversations</span>
                   </div>
@@ -1570,24 +1572,24 @@ const AdminMessagingPage = () => {
           onClick={() => setShowRestaurantSearch(false)}
         >
           <div
-            className="bg-card rounded-2xl shadow-xl border border-border max-w-md w-full max-h-[80vh] flex flex-col"
+            className="bg-[#18181b] rounded-2xl border border-[rgba(255,255,255,0.1)] shadow-xl shadow-black/50 max-w-md w-full max-h-[80vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-border">
-              <h2 className="font-semibold text-lg">Contacter un restaurant</h2>
+            <div className="flex items-center justify-between p-4 border-b border-[rgba(255,255,255,0.06)]">
+              <h2 className="font-semibold text-lg text-[#fafafa]">Contacter un restaurant</h2>
               <button
                 onClick={() => setShowRestaurantSearch(false)}
-                className="p-2 rounded-lg hover:bg-muted/50 transition-colors"
+                className="p-2 rounded-lg hover:bg-[#27272a] transition-colors"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4 text-[#a1a1aa]" />
               </button>
             </div>
 
             {/* Search */}
-            <div className="p-4 border-b border-border">
+            <div className="p-4 border-b border-[rgba(255,255,255,0.06)]">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#a1a1aa]" />
                 <input
                   type="text"
                   placeholder="Rechercher un restaurant..."
@@ -1596,7 +1598,7 @@ const AdminMessagingPage = () => {
                     setRestaurantSearchTerm(e.target.value);
                     searchRestaurants(e.target.value);
                   }}
-                  className="w-full pl-10 pr-4 py-2.5 bg-muted/50 border border-border/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
+                  className="w-full pl-10 pr-4 py-2.5 bg-[#1f1f23] border border-[rgba(255,255,255,0.06)] rounded-xl text-sm text-[#fafafa] focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all placeholder:text-[#a1a1aa]/60"
                   autoFocus
                 />
               </div>
@@ -1610,8 +1612,8 @@ const AdminMessagingPage = () => {
                 </div>
               ) : restaurants.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-32 text-center p-4">
-                  <Store className="w-8 h-8 text-muted-foreground/50 mb-2" />
-                  <p className="text-sm text-muted-foreground">
+                  <Store className="w-8 h-8 text-[#a1a1aa]/50 mb-2" />
+                  <p className="text-sm text-[#a1a1aa]">
                     {restaurantSearchTerm ? 'Aucun restaurant trouvé' : 'Aucun restaurant'}
                   </p>
                 </div>
@@ -1621,7 +1623,7 @@ const AdminMessagingPage = () => {
                     <button
                       key={restaurant.id}
                       onClick={() => handleStartConversation(restaurant.id)}
-                      className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
+                      className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-[#1f1f23] transition-colors text-left"
                     >
                       {restaurant.logoUrl ? (
                         <img
@@ -1635,10 +1637,10 @@ const AdminMessagingPage = () => {
                         </div>
                       )}
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm truncate">{restaurant.name}</p>
-                        <p className="text-xs text-muted-foreground truncate">{restaurant.email}</p>
+                        <p className="font-medium text-sm text-[#fafafa] truncate">{restaurant.name}</p>
+                        <p className="text-xs text-[#a1a1aa] truncate">{restaurant.email}</p>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                      <ChevronRight className="w-4 h-4 text-[#a1a1aa] shrink-0" />
                     </button>
                   ))}
                 </div>
