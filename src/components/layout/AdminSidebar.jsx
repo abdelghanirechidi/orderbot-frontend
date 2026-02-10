@@ -87,7 +87,7 @@ const AdminSidebar = ({ collapsed, onToggle, mobileOpen, onMobileClose, unreadCo
         {!collapsed && (
           <div className="min-w-0 flex-1">
             <h1 className="text-[15px] font-bold tracking-tight text-[#fafafa] leading-tight truncate">
-              SnackSapp
+              OrderBot
             </h1>
             <p className="text-[10px] font-medium uppercase tracking-[0.05em] text-[#71717a] leading-tight">
               Admin Panel
